@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum LedgerTab: Hashable {
-    case balances, positions, openOrders, twap, tradeHistory, fundingHistory, orderHistory
+    case balances, positions, openOrders, tradeHistory, fundingHistory, orderHistory
 }
 
 struct SharedLedgerView: View {
@@ -22,7 +22,6 @@ struct SharedLedgerView: View {
                     subTab(.balances, "\(store.t(.ledgerBalances)) (\(store.balances.count))")
                     subTab(.positions, "\(store.t(.ledgerPositions)) (\(store.positions.count))")
                     subTab(.openOrders, "\(store.t(.ledgerOpenOrders)) (\(store.openOrders.count))")
-                    subTab(.twap, store.t(.ledgerTwap))
                     subTab(.tradeHistory, store.t(.ledgerTradeHistory))
                     subTab(.fundingHistory, store.t(.ledgerFundingHistory))
                     subTab(.orderHistory, store.t(.ledgerOrderHistory))
@@ -40,11 +39,6 @@ struct SharedLedgerView: View {
             case .tradeHistory: tradeHistorySection
             case .fundingHistory: fundingHistorySection
             case .orderHistory: orderHistorySection
-            case .twap:
-                Text("—")
-                    .font(.system(size: 13))
-                    .foregroundStyle(DesignTokens.textSecondary)
-                    .padding(.vertical, 24)
             }
         }
     }
