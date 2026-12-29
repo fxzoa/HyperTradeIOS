@@ -6,7 +6,7 @@ struct PairSelectorSheet: View {
     @State private var query: String = ""
     @State private var selectedCategory: String = "All"
 
-    private let categories = ["All", "Favorites", "Layer 1", "AI", "DeFi"]
+    private let categories = ["All", "Favorites", "Perp", "Layer 1", "AI", "DeFi"]
 
     private var filteredMarkets: [MarketTicker] {
         store.markets.filter { market in

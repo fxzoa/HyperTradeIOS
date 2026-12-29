@@ -68,6 +68,9 @@ public struct MarketContextSnapshot: Sendable, Equatable {
     public let volume24hUSDC: Double
     public let openInterestUSDC: Double
     public let fundingRatePercent: Double
+    public let maxLeverage: Int?
+    public let szDecimals: Int?
+    public let isDelisted: Bool
 
     public init(
         coin: String,
@@ -76,7 +79,10 @@ public struct MarketContextSnapshot: Sendable, Equatable {
         prevDayPx: Double,
         volume24hUSDC: Double,
         openInterestUSDC: Double,
-        fundingRatePercent: Double
+        fundingRatePercent: Double,
+        maxLeverage: Int? = nil,
+        szDecimals: Int? = nil,
+        isDelisted: Bool = false
     ) {
         self.coin = coin
         self.markPx = markPx
@@ -85,6 +91,9 @@ public struct MarketContextSnapshot: Sendable, Equatable {
         self.volume24hUSDC = volume24hUSDC
         self.openInterestUSDC = openInterestUSDC
         self.fundingRatePercent = fundingRatePercent
+        self.maxLeverage = maxLeverage
+        self.szDecimals = szDecimals
+        self.isDelisted = isDelisted
     }
 }
 
@@ -169,7 +178,11 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         result.reserveCapacity(count)
 
         for i in 0..<count {
-            guard let coin = universe[i]["name"] as? String else { continue }
+            let metaEntry = universe[i]
+            guard let coin = metaEntry["name"] as? String else { continue }
+            let isDelisted = (metaEntry["isDelisted"] as? Bool) ?? false
+            let maxLeverage = (metaEntry["maxLeverage"] as? NSNumber)?.intValue
+            let szDecimals = (metaEntry["szDecimals"] as? NSNumber)?.intValue
             let ctx = ctxs[i]
             let markPx = Double((ctx["markPx"] as? String) ?? "") ?? 0
             let oraclePx = Double((ctx["oraclePx"] as? String) ?? "") ?? markPx
@@ -187,7 +200,10 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
                 prevDayPx: prevDayPx.isFinite ? prevDayPx : 0,
                 volume24hUSDC: dayNtlVlm.isFinite ? dayNtlVlm : 0,
                 openInterestUSDC: (openInterest * oiPx).isFinite ? (openInterest * oiPx) : 0,
-                fundingRatePercent: (funding * 100.0).isFinite ? (funding * 100.0) : 0
+                fundingRatePercent: (funding * 100.0).isFinite ? (funding * 100.0) : 0,
+                maxLeverage: maxLeverage,
+                szDecimals: szDecimals,
+                isDelisted: isDelisted
             )
         }
         return result

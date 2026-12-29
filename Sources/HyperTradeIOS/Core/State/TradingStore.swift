@@ -116,6 +116,12 @@ public final class TradingStore {
                 return
             }
 
+            // Load full public PERP universe even before wallet registration
+            if let contexts = try? await self.infoClient.fetchMarketContexts(network: .mainnet) {
+                let snap = await self.engine.applyMarketContexts(contexts)
+                self.apply(snap)
+            }
+
             for await event in stream.events() {
                 if Task.isCancelled || self.isRealMode { break }
                 switch event {

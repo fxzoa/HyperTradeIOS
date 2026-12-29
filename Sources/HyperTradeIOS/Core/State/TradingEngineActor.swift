@@ -189,22 +189,77 @@ public actor TradingEngineActor {
     }
 
     public func applyMarketContexts(_ contexts: [String: MarketContextSnapshot]) -> TradingSnapshot {
-        for i in markets.indices {
-            let base = markets[i].baseAsset
-            guard let ctx = contexts[base], ctx.markPx.isFinite, ctx.markPx > 0 else { continue }
-            markets[i].markPrice = ctx.markPx
-            markets[i].oraclePrice = ctx.oraclePx
-            markets[i].volume24hUSDC = ctx.volume24hUSDC
-            markets[i].openInterestUSDC = ctx.openInterestUSDC
-            markets[i].fundingRatePercent = ctx.fundingRatePercent
+        var existingByBase = Dictionary(
+            uniqueKeysWithValues: markets.enumerated().map { ($0.element.baseAsset, $0.offset) }
+        )
+
+        for (base, ctx) in contexts {
+            guard ctx.markPx.isFinite, ctx.markPx > 0 else { continue }
             if ctx.prevDayPx.isFinite, ctx.prevDayPx > 0 {
                 prevDayPrices[base] = ctx.prevDayPx
-                let diff = ctx.markPx - ctx.prevDayPx
-                markets[i].change24h = diff
-                markets[i].change24hPercent = (diff / ctx.prevDayPx) * 100.0
+            }
+            let daily = dailyChange(base: base, markPx: ctx.markPx)
+
+            if let i = existingByBase[base] {
+                markets[i].markPrice = ctx.markPx
+                markets[i].oraclePrice = ctx.oraclePx
+                markets[i].volume24hUSDC = ctx.volume24hUSDC
+                markets[i].openInterestUSDC = ctx.openInterestUSDC
+                markets[i].fundingRatePercent = ctx.fundingRatePercent
+                if let maxLev = ctx.maxLeverage, maxLev > 0 {
+                    markets[i].maxLeverage = maxLev
+                }
+                if let daily {
+                    markets[i].change24h = daily.change24h
+                    markets[i].change24hPercent = daily.change24hPercent
+                }
+            } else if !ctx.isDelisted {
+                markets.append(
+                    Self.makeMarketTicker(
+                        from: ctx,
+                        change24h: daily?.change24h ?? 0,
+                        change24hPercent: daily?.change24hPercent ?? 0
+                    )
+                )
+                existingByBase[base] = markets.count - 1
             }
         }
+
+        markets.sort {
+            if $0.volume24hUSDC != $1.volume24hUSDC {
+                return $0.volume24hUSDC > $1.volume24hUSDC
+            }
+            return $0.symbol < $1.symbol
+        }
         return currentSnapshot()
+    }
+
+    private func dailyChange(base: String, markPx: Double) -> (change24h: Double, change24hPercent: Double)? {
+        guard let prev = prevDayPrices[base], prev.isFinite, prev > 0 else { return nil }
+        let diff = markPx - prev
+        return (diff, (diff / prev) * 100.0)
+    }
+
+    private static func makeMarketTicker(
+        from ctx: MarketContextSnapshot,
+        change24h: Double,
+        change24hPercent: Double
+    ) -> MarketTicker {
+        MarketTicker(
+            symbol: "\(ctx.coin)-USDC",
+            baseAsset: ctx.coin,
+            category: "Perp",
+            maxLeverage: max(1, ctx.maxLeverage ?? 1),
+            markPrice: ctx.markPx,
+            oraclePrice: ctx.oraclePx,
+            volume24hUSDC: ctx.volume24hUSDC,
+            openInterestUSDC: ctx.openInterestUSDC,
+            fundingRatePercent: ctx.fundingRatePercent,
+            change24h: change24h,
+            change24hPercent: change24hPercent,
+            priceDecimals: HyperliquidExchangeSigner.priceDecimals(for: ctx.markPx, szDecimals: ctx.szDecimals ?? 2),
+            isFavorite: false
+        )
     }
 
     public func applyLiveMids(_ mids: [String: Double], tickSize: Double, updateOrderBook: Bool = true) -> TradingSnapshot {
@@ -213,10 +268,9 @@ public actor TradingEngineActor {
             if let mid = mids[base], mid.isFinite, mid > 0 {
                 markets[i].markPrice = mid
                 markets[i].oraclePrice = mid
-                if let prev = prevDayPrices[base], prev.isFinite, prev > 0 {
-                    let diff = mid - prev
-                    markets[i].change24h = diff
-                    markets[i].change24hPercent = (diff / prev) * 100.0
+                if let daily = dailyChange(base: base, markPx: mid) {
+                    markets[i].change24h = daily.change24h
+                    markets[i].change24hPercent = daily.change24hPercent
                 }
             }
         }

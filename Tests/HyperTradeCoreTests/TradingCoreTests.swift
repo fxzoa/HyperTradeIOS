@@ -59,6 +59,62 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(vvv2.change24hPercent, 20.0, accuracy: 0.001)
     }
 
+    func testApplyMarketContextsAddsAllPerpsExcludesDelistedAndSortsByVolume() async {
+        let engine = TradingEngineActor()
+        let before = await engine.currentSnapshot()
+        let snap = await engine.applyMarketContexts([
+            "ARB": MarketContextSnapshot(
+                coin: "ARB",
+                markPx: 1.25,
+                oraclePx: 1.25,
+                prevDayPx: 1.00,
+                volume24hUSDC: 9_999_999_999,
+                openInterestUSDC: 120_000_000,
+                fundingRatePercent: 0.0012,
+                maxLeverage: 20,
+                szDecimals: 1,
+                isDelisted: false
+            ),
+            "OLD": MarketContextSnapshot(
+                coin: "OLD",
+                markPx: 0.50,
+                oraclePx: 0.50,
+                prevDayPx: 0.50,
+                volume24hUSDC: 500_000,
+                openInterestUSDC: 100_000,
+                fundingRatePercent: 0.0,
+                maxLeverage: 3,
+                szDecimals: 0,
+                isDelisted: true
+            ),
+            "BTC": MarketContextSnapshot(
+                coin: "BTC",
+                markPx: 95000,
+                oraclePx: 95010,
+                prevDayPx: 94000,
+                volume24hUSDC: 3_000_000_000,
+                openInterestUSDC: 2_500_000_000,
+                fundingRatePercent: 0.0015,
+                maxLeverage: 50,
+                szDecimals: 5,
+                isDelisted: false
+            )
+        ])
+
+        XCTAssertEqual(snap.markets.count, before.markets.count + 1)
+        XCTAssertNil(snap.markets.first(where: { $0.baseAsset == "OLD" }))
+        XCTAssertEqual(snap.markets.first?.baseAsset, "ARB")
+        XCTAssertEqual(snap.markets.first?.category, "Perp")
+        XCTAssertEqual(snap.markets.first?.maxLeverage, 20)
+        XCTAssertEqual(snap.markets.first?.priceDecimals, 4)
+
+        // Existing seed market keeps its category/favorite while updating maxLeverage
+        let btc = snap.markets.first(where: { $0.baseAsset == "BTC" })
+        XCTAssertEqual(btc?.category, "Layer 1")
+        XCTAssertEqual(btc?.isFavorite, true)
+        XCTAssertEqual(btc?.maxLeverage, 50)
+    }
+
     func testActorSwitchesMarketAndCancelsOrder() async {
         let engine = TradingEngineActor()
         let switched = await engine.selectMarket(symbol: "BTC-USDC", tickSize: 1.0)

@@ -56,7 +56,7 @@ public struct MarketTicker: Identifiable, Codable, Sendable, Equatable {
     public let symbol: String        // e.g. "INIT-USDC"
     public let baseAsset: String     // e.g. "INIT"
     public let category: String      // e.g. "AI", "Layer 1", "DeFi"
-    public let maxLeverage: Int
+    public var maxLeverage: Int
     public var markPrice: Double
     public var oraclePrice: Double
     public var volume24hUSDC: Double
