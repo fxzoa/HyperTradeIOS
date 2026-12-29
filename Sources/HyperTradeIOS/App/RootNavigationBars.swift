@@ -103,7 +103,6 @@ struct PairHeaderView<TrailingContent: View>: View {
     var showStatsButton: Bool = true
     var onTapPair: () -> Void = {}
     @ViewBuilder var trailingContent: () -> TrailingContent
-    @State private var showStats: Bool = false
 
     init(
         store: TradingStore,
@@ -162,35 +161,24 @@ struct PairHeaderView<TrailingContent: View>: View {
                 trailingContent()
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
-
-                if showStatsButton {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            showStats.toggle()
-                        }
-                    } label: {
-                        Image(systemName: showStats ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(DesignTokens.textSecondary)
-                            .padding(5)
-                            .background(DesignTokens.surfaceInput)
-                            .clipShape(RoundedRectangle(cornerRadius: 5))
-                    }
-                }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
 
-            if showStats && showStatsButton {
+            if showStatsButton {
                 Divider().background(DesignTokens.border)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
-                    statCell(store.t(.markOracle), "\(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatChartPrice(store.activeTicker.oraclePrice, decimals: store.activeTicker.priceDecimals))")
-                    statCell(store.t(.vol24h), TrimNumberFormatter.formatCompactUSD(store.activeTicker.volume24hUSDC))
-                    statCell(store.t(.openInterest), TrimNumberFormatter.formatCompactUSD(store.activeTicker.openInterestUSDC))
-                    statCell(store.t(.fundingCountdown), "\(TrimNumberFormatter.formatPercent(store.activeTicker.fundingRatePercent, maxDecimals: 4)) · 00:44:55", valueColor: DesignTokens.accentTeal)
+                HStack(spacing: 10) {
+                    inlineStatCell("Vol", TrimNumberFormatter.formatCompactUSD(store.activeTicker.volume24hUSDC))
+                    inlineStatCell("OI", TrimNumberFormatter.formatCompactUSD(store.activeTicker.openInterestUSDC))
+                    inlineStatCell(
+                        "Funding",
+                        TrimNumberFormatter.formatPercent(store.activeTicker.fundingRatePercent, maxDecimals: 4),
+                        valueColor: store.activeTicker.fundingRatePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
+                    )
+                    Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 8)
-                .padding(.vertical, 6)
+                .padding(.vertical, 4)
             }
         }
         .background(DesignTokens.surfaceElevated)
@@ -199,14 +187,15 @@ struct PairHeaderView<TrailingContent: View>: View {
         }
     }
 
-    private func statCell(_ title: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func inlineStatCell(_ title: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
+        HStack(spacing: 3) {
             Text(title)
-                .font(.system(size: 10))
+                .font(.system(size: 9))
                 .foregroundStyle(DesignTokens.textSecondary)
             Text(value)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 10, weight: .semibold))
                 .tabularNumber()
+                .lineLimit(1)
                 .foregroundStyle(valueColor)
         }
     }
