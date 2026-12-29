@@ -1,0 +1,160 @@
+import SwiftUI
+
+extension TradeView {
+    var orderBookColumn: some View {
+        let priceDecimals = max(store.tickDecimals(for: store.selectedTickSize), 0)
+        return VStack(spacing: 4) {
+            HStack {
+                Text(store.t(.obPrice))
+                Spacer()
+                Text(store.t(.obSize))
+            }
+            .font(.system(size: 10))
+            .foregroundStyle(DesignTokens.textSecondary)
+
+            if store.orderBookDisplayMode != .bidsOnly {
+                ForEach(store.orderBook.asks) { level in
+                    orderBookRow(level, decimals: priceDecimals)
+                }
+            }
+
+            Text("$\(TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: priceDecimals))")
+                .font(.system(size: 14, weight: .bold))
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.textPrimary)
+                .padding(.vertical, 4)
+
+            if store.orderBookDisplayMode != .asksOnly {
+                ForEach(store.orderBook.bids) { level in
+                    orderBookRow(level, decimals: priceDecimals)
+                }
+            }
+
+            HStack(spacing: 6) {
+                Menu {
+                    ForEach(tickOptions, id: \.self) { opt in
+                        Button(store.formatTick(opt)) {
+                            store.updateTickSize(opt)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(store.formatTick(store.selectedTickSize))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 8))
+                    }
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(DesignTokens.textPrimary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(DesignTokens.surfaceInput)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+
+                Spacer()
+
+                modeIcon(.split, systemName: "rectangle.split.1x2")
+                modeIcon(.asksOnly, systemName: "rectangle.topthird.inset.filled")
+                modeIcon(.bidsOnly, systemName: "rectangle.bottomthird.inset.filled")
+            }
+            .padding(.top, 4)
+        }
+        .padding(8)
+        .tradingCardStyle()
+    }
+
+    func modeIcon(_ mode: OrderBookDisplayMode, systemName: String) -> some View {
+        Button {
+            store.orderBookDisplayMode = mode
+        } label: {
+            Image(systemName: systemName)
+                .font(.system(size: 11))
+                .foregroundStyle(store.orderBookDisplayMode == mode ? DesignTokens.accentTeal : DesignTokens.textTertiary)
+        }
+    }
+
+    func orderBookRow(_ level: OrderBookLevel, decimals: Int) -> some View {
+        Button {
+            orderType = .limit
+            priceText = TrimNumberFormatter.formatPrice(level.price, decimals: decimals)
+        } label: {
+            ZStack(alignment: .trailing) {
+                GeometryReader { geo in
+                    let barWidth = max(4, geo.size.width * level.depthRatio)
+                    Rectangle()
+                        .fill(level.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
+                        .frame(width: barWidth)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                HStack {
+                    Text(TrimNumberFormatter.formatPrice(level.price, decimals: decimals))
+                        .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                    Spacer()
+                    Text(TrimNumberFormatter.formatInteger(level.sizeUSDC))
+                        .foregroundStyle(DesignTokens.textPrimary)
+                }
+                .font(.system(size: 11))
+                .tabularNumber()
+                .padding(.horizontal, 2)
+            }
+            .frame(height: 19)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    func sideSegment(_ side: TradeSide, _ title: String) -> some View {
+        Button {
+            selectedSide = side
+        } label: {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(
+                    selectedSide == side
+                        ? (side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                        : DesignTokens.textSecondary
+                )
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 7)
+                .background(
+                    selectedSide == side
+                        ? (side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
+                        : .clear
+                )
+                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
+        }
+    }
+
+    func pickerPill(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 2) {
+                Text(title)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7))
+            }
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(DesignTokens.textPrimary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .background(DesignTokens.surfaceInput)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(DesignTokens.border, lineWidth: 1))
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    func summaryRow(_ label: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 10))
+                .foregroundStyle(DesignTokens.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 10, weight: .medium))
+                .tabularNumber()
+                .foregroundStyle(valueColor)
+        }
+    }
+}
