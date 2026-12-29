@@ -32,6 +32,7 @@ public actor TradingEngineActor {
     var fundingHistory: [FundingPayment]
     var balances: [AssetBalance]
     var availableUSDC: Double
+    var liveAccountBaselineUSDC: Double?
     var prevDayPrices: [String: Double] = [:]
     var favoriteSymbols: Set<String>
     var pendingSelectedSymbol: String?
@@ -145,6 +146,8 @@ public actor TradingEngineActor {
         }
 
         self.availableUSDC = live.withdrawableUSDC
+        let currentUnrealized = self.positions.reduce(0.0) { $0 + $1.unrealizedPnL }
+        self.liveAccountBaselineUSDC = live.accountValueUSDC - currentUnrealized
         if let idx = self.balances.firstIndex(where: { $0.asset == "USDC" }) {
             self.balances[idx].total = live.accountValueUSDC
             self.balances[idx].usdcValue = live.accountValueUSDC
@@ -157,8 +160,13 @@ public actor TradingEngineActor {
     private func computeAccountSummary() -> AccountSummary {
         let totalUnrealized = positions.reduce(0.0) { $0 + $1.unrealizedPnL }
         let totalMaint = positions.reduce(0.0) { $0 + ($1.marginUSDC * 0.5) }
-        let usdcBalance = balances.first(where: { $0.asset == "USDC" })?.usdcValue ?? 0
-        let portfolio = max(0, usdcBalance + totalUnrealized)
+        let portfolio: Double
+        if let liveBaseline = liveAccountBaselineUSDC {
+            portfolio = max(0, liveBaseline + totalUnrealized)
+        } else {
+            let usdcBalance = balances.first(where: { $0.asset == "USDC" })?.usdcValue ?? 0
+            portfolio = max(0, usdcBalance + totalUnrealized)
+        }
         let ratio = portfolio > 0 ? min(100, (totalMaint / portfolio) * 100.0) : 0
         let totalNotional = positions.reduce(0.0) { $0 + $1.positionValueUSDC }
         let effLev = portfolio > 0 ? totalNotional / portfolio : 0
