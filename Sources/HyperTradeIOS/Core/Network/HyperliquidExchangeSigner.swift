@@ -34,7 +34,7 @@ public enum HyperliquidSignerError: LocalizedError, Sendable {
     }
 }
 
-private struct RawDigest: Digest {
+struct RawDigest: Digest {
     let bytes: [UInt8]
     static let byteCount: Int = 32
 
