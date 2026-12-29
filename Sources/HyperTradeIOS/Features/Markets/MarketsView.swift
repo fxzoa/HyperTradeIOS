@@ -258,11 +258,12 @@ private struct CandlestickChartCard: View {
                         context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
                     }
 
-                    // Simple Bollinger Bands (20, 2σ) overlay
+                    // Simple Bollinger Bands (20, 2σ) overlay with middle (20SMA) center line
                     if store.showBB {
                         let period = 20
                         if displayCandles.count >= period {
                             var upperPath = Path()
+                            var middlePath = Path()
                             var lowerPath = Path()
                             var started = false
                             for i in (period - 1)..<displayCandles.count {
@@ -272,17 +273,21 @@ private struct CandlestickChartCard: View {
                                 let std = sqrt(variance)
                                 let x = CGFloat(i) * stepX + stepX / 2
                                 let yUp = chartHeight * (1 - CGFloat((mean + 2 * std - minLow) / span))
+                                let yMid = chartHeight * (1 - CGFloat((mean - minLow) / span))
                                 let yLow = chartHeight * (1 - CGFloat((mean - 2 * std - minLow) / span))
                                 if !started {
                                     upperPath.move(to: CGPoint(x: x, y: yUp))
+                                    middlePath.move(to: CGPoint(x: x, y: yMid))
                                     lowerPath.move(to: CGPoint(x: x, y: yLow))
                                     started = true
                                 } else {
                                     upperPath.addLine(to: CGPoint(x: x, y: yUp))
+                                    middlePath.addLine(to: CGPoint(x: x, y: yMid))
                                     lowerPath.addLine(to: CGPoint(x: x, y: yLow))
                                 }
                             }
                             context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+                            context.stroke(middlePath, with: .color(DesignTokens.accentBlue.opacity(0.95)), style: StrokeStyle(lineWidth: 1.3, dash: [4, 2]))
                             context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
                         }
                     }
