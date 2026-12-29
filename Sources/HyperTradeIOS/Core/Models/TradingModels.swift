@@ -215,6 +215,10 @@ public struct Position: Identifiable, Codable, Sendable, Equatable {
     public var roePercent: Double {
         (unrealizedPnL / max(marginUSDC, 0.0001)) * 100.0
     }
+
+    public static func estimatedLiquidationPrice(entryPrice: Double, side: TradeSide) -> Double {
+        side.isLong ? entryPrice * 0.72 : entryPrice * 1.35
+    }
 }
 
 public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {

@@ -183,10 +183,7 @@ struct FundingChartCard: View {
     }
 
     private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.timeZone = TimeZone(identifier: "Asia/Tokyo")
-        formatter.dateFormat = interval.dateFormat
-        return formatter.string(from: date)
+        TrimNumberFormatter.formatJST(date, includeTime: interval != .oneDay)
     }
 }
 

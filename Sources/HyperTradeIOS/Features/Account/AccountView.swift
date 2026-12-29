@@ -19,7 +19,7 @@ struct AccountView: View {
                     )
                     metricRow(
                         label: store.t(.portfolioValue),
-                        value: formatUSDC(store.account.portfolioValueUSDC)
+                        value: TrimNumberFormatter.formatUSDC(store.account.portfolioValueUSDC)
                     )
                     metricRow(
                         label: store.t(.unrealizedPnl),
@@ -28,7 +28,7 @@ struct AccountView: View {
                     )
                     metricRow(
                         label: store.t(.maintMargin),
-                        value: formatUSDC(store.account.maintMarginUSDC)
+                        value: TrimNumberFormatter.formatUSDC(store.account.maintMarginUSDC)
                     )
                     metricRow(
                         label: store.t(.unifiedLeverage),
@@ -86,13 +86,5 @@ struct AccountView: View {
                 .tabularNumber()
                 .foregroundStyle(color)
         }
-    }
-
-    private func formatUSDC(_ value: Double) -> String {
-        TrimNumberFormatter.formatUSDC(value)
-    }
-
-    private func formatSignedUSDC(_ value: Double) -> String {
-        TrimNumberFormatter.formatSignedUSDC(value)
     }
 }

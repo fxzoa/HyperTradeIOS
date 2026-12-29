@@ -234,6 +234,19 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         let withdrawable = Double((stateObj["withdrawable"] as? String) ?? "") ?? 0
 
         let assetPositions = (stateObj["assetPositions"] as? [[String: Any]]) ?? []
+        let parsedPositions = Self.parseLivePositions(from: assetPositions, mids: mids)
+        let parsedOrders = Self.parseLiveOpenOrders(from: rawOrders)
+
+        return LiveAccountSnapshot(
+            positions: parsedPositions,
+            openOrders: parsedOrders,
+            accountValueUSDC: accountValue,
+            withdrawableUSDC: withdrawable,
+            totalMarginUsedUSDC: totalMarginUsed
+        )
+    }
+
+    private static func parseLivePositions(from assetPositions: [[String: Any]], mids: [String: Double]) -> [Position] {
         var parsedPositions: [Position] = []
         for entry in assetPositions {
             guard let pos = entry["position"] as? [String: Any],
@@ -264,45 +277,42 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
                 )
             )
         }
+        return parsedPositions
+    }
 
-        var parsedOrders: [OpenOrder] = []
-        if let ordersArr = try JSONSerialization.jsonObject(with: rawOrders) as? [[String: Any]] {
-            for item in ordersArr {
-                guard let coin = item["coin"] as? String,
-                      let sideStr = item["side"] as? String,
-                      let pxStr = item["limitPx"] as? String, let px = Double(pxStr),
-                      let szStr = item["sz"] as? String, let sz = Double(szStr) else {
-                    continue
-                }
-                let reduceOnly = (item["reduceOnly"] as? Bool) ?? false
-                let triggerPx = (item["triggerPx"] as? String).flatMap(Double.init)
-                let oid = (item["oid"] as? NSNumber)?.int64Value
-                let tsMs = (item["timestamp"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 * 1000)
-                parsedOrders.append(
-                    OpenOrder(
-                        symbol: "\(coin)-USDC",
-                        baseAsset: coin,
-                        side: sideStr.uppercased() == "B" ? .long : .short,
-                        type: .limit,
-                        price: px,
-                        size: sz,
-                        reduceOnly: reduceOnly,
-                        tif: .gtc,
-                        triggerPrice: triggerPx,
-                        createdAt: Date(timeIntervalSince1970: tsMs / 1000.0),
-                        exchangeOid: oid
-                    )
-                )
-            }
+    private static func parseLiveOpenOrders(from rawOrders: Data) -> [OpenOrder] {
+        guard let ordersArr = (try? JSONSerialization.jsonObject(with: rawOrders)) as? [[String: Any]] else {
+            return []
         }
-
-        return LiveAccountSnapshot(
-            positions: parsedPositions,
-            openOrders: parsedOrders,
-            accountValueUSDC: accountValue,
-            withdrawableUSDC: withdrawable,
-            totalMarginUsedUSDC: totalMarginUsed
-        )
+        var parsedOrders: [OpenOrder] = []
+        for item in ordersArr {
+            guard let coin = item["coin"] as? String,
+                  let sideStr = item["side"] as? String,
+                  let pxStr = item["limitPx"] as? String, let px = Double(pxStr),
+                  let szStr = item["sz"] as? String, let sz = Double(szStr) else {
+                continue
+            }
+            let reduceOnly = (item["reduceOnly"] as? Bool) ?? false
+            let triggerPx = (item["triggerPx"] as? String).flatMap(Double.init)
+            let oid = (item["oid"] as? NSNumber)?.int64Value
+            let tsMs = (item["timestamp"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 * 1000)
+            parsedOrders.append(
+                OpenOrder(
+                    symbol: "\(coin)-USDC",
+                    baseAsset: coin,
+                    side: sideStr.uppercased() == "B" ? .long : .short,
+                    type: .limit,
+                    price: px,
+                    size: sz,
+                    reduceOnly: reduceOnly,
+                    tif: .gtc,
+                    triggerPrice: triggerPx,
+                    createdAt: Date(timeIntervalSince1970: tsMs / 1000.0),
+                    exchangeOid: oid
+                )
+            )
+        }
+        return parsedOrders
     }
 
     static func postJSON(url: URL, body: [String: Any], session: URLSession = .shared) async throws -> Data {

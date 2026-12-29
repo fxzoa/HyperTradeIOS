@@ -340,6 +340,7 @@ public final class TradingStore {
     }
 
     private var marketContextPollTick: Int = 0
+    private var consecutivePollErrors: Int = 0
 
     private func refreshAccountOnly() async {
         guard let profile = walletProfile, cachedHasPrivateKey else { return }
@@ -360,8 +361,12 @@ public final class TradingStore {
                 snap = await engine.applyMarketContexts(contexts)
             }
             apply(snap)
+            consecutivePollErrors = 0
         } catch {
-            // Keep existing UI state during transient poll errors
+            consecutivePollErrors += 1
+            if consecutivePollErrors >= 3 {
+                errorMessage = "Account sync failed (\(consecutivePollErrors)x): \(error.localizedDescription)"
+            }
         }
     }
 

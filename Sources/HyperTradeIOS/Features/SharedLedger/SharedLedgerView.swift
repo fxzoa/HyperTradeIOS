@@ -56,7 +56,7 @@ struct SharedLedgerView: View {
             ModifyOrderSheet(store: store, order: order)
         }
         .alert(
-            store.language == .ja ? "成行決済の確認" : "Confirm Market Close",
+            store.t(.confirmMarketCloseTitle),
             isPresented: Binding(
                 get: { confirmMarketCloseTarget != nil },
                 set: { if !$0 { confirmMarketCloseTarget = nil } }
@@ -75,13 +75,19 @@ struct SharedLedgerView: View {
             let val = TrimNumberFormatter.formatIntegerUSDC(pos.positionValueUSDC)
             let pnl = TrimNumberFormatter.formatSignedIntegerUSDC(pos.unrealizedPnL)
             Text(
-                store.language == .ja
-                    ? "\(pos.baseAsset) \(sideText) (\(TrimNumberFormatter.formatSizeGrouped(pos.size)) \(pos.baseAsset) / \(val)) を成行で全決済します。想定損益: \(pnl)"
-                    : "Close \(pos.baseAsset) \(sideText) (\(TrimNumberFormatter.formatSizeGrouped(pos.size)) \(pos.baseAsset) / \(val)) at market. Est. PnL: \(pnl)"
+                String(
+                    format: store.t(.confirmMarketCloseBody),
+                    pos.baseAsset,
+                    sideText,
+                    TrimNumberFormatter.formatSizeGrouped(pos.size),
+                    pos.baseAsset,
+                    val,
+                    pnl
+                )
             )
         }
         .alert(
-            store.language == .ja ? "ドテン（反転）の確認" : "Confirm Reverse Position",
+            store.t(.confirmReverseTitle),
             isPresented: Binding(
                 get: { confirmReverseTarget != nil },
                 set: { if !$0 { confirmReverseTarget = nil } }
@@ -100,9 +106,14 @@ struct SharedLedgerView: View {
             let toSide = pos.side.isLong ? "SHORT" : "LONG"
             let val = TrimNumberFormatter.formatIntegerUSDC(pos.positionValueUSDC)
             Text(
-                store.language == .ja
-                    ? "\(pos.baseAsset) を \(fromSide) → \(toSide) に同数量 (\(TrimNumberFormatter.formatSizeGrouped(pos.size)) / \(val)) で反転します。"
-                    : "Reverse \(pos.baseAsset) from \(fromSide) to \(toSide) with size \(TrimNumberFormatter.formatSizeGrouped(pos.size)) (\(val))."
+                String(
+                    format: store.t(.confirmReverseBody),
+                    pos.baseAsset,
+                    fromSide,
+                    toSide,
+                    TrimNumberFormatter.formatSizeGrouped(pos.size),
+                    val
+                )
             )
         }
     }
@@ -134,30 +145,29 @@ struct SharedLedgerView: View {
         }
     }
 
-    private func actionLink(_ title: String, color: Color = DesignTokens.accentTeal, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(color)
-        }
+    struct PillButtonStyle {
+        let fg: Color
+        let bg: Color
+        let border: Color
+
+        static let neutral = PillButtonStyle(fg: DesignTokens.textPrimary, bg: DesignTokens.surfaceInput, border: DesignTokens.border)
+        static let teal = PillButtonStyle(fg: DesignTokens.accentTeal, bg: DesignTokens.accentTealMuted, border: DesignTokens.accentTeal.opacity(0.4))
+        static let coral = PillButtonStyle(fg: DesignTokens.accentCoral, bg: DesignTokens.accentCoralMuted, border: DesignTokens.accentCoral.opacity(0.45))
+        static let amber = PillButtonStyle(fg: DesignTokens.accentAmber, bg: DesignTokens.accentAmber.opacity(0.14), border: DesignTokens.accentAmber.opacity(0.45))
     }
 
-    func pillActionButton(_ title: String, fg: Color, bg: Color, border: Color, action: @escaping () -> Void) -> some View {
+    func pillActionButton(_ title: String, style: PillButtonStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(fg)
+                .foregroundStyle(style.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7)
-                .background(bg)
+                .background(style.bg)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(style.border, lineWidth: 1))
         }
-    }
-
-    func formatSize(_ value: Double) -> String {
-        TrimNumberFormatter.formatSizeGrouped(value, maxDecimals: 5)
     }
 }

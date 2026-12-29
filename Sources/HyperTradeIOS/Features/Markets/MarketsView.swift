@@ -200,51 +200,35 @@ private struct CandlestickChartCard: View {
 
                     // Simple MA(7) overlay
                     if store.showMA {
-                        let period = 7
-                        var maPath = Path()
-                        var started = false
-                        for i in (period - 1)..<displayCandles.count {
-                            let slice = displayCandles[(i - period + 1)...i]
-                            let avg = slice.reduce(0.0) { $0 + $1.close } / Double(period)
-                            let x = CGFloat(i) * stepX + stepX / 2
-                            let y = chartHeight * (1 - CGFloat((avg - minLow) / span))
-                            if !started {
-                                maPath.move(to: CGPoint(x: x, y: y))
-                                started = true
-                            } else {
+                        let maPoints = ChartIndicators.movingAverage(candles: displayCandles, period: 7)
+                        if let first = maPoints.first {
+                            var maPath = Path()
+                            maPath.move(to: CGPoint(x: CGFloat(first.index) * stepX + stepX / 2, y: chartHeight * (1 - CGFloat((first.value - minLow) / span))))
+                            for pt in maPoints.dropFirst() {
+                                let x = CGFloat(pt.index) * stepX + stepX / 2
+                                let y = chartHeight * (1 - CGFloat((pt.value - minLow) / span))
                                 maPath.addLine(to: CGPoint(x: x, y: y))
                             }
+                            context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
                         }
-                        context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
                     }
 
                     // Simple Bollinger Bands (20, 2σ) overlay with middle (20SMA) center line
                     if store.showBB {
-                        let period = 20
-                        if displayCandles.count >= period {
+                        let bands = ChartIndicators.bollingerBands(candles: displayCandles, period: 20, multiplier: 2.0)
+                        if let first = bands.first {
                             var upperPath = Path()
                             var middlePath = Path()
                             var lowerPath = Path()
-                            var started = false
-                            for i in (period - 1)..<displayCandles.count {
-                                let closes = displayCandles[(i - period + 1)...i].map(\.close)
-                                let mean = closes.reduce(0.0, +) / Double(period)
-                                let variance = closes.reduce(0.0) { $0 + pow($1 - mean, 2) } / Double(period)
-                                let std = sqrt(variance)
-                                let x = CGFloat(i) * stepX + stepX / 2
-                                let yUp = chartHeight * (1 - CGFloat((mean + 2 * std - minLow) / span))
-                                let yMid = chartHeight * (1 - CGFloat((mean - minLow) / span))
-                                let yLow = chartHeight * (1 - CGFloat((mean - 2 * std - minLow) / span))
-                                if !started {
-                                    upperPath.move(to: CGPoint(x: x, y: yUp))
-                                    middlePath.move(to: CGPoint(x: x, y: yMid))
-                                    lowerPath.move(to: CGPoint(x: x, y: yLow))
-                                    started = true
-                                } else {
-                                    upperPath.addLine(to: CGPoint(x: x, y: yUp))
-                                    middlePath.addLine(to: CGPoint(x: x, y: yMid))
-                                    lowerPath.addLine(to: CGPoint(x: x, y: yLow))
-                                }
+                            let firstX = CGFloat(first.index) * stepX + stepX / 2
+                            upperPath.move(to: CGPoint(x: firstX, y: chartHeight * (1 - CGFloat((first.upper - minLow) / span))))
+                            middlePath.move(to: CGPoint(x: firstX, y: chartHeight * (1 - CGFloat((first.middle - minLow) / span))))
+                            lowerPath.move(to: CGPoint(x: firstX, y: chartHeight * (1 - CGFloat((first.lower - minLow) / span))))
+                            for b in bands.dropFirst() {
+                                let x = CGFloat(b.index) * stepX + stepX / 2
+                                upperPath.addLine(to: CGPoint(x: x, y: chartHeight * (1 - CGFloat((b.upper - minLow) / span))))
+                                middlePath.addLine(to: CGPoint(x: x, y: chartHeight * (1 - CGFloat((b.middle - minLow) / span))))
+                                lowerPath.addLine(to: CGPoint(x: x, y: chartHeight * (1 - CGFloat((b.lower - minLow) / span))))
                             }
                             context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
                             context.stroke(middlePath, with: .color(DesignTokens.accentBlue.opacity(0.95)), style: StrokeStyle(lineWidth: 1.3, dash: [4, 2]))
@@ -304,10 +288,7 @@ private struct CandlestickChartCard: View {
     }
 
     private func formatJST(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.timeZone = TimeZone(identifier: "Asia/Tokyo")
-        formatter.dateFormat = store.activeTimeframe == "1D" || store.activeTimeframe == "1W" ? "MM/dd" : "MM/dd HH:mm"
-        return formatter.string(from: date)
+        TrimNumberFormatter.formatJST(date, includeTime: store.activeTimeframe != "1D" && store.activeTimeframe != "1W")
     }
 
     private func makeHeikinAshi(_ candles: [Candle]) -> [Candle] {
@@ -327,6 +308,45 @@ private struct CandlestickChartCard: View {
         switch style {
         case .candles: return store.t(.chartCandles)
         case .heikinAshi: return store.t(.chartHeikinAshi)
+        }
+    }
+}
+
+private enum ChartIndicators {
+    struct Point {
+        let index: Int
+        let value: Double
+    }
+
+    struct BollingerPoint {
+        let index: Int
+        let upper: Double
+        let middle: Double
+        let lower: Double
+    }
+
+    static func movingAverage(candles: [Candle], period: Int) -> [Point] {
+        guard period > 0, candles.count >= period else { return [] }
+        return ((period - 1)..<candles.count).map { i in
+            let slice = candles[(i - period + 1)...i]
+            let avg = slice.reduce(0.0) { $0 + $1.close } / Double(period)
+            return Point(index: i, value: avg)
+        }
+    }
+
+    static func bollingerBands(candles: [Candle], period: Int, multiplier: Double) -> [BollingerPoint] {
+        guard period > 0, candles.count >= period else { return [] }
+        return ((period - 1)..<candles.count).map { i in
+            let closes = candles[(i - period + 1)...i].map(\.close)
+            let mean = closes.reduce(0.0, +) / Double(period)
+            let variance = closes.reduce(0.0) { $0 + pow($1 - mean, 2) } / Double(period)
+            let std = sqrt(variance)
+            return BollingerPoint(
+                index: i,
+                upper: mean + multiplier * std,
+                middle: mean,
+                lower: mean - multiplier * std
+            )
         }
     }
 }

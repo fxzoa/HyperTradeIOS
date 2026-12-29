@@ -63,6 +63,12 @@ public enum L10nKey: String {
     case login, logout, twoFATitle, twoFAEmailSubtitle, twoFAGoogleSubtitle, emailPlaceholder, sendCode, verifyCode, methodEmail, methodAuthenticator
     // Chart styles
     case chartCandles, chartHeikinAshi
+    // Shared ledger & wallet modals
+    case totalUnrealizedPnl, estimatedPnl
+    case confirmMarketCloseTitle, confirmReverseTitle
+    case enterRecipientAddress, invalidAddressFormat, recipientAddress, youReceive, estimatedTime
+    case walletRemovedFromKeychain, profileName, masterWalletAddress, apiAgentPrivateKey, apiAgentKeyNotice, saveToKeychainAndConnect, apiAgentKeyTitle
+    case confirmMarketCloseBody, confirmReverseBody
 }
 
 public enum L10n {
@@ -113,7 +119,19 @@ public enum L10n {
         .twoFAGoogleSubtitle: "Enter the 6-digit code generated from Google Authenticator.",
         .emailPlaceholder: "you@example.com", .sendCode: "Send Code", .verifyCode: "Verify & Sign In",
         .methodEmail: "Email", .methodAuthenticator: "Google Auth",
-        .chartCandles: "Candles", .chartHeikinAshi: "Heikin Ashi"
+        .chartCandles: "Candles", .chartHeikinAshi: "Heikin Ashi",
+        .totalUnrealizedPnl: "Total uPnL", .estimatedPnl: "Est. PnL",
+        .confirmMarketCloseTitle: "Confirm Market Close", .confirmReverseTitle: "Confirm Reverse Position",
+        .enterRecipientAddress: "Enter Recipient Address", .invalidAddressFormat: "Invalid Address",
+        .recipientAddress: "Recipient Address", .youReceive: "You Receive", .estimatedTime: "Est. Time",
+        .walletRemovedFromKeychain: "Removed from Keychain.",
+        .profileName: "Profile Name", .masterWalletAddress: "Master Wallet Address (0x...)",
+        .apiAgentPrivateKey: "API / Agent Private Key (Keychain)",
+        .apiAgentKeyNotice: "Stored in iOS Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly (never plaintext). Only register a trade-only API/Agent key.",
+        .saveToKeychainAndConnect: "Save to Keychain & Connect",
+        .apiAgentKeyTitle: "API / Agent Key (REAL)",
+        .confirmMarketCloseBody: "Close %@ %@ (%@ %@ / %@) at market. Est. PnL: %@",
+        .confirmReverseBody: "Reverse %@ from %@ to %@ with size %@ (%@)."
     ]
 
     private static let ja: [L10nKey: String] = [
@@ -155,7 +173,19 @@ public enum L10n {
         .twoFAGoogleSubtitle: "Google Authenticator の6桁コードを入力してください。",
         .emailPlaceholder: "you@example.com", .sendCode: "コード送信", .verifyCode: "認証してログイン",
         .methodEmail: "メール", .methodAuthenticator: "Google認証",
-        .chartCandles: "ローソク足", .chartHeikinAshi: "平均足 (Heikin Ashi)"
+        .chartCandles: "ローソク足", .chartHeikinAshi: "平均足 (Heikin Ashi)",
+        .totalUnrealizedPnl: "合計未実現PnL", .estimatedPnl: "想定損益",
+        .confirmMarketCloseTitle: "成行決済の確認", .confirmReverseTitle: "ドテン（反転）の確認",
+        .enterRecipientAddress: "受取アドレスを入力", .invalidAddressFormat: "無効なアドレス形式",
+        .recipientAddress: "受取アドレス", .youReceive: "受取内容", .estimatedTime: "処理時間",
+        .walletRemovedFromKeychain: "Keychain から削除しました。",
+        .profileName: "プロファイル名", .masterWalletAddress: "マスターウォレットアドレス (0x...)",
+        .apiAgentPrivateKey: "API / Agent 秘密鍵 (Keychain 保存)",
+        .apiAgentKeyNotice: "※ 秘密鍵は iOS Keychain (kSecAttrAccessibleWhenUnlockedThisDeviceOnly) に暗号化保存されます。平文保存はしません。出金権限のない API/Agent 鍵のみ登録してください。",
+        .saveToKeychainAndConnect: "Keychain に保存して接続",
+        .apiAgentKeyTitle: "API / Agent 鍵 (REAL)",
+        .confirmMarketCloseBody: "%@ %@ (%@ %@ / %@) を成行で全決済します。想定損益: %@",
+        .confirmReverseBody: "%@ を %@ → %@ に同数量 (%@ / %@) で反転します。"
     ]
 
     private static let zhHans: [L10nKey: String] = [
@@ -197,6 +227,18 @@ public enum L10n {
         .twoFAGoogleSubtitle: "请输入 Google Authenticator 生成的6位验证码。",
         .emailPlaceholder: "you@example.com", .sendCode: "发送验证码", .verifyCode: "验证并登录",
         .methodEmail: "邮箱", .methodAuthenticator: "谷歌验证器",
-        .chartCandles: "K线图", .chartHeikinAshi: "平均K线 (Heikin Ashi)"
+        .chartCandles: "K线图", .chartHeikinAshi: "平均K线 (Heikin Ashi)",
+        .totalUnrealizedPnl: "总未实现盈亏", .estimatedPnl: "预计盈亏",
+        .confirmMarketCloseTitle: "确认市价平仓", .confirmReverseTitle: "确认反手",
+        .enterRecipientAddress: "请输入收款地址", .invalidAddressFormat: "地址格式无效",
+        .recipientAddress: "收款地址", .youReceive: "您将收到", .estimatedTime: "处理时间",
+        .walletRemovedFromKeychain: "已从 Keychain 删除。",
+        .profileName: "配置文件名称", .masterWalletAddress: "主钱包地址 (0x...)",
+        .apiAgentPrivateKey: "API / Agent 私钥 (Keychain)",
+        .apiAgentKeyNotice: "※ 私钥将加密存储在 iOS Keychain (kSecAttrAccessibleWhenUnlockedThisDeviceOnly) 中，不会明文保存。请仅注册仅用于交易的 API/Agent 密钥。",
+        .saveToKeychainAndConnect: "保存至 Keychain 并连接",
+        .apiAgentKeyTitle: "API / Agent 密钥 (REAL)",
+        .confirmMarketCloseBody: "按市价全平 %@ %@ (%@ %@ / %@)。预计盈亏: %@",
+        .confirmReverseBody: "将 %@ 从 %@ 反手至 %@，数量 %@ (%@)。"
     ]
 }

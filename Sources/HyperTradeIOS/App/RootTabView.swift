@@ -268,8 +268,8 @@ struct PairHeaderView<TrailingContent: View>: View {
                 Divider().background(DesignTokens.border)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
                     statCell(store.t(.markOracle), "\(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatChartPrice(store.activeTicker.oraclePrice, decimals: store.activeTicker.priceDecimals))")
-                    statCell(store.t(.vol24h), formatUSD(store.activeTicker.volume24hUSDC))
-                    statCell(store.t(.openInterest), formatUSD(store.activeTicker.openInterestUSDC))
+                    statCell(store.t(.vol24h), TrimNumberFormatter.formatCompactUSD(store.activeTicker.volume24hUSDC))
+                    statCell(store.t(.openInterest), TrimNumberFormatter.formatCompactUSD(store.activeTicker.openInterestUSDC))
                     statCell(store.t(.fundingCountdown), "\(TrimNumberFormatter.formatPercent(store.activeTicker.fundingRatePercent, maxDecimals: 4)) · 00:44:55", valueColor: DesignTokens.accentTeal)
                 }
                 .padding(.horizontal, 8)
@@ -292,10 +292,6 @@ struct PairHeaderView<TrailingContent: View>: View {
                 .tabularNumber()
                 .foregroundStyle(valueColor)
         }
-    }
-
-    private func formatUSD(_ value: Double) -> String {
-        TrimNumberFormatter.formatCompactUSD(value)
     }
 }
 

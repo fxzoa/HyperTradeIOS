@@ -97,10 +97,10 @@ struct WithdrawSheet: View {
 
     private var ctaTitle: String {
         if addressText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return store.language == .ja ? "受取アドレスを入力" : (store.language == .zhHans ? "请输入收款地址" : "Enter Recipient Address")
+            return store.t(.enterRecipientAddress)
         }
         if !selectedAsset.isValidAddress(addressText) {
-            return store.language == .ja ? "無効なアドレス形式" : (store.language == .zhHans ? "地址格式无效" : "Invalid Address")
+            return store.t(.invalidAddressFormat)
         }
         if parsedAmount < selectedAsset.minAmount {
             return selectedAsset.minAmountLabel
@@ -178,7 +178,7 @@ struct WithdrawSheet: View {
 
                     // Address input
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(store.language == .ja ? "受取アドレス" : (store.language == .zhHans ? "收款地址" : "Recipient Address"))
+                        Text(store.t(.recipientAddress))
                             .font(.system(size: 12))
                             .foregroundStyle(DesignTokens.textSecondary)
 
@@ -197,12 +197,12 @@ struct WithdrawSheet: View {
                     // Summary card
                     VStack(spacing: 10) {
                         summaryRow(
-                            store.language == .ja ? "受取内容" : (store.language == .zhHans ? "您将收到" : "You Receive"),
+                            store.t(.youReceive),
                             "\(parsedAmount > 0 ? amountText : "-") \(selectedAsset.rawValue) (\(selectedAsset.networkName))"
                         )
                         summaryRow(store.t(.fee), selectedAsset.feeLabel)
                         summaryRow(
-                            store.language == .ja ? "処理時間" : (store.language == .zhHans ? "处理时间" : "Est. Time"),
+                            store.t(.estimatedTime),
                             selectedAsset.etaLabel
                         )
                     }

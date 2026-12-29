@@ -125,7 +125,7 @@ extension TradingEngineActor {
             fundingRatePercent: ctx.fundingRatePercent,
             change24h: change24h,
             change24hPercent: change24hPercent,
-            priceDecimals: HyperliquidExchangeSigner.priceDecimals(for: ctx.markPx, szDecimals: ctx.szDecimals ?? 2),
+            priceDecimals: TrimNumberFormatter.hyperliquidPriceDecimals(for: ctx.markPx, szDecimals: ctx.szDecimals ?? 2),
             isFavorite: isFavorite
         )
     }

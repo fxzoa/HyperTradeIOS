@@ -170,7 +170,7 @@ struct TradeView: View {
             let orderVal = parsedUSDC
             let coinSize = parsedPrice > 0 ? parsedUSDC / parsedPrice : 0
             let reqMargin = orderVal / Double(max(store.activeTicker.maxLeverage, 1))
-            let liq = selectedSide.isLong ? parsedPrice * 0.72 : parsedPrice * 1.35
+            let liq = Position.estimatedLiquidationPrice(entryPrice: parsedPrice, side: selectedSide)
 
             VStack(spacing: 4) {
                 summaryRow(store.t(.obSize), "\(TrimNumberFormatter.formatSize(coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")

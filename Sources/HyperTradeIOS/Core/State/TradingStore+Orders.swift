@@ -3,6 +3,37 @@ import Foundation
 extension TradingStore {
     // MARK: - Orders & Positions
 
+    private func performSignedAction(
+        successMessage: String,
+        _ action: @escaping (any HyperliquidExchangeSigning, WalletProfile, String) async throws -> Void
+    ) {
+        guard let profile = walletProfile else { return }
+        guard let signer = exchangeSigner else {
+            errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
+            return
+        }
+        Task {
+            do {
+                guard let pk = try walletStore.loadPrivateKey(for: profile) else {
+                    throw WalletValidationError.invalidPrivateKey
+                }
+                try await action(signer, profile, pk)
+                statusMessage = successMessage
+                await refreshLiveData()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func rejectUnsupportedRealAction(_ actionName: String) -> Bool {
+        guard isRealMode else { return false }
+        errorMessage = exchangeSigner == nil
+            ? HyperliquidAPIError.signerNotConfigured.localizedDescription
+            : "\(actionName) is not yet wired to /exchange in REAL mode."
+        return true
+    }
+
     public func submitOrder(
         side: TradeSide,
         type: OrderType,
@@ -13,30 +44,18 @@ extension TradingStore {
     ) {
         clearBanner()
         if let profile = walletProfile, isRealMode {
-            guard let signer = exchangeSigner else {
-                errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-                return
-            }
-            Task {
-                do {
-                    guard let pk = try walletStore.loadPrivateKey(for: profile) else {
-                        throw WalletValidationError.invalidPrivateKey
-                    }
-                    try await signer.placeOrder(
-                        profile: profile,
-                        privateKey: pk,
-                        coin: activeTicker.baseAsset,
-                        isBuy: side.isLong,
-                        limitPx: price,
-                        sz: size,
-                        reduceOnly: reduceOnly,
-                        tif: tif
-                    )
-                    statusMessage = "Order submitted to \(profile.network.label)"
-                    await refreshLiveData()
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+            performSignedAction(successMessage: "Order submitted to \(profile.network.label)") { [weak self] signer, profile, pk in
+                guard let self else { return }
+                try await signer.placeOrder(
+                    profile: profile,
+                    privateKey: pk,
+                    coin: self.activeTicker.baseAsset,
+                    isBuy: side.isLong,
+                    limitPx: price,
+                    sz: size,
+                    reduceOnly: reduceOnly,
+                    tif: tif
+                )
             }
             return
         }
@@ -57,26 +76,13 @@ extension TradingStore {
 
     public func cancelOrder(id: UUID) {
         clearBanner()
-        if let profile = walletProfile, isRealMode {
-            guard let signer = exchangeSigner else {
-                errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-                return
-            }
+        if isRealMode {
             guard let target = openOrders.first(where: { $0.id == id }), let oid = target.exchangeOid else {
                 errorMessage = "Missing exchange order id (oid)."
                 return
             }
-            Task {
-                do {
-                    guard let pk = try walletStore.loadPrivateKey(for: profile) else {
-                        throw WalletValidationError.invalidPrivateKey
-                    }
-                    try await signer.cancelOrder(profile: profile, privateKey: pk, coin: target.baseAsset, oid: oid)
-                    statusMessage = "Order canceled"
-                    await refreshLiveData()
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+            performSignedAction(successMessage: "Order canceled") { signer, profile, pk in
+                try await signer.cancelOrder(profile: profile, privateKey: pk, coin: target.baseAsset, oid: oid)
             }
             return
         }
@@ -90,10 +96,7 @@ extension TradingStore {
 
     public func cancelAllOrders() {
         clearBanner()
-        if isRealMode && exchangeSigner == nil {
-            errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-            return
-        }
+        if rejectUnsupportedRealAction("Cancel All") { return }
         Task {
             let snap = await engine.cancelAllOrders()
             apply(snap)
@@ -103,10 +106,7 @@ extension TradingStore {
 
     public func closePosition(id: UUID) {
         clearBanner()
-        if isRealMode && exchangeSigner == nil {
-            errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-            return
-        }
+        if rejectUnsupportedRealAction("Market Close") { return }
         Task {
             let snap = await engine.closePosition(id: id)
             apply(snap)
@@ -116,32 +116,19 @@ extension TradingStore {
 
     public func limitClosePosition(id: UUID, price: Double, size: Double) {
         clearBanner()
-        if let profile = walletProfile, isRealMode {
-            guard let signer = exchangeSigner else {
-                errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-                return
-            }
+        if isRealMode {
             guard let pos = positions.first(where: { $0.id == id }) else { return }
-            Task {
-                do {
-                    guard let pk = try walletStore.loadPrivateKey(for: profile) else {
-                        throw WalletValidationError.invalidPrivateKey
-                    }
-                    try await signer.placeOrder(
-                        profile: profile,
-                        privateKey: pk,
-                        coin: pos.baseAsset,
-                        isBuy: !pos.side.isLong,
-                        limitPx: price,
-                        sz: min(size, abs(pos.size)),
-                        reduceOnly: true,
-                        tif: .gtc
-                    )
-                    statusMessage = "Limit close submitted"
-                    await refreshLiveData()
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+            performSignedAction(successMessage: "Limit close submitted") { signer, profile, pk in
+                try await signer.placeOrder(
+                    profile: profile,
+                    privateKey: pk,
+                    coin: pos.baseAsset,
+                    isBuy: !pos.side.isLong,
+                    limitPx: price,
+                    sz: min(size, abs(pos.size)),
+                    reduceOnly: true,
+                    tif: .gtc
+                )
             }
             return
         }
@@ -155,10 +142,7 @@ extension TradingStore {
 
     public func setTrailingStop(id: UUID, callbackPercent: Double) {
         clearBanner()
-        if isRealMode && exchangeSigner == nil {
-            errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-            return
-        }
+        if rejectUnsupportedRealAction("Trailing Stop") { return }
         Task {
             let snap = await engine.setTrailingStop(id: id, callbackPercent: callbackPercent)
             apply(snap)
@@ -168,10 +152,7 @@ extension TradingStore {
 
     public func reversePosition(id: UUID) {
         clearBanner()
-        if isRealMode && exchangeSigner == nil {
-            errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-            return
-        }
+        if rejectUnsupportedRealAction("Reverse Position") { return }
         Task {
             let snap = await engine.reversePosition(id: id)
             apply(snap)
@@ -181,36 +162,23 @@ extension TradingStore {
 
     public func modifyOrder(id: UUID, newPrice: Double, newSize: Double) {
         clearBanner()
-        if let profile = walletProfile, isRealMode {
-            guard let signer = exchangeSigner else {
-                errorMessage = HyperliquidAPIError.signerNotConfigured.localizedDescription
-                return
-            }
+        if isRealMode {
             guard let target = openOrders.first(where: { $0.id == id }), let oid = target.exchangeOid else {
                 errorMessage = "Missing exchange order id (oid)."
                 return
             }
-            Task {
-                do {
-                    guard let pk = try walletStore.loadPrivateKey(for: profile) else {
-                        throw WalletValidationError.invalidPrivateKey
-                    }
-                    try await signer.modifyOrder(
-                        profile: profile,
-                        privateKey: pk,
-                        oid: oid,
-                        coin: target.baseAsset,
-                        isBuy: target.side.isLong,
-                        limitPx: newPrice,
-                        sz: newSize,
-                        reduceOnly: target.reduceOnly,
-                        tif: target.tif
-                    )
-                    statusMessage = "Order modified"
-                    await refreshLiveData()
-                } catch {
-                    errorMessage = error.localizedDescription
-                }
+            performSignedAction(successMessage: "Order modified") { signer, profile, pk in
+                try await signer.modifyOrder(
+                    profile: profile,
+                    privateKey: pk,
+                    oid: oid,
+                    coin: target.baseAsset,
+                    isBuy: target.side.isLong,
+                    limitPx: newPrice,
+                    sz: newSize,
+                    reduceOnly: target.reduceOnly,
+                    tif: target.tif
+                )
             }
             return
         }

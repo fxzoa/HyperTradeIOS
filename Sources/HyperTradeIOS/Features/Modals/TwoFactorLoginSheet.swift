@@ -43,7 +43,7 @@ struct TwoFactorLoginSheet: View {
                             Button {
                                 store.unregisterWallet()
                                 localError = nil
-                                localInfo = store.language == .ja ? "Keychain から削除しました。" : "Removed from Keychain."
+                                localInfo = store.t(.walletRemovedFromKeychain)
                             } label: {
                                 Text(store.t(.logout))
                                     .font(.system(size: 13, weight: .semibold))
@@ -59,7 +59,7 @@ struct TwoFactorLoginSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(store.language == .ja ? "プロファイル名" : "Profile Name")
+                        Text(store.t(.profileName))
                             .font(.system(size: 12))
                             .foregroundStyle(DesignTokens.textSecondary)
                         TextField("Main", text: $profileName)
@@ -67,7 +67,7 @@ struct TwoFactorLoginSheet: View {
                             .autocorrectionDisabled()
                             .inputBoxStyle()
 
-                        Text(store.language == .ja ? "マスターウォレットアドレス (0x...)" : "Master Wallet Address (0x...)")
+                        Text(store.t(.masterWalletAddress))
                             .font(.system(size: 12))
                             .foregroundStyle(DesignTokens.textSecondary)
                         TextField("0x...", text: $walletAddress)
@@ -75,7 +75,7 @@ struct TwoFactorLoginSheet: View {
                             .autocorrectionDisabled()
                             .inputBoxStyle()
 
-                        Text(store.language == .ja ? "API / Agent 秘密鍵 (Keychain 保存)" : "API / Agent Private Key (Keychain)")
+                        Text(store.t(.apiAgentPrivateKey))
                             .font(.system(size: 12))
                             .foregroundStyle(DesignTokens.textSecondary)
                         SecureField("0x... (64 hex chars)", text: $privateKey)
@@ -90,16 +90,14 @@ struct TwoFactorLoginSheet: View {
                         }
                         .pickerStyle(.segmented)
 
-                        Text(store.language == .ja
-                             ? "※ 秘密鍵は iOS Keychain (kSecAttrAccessibleWhenUnlockedThisDeviceOnly) に暗号化保存されます。平文保存はしません。出金権限のない API/Agent 鍵のみ登録してください。"
-                             : "Stored in iOS Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly (never plaintext). Only register a trade-only API/Agent key.")
+                        Text(store.t(.apiAgentKeyNotice))
                             .font(.system(size: 11))
                             .foregroundStyle(DesignTokens.textSecondary)
 
                         Button {
                             saveWallet()
                         } label: {
-                            Text(store.language == .ja ? "Keychain に保存して接続" : "Save to Keychain & Connect")
+                            Text(store.t(.saveToKeychainAndConnect))
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundStyle(DesignTokens.background)
                                 .frame(maxWidth: .infinity)
@@ -115,7 +113,7 @@ struct TwoFactorLoginSheet: View {
                 .padding(12)
             }
             .background(DesignTokens.background.ignoresSafeArea())
-            .navigationTitle(store.language == .ja ? "API / Agent 鍵 (REAL)" : "API / Agent Key (REAL)")
+            .navigationTitle(store.t(.apiAgentKeyTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

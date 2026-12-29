@@ -98,12 +98,31 @@ private struct StepperInputCard: View {
     }
 
     private func adjust(by delta: Double) {
-        let current = Double(text.replacingOccurrences(of: ",", with: "")) ?? 0
+        let current = TrimNumberFormatter.parseGrouped(text)
         var next = max(minValue, current + delta)
         if let maxValue {
             next = min(maxValue, next)
         }
         text = TrimNumberFormatter.format(next, maxDecimals: maxDecimals)
+    }
+}
+
+private struct SheetPrimaryButton: View {
+    let title: String
+    let isEnabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(isEnabled ? DesignTokens.background : DesignTokens.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(isEnabled ? DesignTokens.accentTeal : DesignTokens.disabledCTA)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .disabled(!isEnabled)
     }
 }
 
@@ -114,8 +133,8 @@ struct LimitCloseSheet: View {
     @State private var priceText: String = ""
     @State private var sizeText: String = ""
 
-    private var parsedPrice: Double { Double(priceText.replacingOccurrences(of: ",", with: "")) ?? 0 }
-    private var parsedSize: Double { Double(sizeText.replacingOccurrences(of: ",", with: "")) ?? 0 }
+    private var parsedPrice: Double { TrimNumberFormatter.parseGrouped(priceText) }
+    private var parsedSize: Double { TrimNumberFormatter.parseGrouped(sizeText) }
     private var estValue: Double { parsedPrice * parsedSize }
     private var estPnL: Double {
         let diff = position.side.isLong ? (parsedPrice - position.entryPrice) : (position.entryPrice - parsedPrice)
@@ -219,7 +238,7 @@ struct LimitCloseSheet: View {
                                 .foregroundStyle(DesignTokens.textPrimary)
                         }
                         HStack {
-                            Text(store.language == .ja ? "想定損益" : "Est. PnL")
+                            Text(store.t(.estimatedPnl))
                                 .foregroundStyle(DesignTokens.textSecondary)
                             Spacer()
                             Text(TrimNumberFormatter.formatSignedIntegerUSDC(estPnL))
@@ -232,21 +251,10 @@ struct LimitCloseSheet: View {
                     .padding(12)
                     .tradingCardStyle()
 
-                    Button {
-                        if isValid {
-                            store.limitClosePosition(id: position.id, price: parsedPrice, size: parsedSize)
-                            dismiss()
-                        }
-                    } label: {
-                        Text(store.t(.limitClose))
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(isValid ? DesignTokens.background : DesignTokens.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(isValid ? DesignTokens.accentTeal : DesignTokens.disabledCTA)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    SheetPrimaryButton(title: store.t(.limitClose), isEnabled: isValid) {
+                        store.limitClosePosition(id: position.id, price: parsedPrice, size: parsedSize)
+                        dismiss()
                     }
-                    .disabled(!isValid)
                 }
                 .padding(14)
             }
@@ -310,21 +318,10 @@ struct TrailingStopSheet: View {
                     .padding(12)
                     .tradingCardStyle()
 
-                    Button {
-                        if isValid {
-                            store.setTrailingStop(id: position.id, callbackPercent: parsedPct)
-                            dismiss()
-                        }
-                    } label: {
-                        Text(store.t(.trailingStop))
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(isValid ? DesignTokens.background : DesignTokens.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(isValid ? DesignTokens.accentTeal : DesignTokens.disabledCTA)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    SheetPrimaryButton(title: store.t(.trailingStop), isEnabled: isValid) {
+                        store.setTrailingStop(id: position.id, callbackPercent: parsedPct)
+                        dismiss()
                     }
-                    .disabled(!isValid)
                 }
                 .padding(14)
             }
@@ -348,8 +345,8 @@ struct ModifyOrderSheet: View {
     @State private var priceText: String = ""
     @State private var sizeText: String = ""
 
-    private var parsedPrice: Double { Double(priceText.replacingOccurrences(of: ",", with: "")) ?? 0 }
-    private var parsedSize: Double { Double(sizeText.replacingOccurrences(of: ",", with: "")) ?? 0 }
+    private var parsedPrice: Double { TrimNumberFormatter.parseGrouped(priceText) }
+    private var parsedSize: Double { TrimNumberFormatter.parseGrouped(sizeText) }
     private var isValid: Bool { parsedPrice > 0 && parsedSize > 0 }
 
     var body: some View {
@@ -391,21 +388,10 @@ struct ModifyOrderSheet: View {
                     .padding(12)
                     .tradingCardStyle()
 
-                    Button {
-                        if isValid {
-                            store.modifyOrder(id: order.id, newPrice: parsedPrice, newSize: parsedSize)
-                            dismiss()
-                        }
-                    } label: {
-                        Text(store.t(.modifyOrder))
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(isValid ? DesignTokens.background : DesignTokens.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(isValid ? DesignTokens.accentTeal : DesignTokens.disabledCTA)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    SheetPrimaryButton(title: store.t(.modifyOrder), isEnabled: isValid) {
+                        store.modifyOrder(id: order.id, newPrice: parsedPrice, newSize: parsedSize)
+                        dismiss()
                     }
-                    .disabled(!isValid)
                 }
                 .padding(14)
             }

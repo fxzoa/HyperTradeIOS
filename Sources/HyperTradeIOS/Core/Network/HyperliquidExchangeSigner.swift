@@ -59,11 +59,7 @@ public final class HyperliquidExchangeSigner: HyperliquidExchangeSigning, @unche
     // MARK: - Formatting rules aligned with hl-trade-rs
 
     public static func priceDecimals(for px: Double, szDecimals: Int) -> Int {
-        guard px.isFinite, px > 0 else { return 2 }
-        let maxDecimals = max(0, 6 - szDecimals)
-        let mag = Int(floor(log10(abs(px))))
-        let sigDecimals = max(0, 4 - mag)
-        return min(sigDecimals, maxDecimals)
+        TrimNumberFormatter.hyperliquidPriceDecimals(for: px, szDecimals: szDecimals)
     }
 
     public static func formatHLPrice(_ px: Double, szDecimals: Int) throws -> String {

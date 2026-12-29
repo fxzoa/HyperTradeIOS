@@ -133,4 +133,34 @@ public enum TrimNumberFormatter {
         }
         return "\(sign)$\(format(absVal, maxDecimals: 2))"
     }
+
+    public static func parseGrouped(_ text: String) -> Double {
+        Double(text.replacingOccurrences(of: ",", with: "")) ?? 0
+    }
+
+    private static let jstTimeZone = TimeZone(identifier: "Asia/Tokyo")
+    private static let jstDayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.timeZone = jstTimeZone
+        formatter.dateFormat = "MM/dd"
+        return formatter
+    }()
+    private static let jstDateTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.timeZone = jstTimeZone
+        formatter.dateFormat = "MM/dd HH:mm"
+        return formatter
+    }()
+
+    public static func formatJST(_ date: Date, includeTime: Bool) -> String {
+        (includeTime ? jstDateTimeFormatter : jstDayFormatter).string(from: date)
+    }
+
+    public static func hyperliquidPriceDecimals(for px: Double, szDecimals: Int) -> Int {
+        guard px.isFinite, px > 0 else { return 2 }
+        let maxDecimals = max(0, 6 - szDecimals)
+        let mag = Int(floor(log10(abs(px))))
+        let sigDecimals = max(0, 4 - mag)
+        return min(sigDecimals, maxDecimals)
+    }
 }

@@ -192,7 +192,7 @@ extension TradingEngineActor {
             OrderHistoryItem(baseAsset: pos.baseAsset, side: opposite, type: .market, price: pos.markPrice, filledSize: pos.size * 2, status: "Filled"),
             at: 0
         )
-        let liq = opposite == .long ? pos.markPrice * 0.72 : pos.markPrice * 1.35
+        let liq = Position.estimatedLiquidationPrice(entryPrice: pos.markPrice, side: opposite)
         positions.insert(
             Position(
                 symbol: pos.symbol,
@@ -230,7 +230,7 @@ extension TradingEngineActor {
             positions[idx].entryPrice = weightedEntry
             positions[idx].markPrice = fill.price
         } else {
-            let liq = fill.side == .long ? fill.price * 0.72 : fill.price * 1.35
+            let liq = Position.estimatedLiquidationPrice(entryPrice: fill.price, side: fill.side)
             positions.insert(
                 Position(
                     symbol: fill.symbol,
