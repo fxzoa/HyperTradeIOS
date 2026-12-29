@@ -1,5 +1,6 @@
 import XCTest
 @testable import HyperTradeCore
+import HyperTradeTestSupport
 
 final class TradingCoreTests: XCTestCase {
     func testRingBufferOverwritesOldestInOrder() {
@@ -29,7 +30,7 @@ final class TradingCoreTests: XCTestCase {
     }
 
     func testApplyMarketContextsComputes24hChangeFromPrevDayPx() async {
-        let engine = TradingEngineActor()
+        let engine = SeedFixtures.makeEngine()
         let snap1 = await engine.applyMarketContexts([
             "VVV": MarketContextSnapshot(
                 coin: "VVV",
@@ -60,7 +61,7 @@ final class TradingCoreTests: XCTestCase {
     }
 
     func testApplyMarketContextsAddsAllPerpsExcludesDelistedAndSortsByVolume() async {
-        let engine = TradingEngineActor()
+        let engine = SeedFixtures.makeEngine()
         let before = await engine.currentSnapshot()
         let snap = await engine.applyMarketContexts([
             "ARB": MarketContextSnapshot(
@@ -139,7 +140,7 @@ final class TradingCoreTests: XCTestCase {
         let loaded = prefsStore.load()
         XCTAssertEqual(loaded, saved)
 
-        let engine = TradingEngineActor()
+        let engine = SeedFixtures.makeEngine()
         let before = await engine.applyPreferences(
             favoriteSymbols: loaded.favoriteSymbols,
             activeSymbol: loaded.lastSelectedSymbol,
@@ -169,10 +170,10 @@ final class TradingCoreTests: XCTestCase {
     }
 
     func testActorSwitchesMarketAndCancelsOrder() async {
-        let engine = TradingEngineActor()
+        let engine = SeedFixtures.makeEngine()
         let switched = await engine.selectMarket(symbol: "BTC-USDC", tickSize: 1.0)
         XCTAssertEqual(switched.activeTicker.symbol, "BTC-USDC")
-        XCTAssertFalse(switched.candles.isEmpty)
+        XCTAssertTrue(switched.candles.isEmpty)
 
         let beforeCount = switched.openOrders.count
         let afterPlace = await engine.placeOrder(
@@ -195,7 +196,7 @@ final class TradingCoreTests: XCTestCase {
     }
 
     func testReduceOnlyRejectsSameSideAndClampsOppositeSide() async {
-        let engine = TradingEngineActor()
+        let engine = SeedFixtures.makeEngine()
         let before = await engine.currentSnapshot()
         let initialOrderCount = before.openOrders.count
 
@@ -269,9 +270,12 @@ final class TradingCoreTests: XCTestCase {
     }
 
     func testTimeframeSwitchAndPositionOrderActions() async {
-        let engine = TradingEngineActor()
-        let snap1H = await engine.selectTimeframe("1H")
-        let snap1D = await engine.selectTimeframe("1D")
+        let engine = SeedFixtures.makeEngine()
+        let basePrice = 0.22843
+        _ = await engine.selectTimeframe("1H")
+        let snap1H = await engine.replaceCandles(SeedFixtures.candles(basePrice: basePrice, timeframe: "1H"), timeframe: "1H")
+        _ = await engine.selectTimeframe("1D")
+        let snap1D = await engine.replaceCandles(SeedFixtures.candles(basePrice: basePrice, timeframe: "1D"), timeframe: "1D")
         XCTAssertEqual(snap1D.activeTimeframe, "1D")
         XCTAssertNotEqual(snap1H.candles.first?.close, snap1D.candles.first?.close)
 

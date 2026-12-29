@@ -37,34 +37,61 @@ public actor TradingEngineActor {
     var favoriteSymbols: Set<String>
     var pendingSelectedSymbol: String?
 
-    public init() {
-        let seededMarkets = Self.seedMarkets()
-        self.markets = seededMarkets
-        self.favoriteSymbols = Set(seededMarkets.filter(\.isFavorite).map(\.symbol))
-        let first = seededMarkets[0]
-        self.activeSymbol = first.symbol
-        self.orderBook = Self.makeOrderBook(symbol: first.symbol, mid: first.markPrice, tickSize: 0.001)
-        self.fundingPoints = Self.seedFundingPoints()
-        self.positions = Self.seedPositions()
-        self.openOrders = Self.seedOpenOrders()
-        self.orderHistory = Self.seedOrderHistory()
-        self.tradeHistory = Self.seedTradeHistory()
-        self.fundingHistory = Self.seedFundingHistory()
-        self.balances = [
-            AssetBalance(asset: "USDC", total: 11221.74, usdcValue: 11221.74),
-            AssetBalance(asset: "HYPE", total: 0.02, usdcValue: 0.65),
-            AssetBalance(asset: "MAX", total: 0.0, usdcValue: 0.0)
-        ]
-        self.availableUSDC = 1397.33
+    private static let placeholderTicker = MarketTicker(
+        symbol: "BTC-USDC",
+        baseAsset: "BTC",
+        category: "Perp",
+        maxLeverage: 1,
+        markPrice: 0,
+        oraclePrice: 0,
+        volume24hUSDC: 0,
+        openInterestUSDC: 0,
+        fundingRatePercent: 0,
+        change24h: 0,
+        change24hPercent: 0,
+        priceDecimals: 2,
+        isFavorite: false
+    )
 
-        for candle in Self.seedCandles(basePrice: first.markPrice, timeframe: activeTimeframe) {
+    public init(
+        markets: [MarketTicker] = [],
+        activeSymbol: String? = nil,
+        orderBook: OrderBookSnapshot? = nil,
+        candles: [Candle] = [],
+        fundingPoints: [FundingPoint] = [],
+        positions: [Position] = [],
+        openOrders: [OpenOrder] = [],
+        orderHistory: [OrderHistoryItem] = [],
+        tradeHistory: [TradeFill] = [],
+        fundingHistory: [FundingPayment] = [],
+        balances: [AssetBalance] = [],
+        availableUSDC: Double = 0
+    ) {
+        self.markets = markets
+        self.favoriteSymbols = Set(markets.filter(\.isFavorite).map(\.symbol))
+        let resolvedActive = activeSymbol ?? markets.first?.symbol ?? Self.placeholderTicker.symbol
+        self.activeSymbol = resolvedActive
+        let initialMid = markets.first(where: { $0.symbol == resolvedActive })?.markPrice ?? 0
+        self.orderBook = orderBook ?? OrderBookSnapshot(symbol: resolvedActive, midPrice: initialMid, asks: [], bids: [])
+        self.fundingPoints = fundingPoints
+        self.positions = positions
+        self.openOrders = openOrders
+        self.orderHistory = orderHistory
+        self.tradeHistory = tradeHistory
+        self.fundingHistory = fundingHistory
+        self.balances = balances
+        self.availableUSDC = availableUSDC
+
+        for candle in candles {
             candleBuffer.append(candle)
         }
-        tickBuffer.append(first.markPrice)
+        if initialMid > 0 {
+            tickBuffer.append(initialMid)
+        }
     }
 
     var activeTicker: MarketTicker {
-        markets.first(where: { $0.symbol == activeSymbol }) ?? markets[0]
+        markets.first(where: { $0.symbol == activeSymbol }) ?? markets.first ?? Self.placeholderTicker
     }
 
     public func currentSnapshot() -> TradingSnapshot {

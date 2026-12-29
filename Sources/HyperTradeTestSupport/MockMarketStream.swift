@@ -1,7 +1,8 @@
 import Foundation
+import HyperTradeCore
 
 /// Deterministic offline tick generator so the UI, ring buffer, and Actor state
-/// can be exercised immediately without live exchange credentials.
+/// can be exercised in tests without live exchange credentials.
 public struct MockMarketStream: MarketStreamProtocol, Sendable {
     private let initialPrice: Double
     private let intervalMs: UInt64

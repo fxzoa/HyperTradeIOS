@@ -1,7 +1,27 @@
 import Foundation
+import HyperTradeCore
 
-extension TradingEngineActor {
-    // MARK: - Seed Data
+/// Test-only deterministic market, order, position, balance, and candle fixtures.
+/// Lives exclusively in `HyperTradeTestSupport` so production app builds contain no mock data.
+public enum SeedFixtures {
+    public static func makeEngine() -> TradingEngineActor {
+        let seededMarkets = markets()
+        let first = seededMarkets[0]
+        return TradingEngineActor(
+            markets: seededMarkets,
+            activeSymbol: first.symbol,
+            orderBook: makeOrderBook(symbol: first.symbol, mid: first.markPrice, tickSize: 0.001),
+            candles: candles(basePrice: first.markPrice, timeframe: "1H"),
+            fundingPoints: fundingPoints(),
+            positions: positions(),
+            openOrders: openOrders(),
+            orderHistory: orderHistory(),
+            tradeHistory: tradeHistory(),
+            fundingHistory: fundingHistory(),
+            balances: balances(),
+            availableUSDC: 1397.33
+        )
+    }
 
     public static func makeOrderBook(symbol: String, mid: Double, tickSize: Double) -> OrderBookSnapshot {
         let step = max(tickSize, 0.00001)
@@ -22,7 +42,7 @@ extension TradingEngineActor {
         return OrderBookSnapshot(symbol: symbol, midPrice: mid, asks: asks, bids: bids)
     }
 
-    public static func seedMarkets() -> [MarketTicker] {
+    public static func markets() -> [MarketTicker] {
         [
             MarketTicker(symbol: "INIT-USDC", baseAsset: "INIT", category: "Layer 1", maxLeverage: 3, markPrice: 0.22843, oraclePrice: 0.22851, volume24hUSDC: 42_180_000, openInterestUSDC: 19_420_000, fundingRatePercent: 0.0013, change24h: 0.02198, change24hPercent: 10.65, priceDecimals: 5, isFavorite: true),
             MarketTicker(symbol: "BTC-USDC", baseAsset: "BTC", category: "Layer 1", maxLeverage: 40, markPrice: 94281.8, oraclePrice: 94290.1, volume24hUSDC: 2_951_924_081, openInterestUSDC: 2_540_276_766, fundingRatePercent: 0.0013, change24h: 1245.5, change24hPercent: 1.34, priceDecimals: 1, isFavorite: true),
@@ -33,14 +53,14 @@ extension TradingEngineActor {
         ]
     }
 
-    static func seedPositions() -> [Position] {
+    public static func positions() -> [Position] {
         [
             Position(symbol: "INIT-USDC", baseAsset: "INIT", side: .short, leverage: 3, size: 9433, entryPrice: 0.23322, markPrice: 0.22764, liquidationPrice: 0.76892, fundingPaidUSDC: -120.00),
             Position(symbol: "BTC-USDC", baseAsset: "BTC", side: .long, leverage: 40, size: 3.12785, entryPrice: 93820.0, markPrice: 94281.8, liquidationPrice: 89110.0, fundingPaidUSDC: -18.42)
         ]
     }
 
-    static func seedOpenOrders() -> [OpenOrder] {
+    public static func openOrders() -> [OpenOrder] {
         [
             OpenOrder(symbol: "ETH-USDC", baseAsset: "ETH", side: .short, type: .limit, price: 1560.0, size: 6.6755),
             OpenOrder(symbol: "BTC-USDC", baseAsset: "BTC", side: .long, type: .limit, price: 91200.0, size: 0.15),
@@ -48,7 +68,7 @@ extension TradingEngineActor {
         ]
     }
 
-    static func seedOrderHistory() -> [OrderHistoryItem] {
+    public static func orderHistory() -> [OrderHistoryItem] {
         [
             OrderHistoryItem(baseAsset: "ENA", side: .long, type: .limit, price: 0.12397, filledSize: 16195, status: "Filled"),
             OrderHistoryItem(baseAsset: "BTC", side: .long, type: .limit, price: 93820.0, filledSize: 3.12785, status: "Filled"),
@@ -56,7 +76,7 @@ extension TradingEngineActor {
         ]
     }
 
-    static func seedTradeHistory() -> [TradeFill] {
+    public static func tradeHistory() -> [TradeFill] {
         [
             TradeFill(symbol: "ENA-USDC", baseAsset: "ENA", side: .long, actionLabel: "Close Long", price: 0.12579, size: 16195, feeUSDC: 0.92, closedPnLUSDC: 11.91, role: "Maker"),
             TradeFill(symbol: "VVV-USDC", baseAsset: "VVV", side: .short, actionLabel: "Open Short", price: 11.42, size: 125.0, feeUSDC: 0.50, role: "Taker"),
@@ -64,7 +84,7 @@ extension TradingEngineActor {
         ]
     }
 
-    static func seedFundingHistory() -> [FundingPayment] {
+    public static func fundingHistory() -> [FundingPayment] {
         [
             FundingPayment(baseAsset: "FOGO", side: .short, ratePercent: -0.0087, paymentUSDC: -0.1951, positionSize: 1614139),
             FundingPayment(baseAsset: "ZEC", side: .short, ratePercent: 0.0125, paymentUSDC: 0.4210, positionSize: 3.87),
@@ -72,7 +92,15 @@ extension TradingEngineActor {
         ]
     }
 
-    static func seedCandles(basePrice: Double, timeframe: String) -> [Candle] {
+    public static func balances() -> [AssetBalance] {
+        [
+            AssetBalance(asset: "USDC", total: 11221.74, usdcValue: 11221.74),
+            AssetBalance(asset: "HYPE", total: 0.02, usdcValue: 0.65),
+            AssetBalance(asset: "MAX", total: 0.0, usdcValue: 0.0)
+        ]
+    }
+
+    public static func candles(basePrice: Double, timeframe: String) -> [Candle] {
         let now = Date()
         let intervalSec = Double(HyperliquidInfoClient.intervalMilliseconds(timeframe)) / 1000.0
         let volatility: Double = {
@@ -86,7 +114,6 @@ extension TradingEngineActor {
             default: return 0.012
             }
         }()
-        // Deterministic seed per timeframe so switching timeframes always produces visibly distinct shapes
         let tfSeed = Double(timeframe.unicodeScalars.reduce(0) { $0 + Int($1.value) })
         var price = basePrice * (1.0 - volatility * 3.0)
         let stepScale = max(basePrice * volatility, 0.0002)
@@ -105,7 +132,7 @@ extension TradingEngineActor {
         }
     }
 
-    static func seedFundingPoints() -> [FundingPoint] {
+    public static func fundingPoints() -> [FundingPoint] {
         let now = Date()
         var cumulative = 0.0
         return (0..<24).map { i in

@@ -186,32 +186,6 @@ public struct SystemKeychainStore: KeychainStoring {
 }
 #endif
 
-/// Thread-safe in-memory Keychain fallback for Linux tests and previews.
-public final class InMemoryKeychainStore: KeychainStoring, @unchecked Sendable {
-    private let lock = NSLock()
-    private var storage: [String: String] = [:]
-
-    public init() {}
-
-    public func savePrivateKey(_ privateKey: String, account: String) throws {
-        lock.lock()
-        defer { lock.unlock() }
-        storage[account.lowercased()] = privateKey
-    }
-
-    public func loadPrivateKey(account: String) throws -> String? {
-        lock.lock()
-        defer { lock.unlock() }
-        return storage[account.lowercased()]
-    }
-
-    public func deletePrivateKey(account: String) throws {
-        lock.lock()
-        defer { lock.unlock() }
-        storage.removeValue(forKey: account.lowercased())
-    }
-}
-
 /// Manages persisting non-secret `WalletProfile` metadata alongside the
 /// Keychain-backed API/Agent private key.
 public final class WalletProfileStore: @unchecked Sendable {
@@ -230,7 +204,7 @@ public final class WalletProfileStore: @unchecked Sendable {
             #if canImport(Security)
             self.keychain = SystemKeychainStore()
             #else
-            self.keychain = InMemoryKeychainStore()
+            preconditionFailure("KeychainStoring must be injected when Security framework is unavailable.")
             #endif
         }
     }

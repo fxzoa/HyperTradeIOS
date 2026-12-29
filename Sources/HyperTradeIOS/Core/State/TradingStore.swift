@@ -38,7 +38,7 @@ public final class TradingStore {
     public var statusMessage: String?
     public var errorMessage: String?
 
-    public var markets: [MarketTicker] = TradingEngineActor.seedMarkets()
+    public var markets: [MarketTicker] = []
     public var activeTicker: MarketTicker
     public var orderBook: OrderBookSnapshot
     public var candles: [Candle] = []
@@ -102,16 +102,30 @@ public final class TradingStore {
         self.savedLastSelectedSymbol = prefs.lastSelectedSymbol
         self.isLoadingPreferences = false
 
-        let first = TradingEngineActor.seedMarkets()[0]
-        self.activeTicker = first
-        self.orderBook = TradingEngineActor.makeOrderBook(symbol: first.symbol, mid: first.markPrice, tickSize: 0.001)
+        let placeholder = MarketTicker(
+            symbol: "BTC-USDC",
+            baseAsset: "BTC",
+            category: "Perp",
+            maxLeverage: 1,
+            markPrice: 0,
+            oraclePrice: 0,
+            volume24hUSDC: 0,
+            openInterestUSDC: 0,
+            fundingRatePercent: 0,
+            change24h: 0,
+            change24hPercent: 0,
+            priceDecimals: 2,
+            isFavorite: false
+        )
+        self.activeTicker = placeholder
+        self.orderBook = OrderBookSnapshot(symbol: placeholder.symbol, midPrice: 0, asks: [], bids: [])
         self.account = AccountSummary(
-            unifiedAccountRatioPercent: 47.74,
-            portfolioValueUSDC: 11051.84,
-            unrealizedPnLUSDC: -560.45,
-            maintMarginUSDC: 5276.35,
-            unifiedLeverage: 16.52,
-            availableUSDC: 1397.33
+            unifiedAccountRatioPercent: 0,
+            portfolioValueUSDC: 0,
+            unrealizedPnLUSDC: 0,
+            maintMarginUSDC: 0,
+            unifiedLeverage: 0,
+            availableUSDC: 0
         )
     }
 
@@ -137,7 +151,7 @@ public final class TradingStore {
         errorMessage = nil
     }
 
-    public func start(stream: any MarketStreamProtocol = MockMarketStream()) {
+    public func start(stream: (any MarketStreamProtocol)? = nil) {
         stop()
         streamTask = Task { [weak self] in
             guard let self else { return }
@@ -162,6 +176,7 @@ public final class TradingStore {
                 self.apply(snap)
             }
 
+            guard let stream else { return }
             for await event in stream.events() {
                 if Task.isCancelled || self.isRealMode { break }
                 switch event {

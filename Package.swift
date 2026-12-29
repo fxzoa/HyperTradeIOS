@@ -24,9 +24,14 @@ let package = Package(
             ],
             path: "Sources/HyperTradeIOS/Core"
         ),
+        .target(
+            name: "HyperTradeTestSupport",
+            dependencies: ["HyperTradeCore"],
+            path: "Sources/HyperTradeTestSupport"
+        ),
         .testTarget(
             name: "HyperTradeCoreTests",
-            dependencies: ["HyperTradeCore"],
+            dependencies: ["HyperTradeCore", "HyperTradeTestSupport"],
             path: "Tests/HyperTradeCoreTests"
         )
     ]

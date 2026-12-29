@@ -10,7 +10,7 @@ struct HyperTradeApp: App {
             RootTabView(store: store)
                 .preferredColorScheme(store.isDarkMode ? .dark : .light)
                 .task {
-                    store.start(stream: MockMarketStream())
+                    store.start()
                 }
                 .onChange(of: scenePhase) { _, phase in
                     store.setSceneActive(phase == .active)

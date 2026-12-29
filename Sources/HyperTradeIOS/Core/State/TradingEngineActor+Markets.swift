@@ -9,23 +9,18 @@ extension TradingEngineActor {
         }
         activeSymbol = symbol
         let selected = markets[idx]
-        orderBook = Self.makeOrderBook(symbol: selected.symbol, mid: selected.markPrice, tickSize: tickSize)
+        orderBook = OrderBookSnapshot(symbol: selected.symbol, midPrice: selected.markPrice, asks: [], bids: [])
         candleBuffer.clear()
-        for candle in Self.seedCandles(basePrice: selected.markPrice, timeframe: activeTimeframe) {
-            candleBuffer.append(candle)
-        }
         tickBuffer.clear()
-        tickBuffer.append(selected.markPrice)
+        if selected.markPrice > 0 {
+            tickBuffer.append(selected.markPrice)
+        }
         return currentSnapshot()
     }
 
     public func selectTimeframe(_ timeframe: String) -> TradingSnapshot {
         activeTimeframe = timeframe
-        let selected = activeTicker
         candleBuffer.clear()
-        for candle in Self.seedCandles(basePrice: selected.markPrice, timeframe: timeframe) {
-            candleBuffer.append(candle)
-        }
         return currentSnapshot()
     }
 
@@ -90,13 +85,12 @@ extension TradingEngineActor {
             pendingSelectedSymbol = nil
             activeSymbol = match.symbol
             let defaultTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
-            orderBook = Self.makeOrderBook(symbol: match.symbol, mid: match.markPrice, tickSize: defaultTick)
+            orderBook = OrderBookSnapshot(symbol: match.symbol, midPrice: match.markPrice, asks: [], bids: [])
             candleBuffer.clear()
-            for candle in Self.seedCandles(basePrice: match.markPrice, timeframe: activeTimeframe) {
-                candleBuffer.append(candle)
-            }
             tickBuffer.clear()
-            tickBuffer.append(match.markPrice)
+            if match.markPrice > 0 {
+                tickBuffer.append(match.markPrice)
+            }
         }
         return currentSnapshot()
     }
@@ -144,7 +138,7 @@ extension TradingEngineActor {
         }
         let ticker = activeTicker
         if updateOrderBook {
-            orderBook = Self.makeOrderBook(symbol: ticker.symbol, mid: ticker.markPrice, tickSize: tickSize)
+            orderBook = OrderBookSnapshot(symbol: ticker.symbol, midPrice: ticker.markPrice, asks: [], bids: [])
         }
         for i in positions.indices {
             if let mid = mids[positions[i].baseAsset], mid.isFinite, mid > 0 {
@@ -193,17 +187,13 @@ extension TradingEngineActor {
             if let match = markets.first(where: { $0.symbol == savedSymbol }) {
                 self.activeSymbol = match.symbol
                 let defaultTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
-                self.orderBook = Self.makeOrderBook(symbol: match.symbol, mid: match.markPrice, tickSize: defaultTick)
+                self.orderBook = OrderBookSnapshot(symbol: match.symbol, midPrice: match.markPrice, asks: [], bids: [])
                 self.pendingSelectedSymbol = nil
             } else {
                 self.pendingSelectedSymbol = savedSymbol
             }
         }
-        let selected = activeTicker
         candleBuffer.clear()
-        for candle in Self.seedCandles(basePrice: selected.markPrice, timeframe: activeTimeframe) {
-            candleBuffer.append(candle)
-        }
         return currentSnapshot()
     }
 
@@ -244,7 +234,7 @@ extension TradingEngineActor {
 
         let ticker = activeTicker
         tickBuffer.append(markPrice)
-        orderBook = Self.makeOrderBook(symbol: ticker.symbol, mid: markPrice, tickSize: tickSize)
+        orderBook = OrderBookSnapshot(symbol: ticker.symbol, midPrice: markPrice, asks: [], bids: [])
 
         for i in positions.indices where positions[i].symbol == ticker.symbol {
             positions[i].markPrice = markPrice
