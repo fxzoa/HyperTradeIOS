@@ -362,50 +362,156 @@ private struct CandlestickChartCard: View {
     }
 }
 
+private enum FundingInterval: String, CaseIterable, Identifiable {
+    case oneHour = "1H"
+    case eightHours = "8H"
+    case oneDay = "1D"
+
+    var id: String { rawValue }
+
+    var rateMultiplier: Double {
+        switch self {
+        case .oneHour: return 1.0 / 8.0
+        case .eightHours: return 1.0
+        case .oneDay: return 3.0
+        }
+    }
+
+    var stepSeconds: TimeInterval {
+        switch self {
+        case .oneHour: return 3600
+        case .eightHours: return 8 * 3600
+        case .oneDay: return 24 * 3600
+        }
+    }
+
+    var dateFormat: String {
+        switch self {
+        case .oneHour: return "MM/dd HH:mm"
+        case .eightHours: return "MM/dd HH:mm"
+        case .oneDay: return "MM/dd"
+        }
+    }
+}
+
 private struct FundingChartCard: View {
     @Bindable var store: TradingStore
     let points: [FundingPoint]
+    @State private var interval: FundingInterval = .eightHours
+
+    private var scaledPoints: [FundingPoint] {
+        let now = Date()
+        let count = points.count
+        return points.enumerated().map { idx, p in
+            FundingPoint(
+                time: now.addingTimeInterval(Double(idx - max(count - 1, 1)) * interval.stepSeconds),
+                ratePercent: p.ratePercent * interval.rateMultiplier,
+                cumulativePercent: p.cumulativePercent
+            )
+        }
+    }
 
     var body: some View {
+        let display = scaledPoints
+        let maxAbsRate = max(display.map { abs($0.ratePercent) }.max() ?? 0.01, 0.005)
+
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
+            HStack(spacing: 6) {
                 Text(store.t(.fundingRate))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(DesignTokens.accentCoral)
-                Text("·")
-                    .foregroundStyle(DesignTokens.textSecondary)
-                Text(store.t(.cumulativeFunding))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(DesignTokens.textPrimary)
-                Spacer()
-                Text("8h")
-                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(DesignTokens.accentTeal)
-            }
+                Text("(\(interval.rawValue))")
+                    .font(.system(size: 10))
+                    .foregroundStyle(DesignTokens.textSecondary)
 
-            Canvas { context, size in
-                guard points.count > 1 else { return }
-                let maxAbsRate = max(points.map { abs($0.ratePercent) }.max() ?? 0.1, 0.1)
-                let midY = size.height / 2
-                let stepX = size.width / CGFloat(points.count - 1)
+                Spacer()
 
-                var base = Path()
-                base.move(to: CGPoint(x: 0, y: midY))
-                base.addLine(to: CGPoint(x: size.width, y: midY))
-                context.stroke(base, with: .color(DesignTokens.border), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-
-                for (i, p) in points.enumerated() {
-                    let x = CGFloat(i) * stepX
-                    let barH = CGFloat(p.ratePercent / maxAbsRate) * (size.height * 0.42)
-                    let color = p.ratePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
-                    let rect = CGRect(x: x - 2, y: barH >= 0 ? midY - barH : midY, width: 4, height: abs(barH))
-                    context.fill(Path(rect), with: .color(color))
+                HStack(spacing: 4) {
+                    ForEach(FundingInterval.allCases) { item in
+                        let isActive = interval == item
+                        Button {
+                            interval = item
+                        } label: {
+                            Text(item.rawValue)
+                                .font(.system(size: 10, weight: isActive ? .bold : .medium))
+                                .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textSecondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(isActive ? DesignTokens.accentTealMuted : DesignTokens.surfaceInput)
+                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
                 }
             }
+
+            HStack(spacing: 4) {
+                Canvas { context, size in
+                    guard display.count > 1 else { return }
+                    let midY = size.height / 2
+                    let stepX = size.width / CGFloat(display.count - 1)
+
+                    // Top, mid (0%), bottom grid lines
+                    for y in [size.height * 0.08, midY, size.height * 0.92] {
+                        var line = Path()
+                        line.move(to: CGPoint(x: 0, y: y))
+                        line.addLine(to: CGPoint(x: size.width, y: y))
+                        context.stroke(
+                            line,
+                            with: .color(DesignTokens.border.opacity(y == midY ? 0.9 : 0.45)),
+                            style: StrokeStyle(lineWidth: y == midY ? 0.9 : 0.6, dash: [4, 3])
+                        )
+                    }
+
+                    for (i, p) in display.enumerated() {
+                        let x = CGFloat(i) * stepX
+                        let barH = CGFloat(p.ratePercent / maxAbsRate) * (size.height * 0.42)
+                        let color = p.ratePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
+                        let rect = CGRect(x: x - 2.5, y: barH >= 0 ? midY - barH : midY, width: 5, height: max(1, abs(barH)))
+                        context.fill(Path(rect), with: .color(color))
+                    }
+                }
+
+                // Y-axis (%) unit labels
+                VStack(alignment: .trailing) {
+                    Text(TrimNumberFormatter.formatPercent(maxAbsRate, maxDecimals: 4, signed: true))
+                        .foregroundStyle(DesignTokens.accentTeal)
+                    Spacer()
+                    Text("0%")
+                        .foregroundStyle(DesignTokens.textSecondary)
+                    Spacer()
+                    Text(TrimNumberFormatter.formatPercent(-maxAbsRate, maxDecimals: 4, signed: true))
+                        .foregroundStyle(DesignTokens.accentCoral)
+                }
+                .font(.system(size: 9))
+                .tabularNumber()
+                .frame(width: 52, alignment: .trailing)
+            }
             .frame(height: 180)
+
+            // X-axis (JST) labels
+            if let first = display.first, let last = display.last {
+                let mid = display[display.count / 2]
+                HStack {
+                    Text(formatDate(first.time))
+                    Spacer()
+                    Text(formatDate(mid.time))
+                    Spacer()
+                    Text("\(formatDate(last.time)) (JST)")
+                }
+                .font(.system(size: 9))
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.textSecondary)
+            }
         }
         .padding(10)
         .tradingCardStyle()
+    }
+
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.timeZone = TimeZone(identifier: "Asia/Tokyo")
+        formatter.dateFormat = interval.dateFormat
+        return formatter.string(from: date)
     }
 }
 
