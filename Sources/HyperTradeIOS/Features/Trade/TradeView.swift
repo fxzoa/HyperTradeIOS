@@ -165,43 +165,44 @@ struct TradeView: View {
                 .foregroundStyle(DesignTokens.textPrimary)
             }
 
-            let parsedPrice = Double(priceText) ?? store.activeTicker.markPrice
-            let parsedUSDC = Double(sizeText) ?? 0
-            let orderVal = parsedUSDC
-            let coinSize = parsedPrice > 0 ? parsedUSDC / parsedPrice : 0
-            let reqMargin = orderVal / Double(max(store.activeTicker.maxLeverage, 1))
-            let liq = Position.estimatedLiquidationPrice(entryPrice: parsedPrice, side: selectedSide)
+            let estimate = OrderEntryEstimate(
+                priceText: priceText,
+                sizeText: sizeText,
+                fallbackPrice: store.activeTicker.markPrice,
+                maxLeverage: store.activeTicker.maxLeverage,
+                side: selectedSide
+            )
 
             VStack(spacing: 4) {
-                summaryRow(store.t(.obSize), "\(TrimNumberFormatter.formatSize(coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
-                summaryRow(store.t(.liqPrice), TrimNumberFormatter.formatPrice(liq, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
-                summaryRow(store.t(.orderValue), TrimNumberFormatter.formatUSDC(orderVal))
-                summaryRow(store.t(.marginRequired), TrimNumberFormatter.formatUSDC(reqMargin))
+                summaryRow(store.t(.obSize), "\(TrimNumberFormatter.formatSize(estimate.coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
+                summaryRow(store.t(.liqPrice), TrimNumberFormatter.formatPrice(estimate.liquidationPrice, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
+                summaryRow(store.t(.orderValue), TrimNumberFormatter.formatUSDC(estimate.orderValueUSDC))
+                summaryRow(store.t(.marginRequired), TrimNumberFormatter.formatUSDC(estimate.requiredMarginUSDC))
             }
 
             Button {
                 store.submitOrder(
                     side: selectedSide,
                     type: orderType,
-                    price: parsedPrice,
-                    size: coinSize,
+                    price: estimate.price,
+                    size: estimate.coinSize,
                     reduceOnly: reduceOnly,
                     tif: tif
                 )
             } label: {
                 Text(store.t(.placeOrder))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(parsedUSDC > 0 ? Color.white : DesignTokens.textSecondary)
+                    .foregroundStyle(estimate.hasSize ? Color.white : DesignTokens.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(
-                        parsedUSDC > 0
+                        estimate.hasSize
                             ? (selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                             : DesignTokens.disabledCTA
                     )
                     .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
             }
-            .disabled(parsedUSDC <= 0)
+            .disabled(!estimate.hasSize)
         }
     }
 
@@ -360,5 +361,25 @@ struct TradeView: View {
                 .tabularNumber()
                 .foregroundStyle(valueColor)
         }
+    }
+}
+
+private struct OrderEntryEstimate {
+    let price: Double
+    let orderValueUSDC: Double
+    let coinSize: Double
+    let requiredMarginUSDC: Double
+    let liquidationPrice: Double
+
+    var hasSize: Bool { orderValueUSDC > 0 }
+
+    init(priceText: String, sizeText: String, fallbackPrice: Double, maxLeverage: Int, side: TradeSide) {
+        let resolvedPrice = Double(priceText) ?? fallbackPrice
+        let resolvedUSDC = Double(sizeText) ?? 0
+        self.price = resolvedPrice
+        self.orderValueUSDC = resolvedUSDC
+        self.coinSize = resolvedPrice > 0 ? resolvedUSDC / resolvedPrice : 0
+        self.requiredMarginUSDC = resolvedUSDC / Double(max(maxLeverage, 1))
+        self.liquidationPrice = Position.estimatedLiquidationPrice(entryPrice: resolvedPrice, side: side)
     }
 }
