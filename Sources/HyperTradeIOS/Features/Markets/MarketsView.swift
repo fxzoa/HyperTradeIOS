@@ -138,7 +138,7 @@ private struct CandlestickChartCard: View {
                     .foregroundStyle(DesignTokens.accentTeal)
             }
 
-            // Timeframe selector bar (5m / 15m / 1H / 4H / 1D / 1W)
+            // Timeframe selector + MA / BB toggles
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(timeframes, id: \.self) { tf in
@@ -155,69 +155,117 @@ private struct CandlestickChartCard: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 4))
                         }
                     }
+
+                    Divider().frame(height: 14).background(DesignTokens.border)
+
+                    Button {
+                        store.showMA.toggle()
+                    } label: {
+                        Text("MA")
+                            .font(.system(size: 10, weight: store.showMA ? .bold : .medium))
+                            .foregroundStyle(store.showMA ? DesignTokens.accentAmber : DesignTokens.textSecondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(store.showMA ? DesignTokens.accentAmber.opacity(0.18) : DesignTokens.surfaceInput)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+
+                    Button {
+                        store.showBB.toggle()
+                    } label: {
+                        Text("BB")
+                            .font(.system(size: 10, weight: store.showBB ? .bold : .medium))
+                            .foregroundStyle(store.showBB ? DesignTokens.accentBlue : DesignTokens.textSecondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(store.showBB ? DesignTokens.accentBlue.opacity(0.18) : DesignTokens.surfaceInput)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
                 }
             }
 
-            let candles = store.candles
+            let displayCandles = store.chartStyle == .heikinAshi ? makeHeikinAshi(store.candles) : store.candles
             Canvas { context, size in
-                guard candles.count > 1 else { return }
-                let minLow = candles.map(\.low).min() ?? 0
-                let maxHigh = candles.map(\.high).max() ?? 1
+                guard displayCandles.count > 1 else { return }
+                let minLow = displayCandles.map(\.low).min() ?? 0
+                let maxHigh = displayCandles.map(\.high).max() ?? 1
                 let span = max(maxHigh - minLow, 0.0001)
                 let chartHeight = size.height * 0.78
                 let volHeight = size.height * 0.18
-                let maxVol = max(candles.map(\.volume).max() ?? 1, 1)
-                let stepX = size.width / CGFloat(candles.count)
+                let maxVol = max(displayCandles.map(\.volume).max() ?? 1, 1)
+                let stepX = size.width / CGFloat(displayCandles.count)
 
-                if store.chartStyle == .line || store.chartStyle == .baseline {
-                    var linePath = Path()
-                    for (i, c) in candles.enumerated() {
-                        let x = CGFloat(i) * stepX + stepX / 2
-                        let y = chartHeight * (1 - CGFloat((c.close - minLow) / span))
-                        if i == 0 { linePath.move(to: CGPoint(x: x, y: y)) }
-                        else { linePath.addLine(to: CGPoint(x: x, y: y)) }
-                    }
-                    context.stroke(linePath, with: .color(DesignTokens.accentTeal), lineWidth: 2)
-                } else {
-                    for (i, c) in candles.enumerated() {
-                        let x = CGFloat(i) * stepX + stepX / 2
-                        let yHigh = chartHeight * (1 - CGFloat((c.high - minLow) / span))
-                        let yLow = chartHeight * (1 - CGFloat((c.low - minLow) / span))
-                        let yOpen = chartHeight * (1 - CGFloat((c.open - minLow) / span))
-                        let yClose = chartHeight * (1 - CGFloat((c.close - minLow) / span))
-                        let isBull = c.close >= c.open
-                        let color = isBull ? DesignTokens.accentTeal : DesignTokens.accentCoral
-
-                        var wick = Path()
-                        wick.move(to: CGPoint(x: x, y: yHigh))
-                        wick.addLine(to: CGPoint(x: x, y: yLow))
-                        context.stroke(wick, with: .color(color), lineWidth: 1)
-
-                        let top = min(yOpen, yClose)
-                        let bodyH = max(2, abs(yClose - yOpen))
-                        let rect = CGRect(x: x - stepX * 0.3, y: top, width: stepX * 0.6, height: bodyH)
-                        if store.chartStyle == .hollowCandles && isBull {
-                            context.stroke(Path(rect), with: .color(color), lineWidth: 1)
-                        } else if store.chartStyle == .bars {
-                            var tick = Path()
-                            tick.move(to: CGPoint(x: x - stepX * 0.3, y: yOpen))
-                            tick.addLine(to: CGPoint(x: x, y: yOpen))
-                            tick.move(to: CGPoint(x: x, y: yClose))
-                            tick.addLine(to: CGPoint(x: x + stepX * 0.3, y: yClose))
-                            context.stroke(tick, with: .color(color), lineWidth: 1.5)
-                        } else {
-                            context.fill(Path(rect), with: .color(color))
-                        }
-                    }
-                }
-
-                for (i, c) in candles.enumerated() {
+                for (i, c) in displayCandles.enumerated() {
                     let x = CGFloat(i) * stepX + stepX / 2
+                    let yHigh = chartHeight * (1 - CGFloat((c.high - minLow) / span))
+                    let yLow = chartHeight * (1 - CGFloat((c.low - minLow) / span))
+                    let yOpen = chartHeight * (1 - CGFloat((c.open - minLow) / span))
+                    let yClose = chartHeight * (1 - CGFloat((c.close - minLow) / span))
                     let isBull = c.close >= c.open
                     let color = isBull ? DesignTokens.accentTeal : DesignTokens.accentCoral
+
+                    var wick = Path()
+                    wick.move(to: CGPoint(x: x, y: yHigh))
+                    wick.addLine(to: CGPoint(x: x, y: yLow))
+                    context.stroke(wick, with: .color(color), lineWidth: 1)
+
+                    let top = min(yOpen, yClose)
+                    let bodyH = max(2, abs(yClose - yOpen))
+                    let rect = CGRect(x: x - stepX * 0.3, y: top, width: stepX * 0.6, height: bodyH)
+                    context.fill(Path(rect), with: .color(color))
+
                     let vh = volHeight * CGFloat(c.volume / maxVol)
                     let vRect = CGRect(x: x - stepX * 0.28, y: size.height - vh, width: stepX * 0.56, height: vh)
                     context.fill(Path(vRect), with: .color(color.opacity(0.35)))
+                }
+
+                // Simple MA(7) overlay
+                if store.showMA {
+                    let period = 7
+                    var maPath = Path()
+                    var started = false
+                    for i in (period - 1)..<displayCandles.count {
+                        let slice = displayCandles[(i - period + 1)...i]
+                        let avg = slice.reduce(0.0) { $0 + $1.close } / Double(period)
+                        let x = CGFloat(i) * stepX + stepX / 2
+                        let y = chartHeight * (1 - CGFloat((avg - minLow) / span))
+                        if !started {
+                            maPath.move(to: CGPoint(x: x, y: y))
+                            started = true
+                        } else {
+                            maPath.addLine(to: CGPoint(x: x, y: y))
+                        }
+                    }
+                    context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
+                }
+
+                // Simple Bollinger Bands (20, 2σ) overlay
+                if store.showBB {
+                    let period = 20
+                    if displayCandles.count >= period {
+                        var upperPath = Path()
+                        var lowerPath = Path()
+                        var started = false
+                        for i in (period - 1)..<displayCandles.count {
+                            let closes = displayCandles[(i - period + 1)...i].map(\.close)
+                            let mean = closes.reduce(0.0, +) / Double(period)
+                            let variance = closes.reduce(0.0) { $0 + pow($1 - mean, 2) } / Double(period)
+                            let std = sqrt(variance)
+                            let x = CGFloat(i) * stepX + stepX / 2
+                            let yUp = chartHeight * (1 - CGFloat((mean + 2 * std - minLow) / span))
+                            let yLow = chartHeight * (1 - CGFloat((mean - 2 * std - minLow) / span))
+                            if !started {
+                                upperPath.move(to: CGPoint(x: x, y: yUp))
+                                lowerPath.move(to: CGPoint(x: x, y: yLow))
+                                started = true
+                            } else {
+                                upperPath.addLine(to: CGPoint(x: x, y: yUp))
+                                lowerPath.addLine(to: CGPoint(x: x, y: yLow))
+                            }
+                        }
+                        context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+                        context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+                    }
                 }
             }
             .frame(height: 220)
@@ -226,13 +274,23 @@ private struct CandlestickChartCard: View {
         .tradingCardStyle()
     }
 
+    private func makeHeikinAshi(_ candles: [Candle]) -> [Candle] {
+        var result: [Candle] = []
+        result.reserveCapacity(candles.count)
+        for (i, c) in candles.enumerated() {
+            let haClose = (c.open + c.high + c.low + c.close) / 4.0
+            let haOpen = i == 0 ? (c.open + c.close) / 2.0 : (result[i - 1].open + result[i - 1].close) / 2.0
+            let haHigh = max(c.high, max(haOpen, haClose))
+            let haLow = min(c.low, min(haOpen, haClose))
+            result.append(Candle(time: c.time, open: haOpen, high: haHigh, low: haLow, close: haClose, volume: c.volume))
+        }
+        return result
+    }
+
     private func chartStyleLabel(_ style: ChartStyleType) -> String {
         switch style {
         case .candles: return store.t(.chartCandles)
-        case .hollowCandles: return store.t(.chartHollowCandles)
-        case .bars: return store.t(.chartBars)
-        case .line: return store.t(.chartLine)
-        case .baseline: return store.t(.chartBaseline)
+        case .heikinAshi: return store.t(.chartHeikinAshi)
         }
     }
 }

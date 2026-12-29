@@ -16,6 +16,8 @@ public final class TradingStore {
     public var selectedTickSize: Double = 0.001
     public var orderBookDisplayMode: OrderBookDisplayMode = .split
     public var chartStyle: ChartStyleType = .candles
+    public var showMA: Bool = false
+    public var showBB: Bool = false
     public var settings = SettingsState()
     public var authSession: AuthSession?
 

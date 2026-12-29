@@ -62,7 +62,7 @@ public enum L10nKey: String {
     // 2FA login
     case login, logout, twoFATitle, twoFAEmailSubtitle, twoFAGoogleSubtitle, emailPlaceholder, sendCode, verifyCode, methodEmail, methodAuthenticator
     // Chart styles
-    case chartCandles, chartHollowCandles, chartBars, chartLine, chartBaseline
+    case chartCandles, chartHeikinAshi
 }
 
 public enum L10n {
@@ -113,7 +113,7 @@ public enum L10n {
         .twoFAGoogleSubtitle: "Enter the 6-digit code generated from Google Authenticator.",
         .emailPlaceholder: "you@example.com", .sendCode: "Send Code", .verifyCode: "Verify & Sign In",
         .methodEmail: "Email", .methodAuthenticator: "Google Auth",
-        .chartCandles: "Candles", .chartHollowCandles: "Hollow Candles", .chartBars: "Bars", .chartLine: "Line", .chartBaseline: "Baseline"
+        .chartCandles: "Candles", .chartHeikinAshi: "Heikin Ashi"
     ]
 
     private static let ja: [L10nKey: String] = [
@@ -155,7 +155,7 @@ public enum L10n {
         .twoFAGoogleSubtitle: "Google Authenticator の6桁コードを入力してください。",
         .emailPlaceholder: "you@example.com", .sendCode: "コード送信", .verifyCode: "認証してログイン",
         .methodEmail: "メール", .methodAuthenticator: "Google認証",
-        .chartCandles: "ローソク足", .chartHollowCandles: "中空ローソク", .chartBars: "バー", .chartLine: "ライン", .chartBaseline: "ベースライン"
+        .chartCandles: "ローソク足", .chartHeikinAshi: "平均足 (Heikin Ashi)"
     ]
 
     private static let zhHans: [L10nKey: String] = [
@@ -197,6 +197,6 @@ public enum L10n {
         .twoFAGoogleSubtitle: "请输入 Google Authenticator 生成的6位验证码。",
         .emailPlaceholder: "you@example.com", .sendCode: "发送验证码", .verifyCode: "验证并登录",
         .methodEmail: "邮箱", .methodAuthenticator: "谷歌验证器",
-        .chartCandles: "K线图", .chartHollowCandles: "空心K线图", .chartBars: "美国线", .chartLine: "线形图", .chartBaseline: "带标记线"
+        .chartCandles: "K线图", .chartHeikinAshi: "平均K线 (Heikin Ashi)"
     ]
 }

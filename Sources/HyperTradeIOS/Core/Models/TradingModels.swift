@@ -30,11 +30,8 @@ public enum OrderBookDisplayMode: String, CaseIterable, Sendable {
 }
 
 public enum ChartStyleType: String, CaseIterable, Identifiable, Sendable {
-    case bars
     case candles
-    case hollowCandles
-    case line
-    case baseline
+    case heikinAshi
 
     public var id: String { rawValue }
 }
