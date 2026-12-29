@@ -7,7 +7,7 @@ struct HyperTradeApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabView(store: store)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(store.isDarkMode ? .dark : .light)
                 .task {
                     store.start(stream: MockMarketStream())
                 }

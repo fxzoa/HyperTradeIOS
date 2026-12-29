@@ -6,12 +6,34 @@ enum MarketSubTab: Hashable {
 
 struct MarketsView: View {
     @Bindable var store: TradingStore
+    var onTapPair: () -> Void = {}
     @State private var subTab: MarketSubTab = .chart
 
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                PairHeaderView(store: store, showSwitch: false)
+                PairHeaderView(store: store, showSwitch: false, onTapPair: onTapPair)
+
+                // Quick coin switcher strip
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(store.markets) { market in
+                            let isActive = market.symbol == store.activeTicker.symbol
+                            Button {
+                                store.selectMarket(symbol: market.symbol)
+                            } label: {
+                                Text(market.baseAsset)
+                                    .font(.system(size: 11, weight: isActive ? .bold : .medium))
+                                    .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textSecondary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(isActive ? DesignTokens.accentTealMuted : DesignTokens.surfaceInput)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                }
 
                 HStack(spacing: 18) {
                     tabButton(.chart, store.t(.subChart))
@@ -24,7 +46,7 @@ struct MarketsView: View {
 
                 switch subTab {
                 case .chart:
-                    CandlestickChartCard(candles: store.candles, activePrice: store.activeTicker.markPrice)
+                    CandlestickChartCard(store: store)
                         .padding(.horizontal, 12)
                 case .funding:
                     FundingChartCard(store: store, points: store.fundingPoints)
@@ -74,25 +96,47 @@ struct MarketsView: View {
     }
 }
 
-/// High-frequency friendly Canvas renderer reading snapshot from RingBuffer.
-/// Can be swapped to MTKView (Metal) behind a matching protocol without altering views.
 private struct CandlestickChartCard: View {
-    let candles: [Candle]
-    let activePrice: Double
+    @Bindable var store: TradingStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("INIT-USDC · 1h")
+                Text("\(store.activeTicker.symbol) · 1h")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
+
+                Menu {
+                    ForEach(ChartStyleType.allCases) { style in
+                        Button {
+                            store.chartStyle = style
+                        } label: {
+                            HStack {
+                                Text(chartStyleLabel(style))
+                                if store.chartStyle == style {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chart.xyaxis.line")
+                        .font(.system(size: 12))
+                        .foregroundStyle(DesignTokens.accentTeal)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(DesignTokens.surfaceInput)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                }
+
                 Spacer()
-                Text(String(format: "%.5f", activePrice))
+                Text(String(format: "%.\(store.activeTicker.priceDecimals)f", store.activeTicker.markPrice))
                     .font(.system(size: 12, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.accentTeal)
             }
 
+            let candles = store.candles
             Canvas { context, size in
                 guard candles.count > 1 else { return }
                 let minLow = candles.map(\.low).min() ?? 0
@@ -103,26 +147,52 @@ private struct CandlestickChartCard: View {
                 let maxVol = max(candles.map(\.volume).max() ?? 1, 1)
                 let stepX = size.width / CGFloat(candles.count)
 
+                if store.chartStyle == .line || store.chartStyle == .baseline {
+                    var linePath = Path()
+                    for (i, c) in candles.enumerated() {
+                        let x = CGFloat(i) * stepX + stepX / 2
+                        let y = chartHeight * (1 - CGFloat((c.close - minLow) / span))
+                        if i == 0 { linePath.move(to: CGPoint(x: x, y: y)) }
+                        else { linePath.addLine(to: CGPoint(x: x, y: y)) }
+                    }
+                    context.stroke(linePath, with: .color(DesignTokens.accentTeal), lineWidth: 2)
+                } else {
+                    for (i, c) in candles.enumerated() {
+                        let x = CGFloat(i) * stepX + stepX / 2
+                        let yHigh = chartHeight * (1 - CGFloat((c.high - minLow) / span))
+                        let yLow = chartHeight * (1 - CGFloat((c.low - minLow) / span))
+                        let yOpen = chartHeight * (1 - CGFloat((c.open - minLow) / span))
+                        let yClose = chartHeight * (1 - CGFloat((c.close - minLow) / span))
+                        let isBull = c.close >= c.open
+                        let color = isBull ? DesignTokens.accentTeal : DesignTokens.accentCoral
+
+                        var wick = Path()
+                        wick.move(to: CGPoint(x: x, y: yHigh))
+                        wick.addLine(to: CGPoint(x: x, y: yLow))
+                        context.stroke(wick, with: .color(color), lineWidth: 1)
+
+                        let top = min(yOpen, yClose)
+                        let bodyH = max(2, abs(yClose - yOpen))
+                        let rect = CGRect(x: x - stepX * 0.3, y: top, width: stepX * 0.6, height: bodyH)
+                        if store.chartStyle == .hollowCandles && isBull {
+                            context.stroke(Path(rect), with: .color(color), lineWidth: 1)
+                        } else if store.chartStyle == .bars {
+                            var tick = Path()
+                            tick.move(to: CGPoint(x: x - stepX * 0.3, y: yOpen))
+                            tick.addLine(to: CGPoint(x: x, y: yOpen))
+                            tick.move(to: CGPoint(x: x, y: yClose))
+                            tick.addLine(to: CGPoint(x: x + stepX * 0.3, y: yClose))
+                            context.stroke(tick, with: .color(color), lineWidth: 1.5)
+                        } else {
+                            context.fill(Path(rect), with: .color(color))
+                        }
+                    }
+                }
+
                 for (i, c) in candles.enumerated() {
                     let x = CGFloat(i) * stepX + stepX / 2
-                    let yHigh = chartHeight * (1 - CGFloat((c.high - minLow) / span))
-                    let yLow = chartHeight * (1 - CGFloat((c.low - minLow) / span))
-                    let yOpen = chartHeight * (1 - CGFloat((c.open - minLow) / span))
-                    let yClose = chartHeight * (1 - CGFloat((c.close - minLow) / span))
                     let isBull = c.close >= c.open
                     let color = isBull ? DesignTokens.accentTeal : DesignTokens.accentCoral
-
-                    var wick = Path()
-                    wick.move(to: CGPoint(x: x, y: yHigh))
-                    wick.addLine(to: CGPoint(x: x, y: yLow))
-                    context.stroke(wick, with: .color(color), lineWidth: 1)
-
-                    let top = min(yOpen, yClose)
-                    let bodyH = max(2, abs(yClose - yOpen))
-                    let rect = CGRect(x: x - stepX * 0.3, y: top, width: stepX * 0.6, height: bodyH)
-                    context.fill(Path(rect), with: .color(color))
-
-                    // Volume histogram
                     let vh = volHeight * CGFloat(c.volume / maxVol)
                     let vRect = CGRect(x: x - stepX * 0.28, y: size.height - vh, width: stepX * 0.56, height: vh)
                     context.fill(Path(vRect), with: .color(color.opacity(0.35)))
@@ -132,6 +202,16 @@ private struct CandlestickChartCard: View {
         }
         .padding(10)
         .tradingCardStyle()
+    }
+
+    private func chartStyleLabel(_ style: ChartStyleType) -> String {
+        switch style {
+        case .candles: return store.t(.chartCandles)
+        case .hollowCandles: return store.t(.chartHollowCandles)
+        case .bars: return store.t(.chartBars)
+        case .line: return store.t(.chartLine)
+        case .baseline: return store.t(.chartBaseline)
+        }
     }
 }
 
@@ -162,7 +242,6 @@ private struct FundingChartCard: View {
                 let midY = size.height / 2
                 let stepX = size.width / CGFloat(points.count - 1)
 
-                // Zero baseline
                 var base = Path()
                 base.move(to: CGPoint(x: 0, y: midY))
                 base.addLine(to: CGPoint(x: size.width, y: midY))
@@ -187,10 +266,11 @@ private struct CompactBookCard: View {
     @Bindable var store: TradingStore
 
     var body: some View {
+        let dec = max(store.tickDecimals(for: store.selectedTickSize), 0)
         VStack(spacing: 4) {
             ForEach(store.orderBook.asks) { level in
                 HStack {
-                    Text(String(format: "%.5f", level.price))
+                    Text(String(format: "%.\(dec)f", level.price))
                         .foregroundStyle(DesignTokens.accentCoral)
                     Spacer()
                     Text(String(format: "%.0f USDC", level.sizeUSDC))
@@ -202,7 +282,7 @@ private struct CompactBookCard: View {
             Divider().background(DesignTokens.border)
             ForEach(store.orderBook.bids) { level in
                 HStack {
-                    Text(String(format: "%.5f", level.price))
+                    Text(String(format: "%.\(dec)f", level.price))
                         .foregroundStyle(DesignTokens.accentTeal)
                     Spacer()
                     Text(String(format: "%.0f USDC", level.sizeUSDC))

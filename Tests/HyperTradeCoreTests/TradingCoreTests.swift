@@ -28,24 +28,27 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertGreaterThan(pos.roePercent, 7.0)
     }
 
-    func testActorPlacesAndCancelsLimitOrder() async {
+    func testActorSwitchesMarketAndCancelsOrder() async {
         let engine = TradingEngineActor()
-        let before = await engine.currentSnapshot()
-        let initialCount = before.openOrders.count
+        let switched = await engine.selectMarket(symbol: "BTC-USDC", tickSize: 1.0)
+        XCTAssertEqual(switched.activeTicker.symbol, "BTC-USDC")
+        XCTAssertFalse(switched.candles.isEmpty)
 
+        let beforeCount = switched.openOrders.count
         let afterPlace = await engine.placeOrder(
             side: .long,
             type: .limit,
-            price: 0.21,
-            size: 100,
+            price: 90000,
+            size: 0.1,
             reduceOnly: false,
             tif: .gtc
         )
-        XCTAssertEqual(afterPlace.openOrders.count, initialCount + 1)
+        XCTAssertEqual(afterPlace.openOrders.count, beforeCount + 1)
 
         if let newestId = afterPlace.openOrders.first?.id {
             let afterCancel = await engine.cancelOrder(id: newestId)
-            XCTAssertEqual(afterCancel.openOrders.count, initialCount)
+            XCTAssertEqual(afterCancel.openOrders.count, beforeCount)
+            XCTAssertEqual(afterCancel.orderHistory.first?.status, "Canceled")
         } else {
             XCTFail("Expected inserted order")
         }
@@ -54,8 +57,9 @@ final class TradingCoreTests: XCTestCase {
     func testLocalizationKeysExistInAllLanguages() {
         for lang in AppLanguage.allCases {
             XCTAssertFalse(L10n.text(.tabTrade, lang: lang).isEmpty)
-            XCTAssertFalse(L10n.text(.placeOrder, lang: lang).isEmpty)
-            XCTAssertFalse(L10n.text(.unifiedAccountSummary, lang: lang).isEmpty)
+            XCTAssertFalse(L10n.text(.login, lang: lang).isEmpty)
+            XCTAssertFalse(L10n.text(.twoFATitle, lang: lang).isEmpty)
+            XCTAssertFalse(L10n.text(.settingsTitle, lang: lang).isEmpty)
         }
     }
 }

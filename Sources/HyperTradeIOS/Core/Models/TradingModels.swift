@@ -23,32 +23,105 @@ public enum TimeInForce: String, Codable, Sendable, CaseIterable {
     case alo = "ALO"
 }
 
+public enum OrderBookDisplayMode: String, CaseIterable, Sendable {
+    case split
+    case asksOnly
+    case bidsOnly
+}
+
+public enum ChartStyleType: String, CaseIterable, Identifiable, Sendable {
+    case bars
+    case candles
+    case hollowCandles
+    case line
+    case baseline
+
+    public var id: String { rawValue }
+}
+
+public enum TwoFAMethod: String, CaseIterable, Identifiable, Sendable {
+    case email
+    case googleAuthenticator
+
+    public var id: String { rawValue }
+}
+
+public struct AuthSession: Sendable, Equatable {
+    public let email: String
+    public let method: TwoFAMethod
+    public let isLiveConnected: Bool
+
+    public init(email: String, method: TwoFAMethod, isLiveConnected: Bool = false) {
+        self.email = email
+        self.method = method
+        self.isLiveConnected = isLiveConnected
+    }
+
+    public var shortLabel: String {
+        let prefix = email.split(separator: "@").first.map(String.init) ?? email
+        return prefix.count > 8 ? "\(prefix.prefix(8))..." : "\(prefix)@..."
+    }
+}
+
+public struct SettingsState: Sendable, Equatable {
+    public var keepAlive: Bool = true
+    public var orderConfirm: Bool = true
+    public var closeConfirm: Bool = true
+    public var reverseConfirm: Bool = true
+    public var clickBookSetSize: Bool = true
+    public var animateBook: Bool = false
+    public var showChartTrades: Bool = false
+    public var showPnl: Bool = true
+    public var bgFillNotify: Bool = true
+    public var playSoundOnFill: Bool = true
+
+    public init() {}
+}
+
 public struct MarketTicker: Identifiable, Codable, Sendable, Equatable {
     public var id: String { symbol }
     public let symbol: String        // e.g. "INIT-USDC"
     public let baseAsset: String     // e.g. "INIT"
+    public let category: String      // e.g. "AI", "Layer 1", "DeFi"
     public let maxLeverage: Int
     public var markPrice: Double
+    public var oraclePrice: Double
+    public var volume24hUSDC: Double
+    public var openInterestUSDC: Double
+    public var fundingRatePercent: Double
     public var change24h: Double
     public var change24hPercent: Double
     public var priceDecimals: Int
+    public var isFavorite: Bool
 
     public init(
         symbol: String,
         baseAsset: String,
+        category: String = "Layer 1",
         maxLeverage: Int,
         markPrice: Double,
+        oraclePrice: Double? = nil,
+        volume24hUSDC: Double = 12_500_000,
+        openInterestUSDC: Double = 8_400_000,
+        fundingRatePercent: Double = 0.0013,
         change24h: Double,
         change24hPercent: Double,
-        priceDecimals: Int
+        priceDecimals: Int,
+        isFavorite: Bool = false
     ) {
         self.symbol = symbol
         self.baseAsset = baseAsset
+        self.category = category
         self.maxLeverage = maxLeverage
         self.markPrice = markPrice
+        self.oraclePrice = oraclePrice ?? markPrice
+        self.volume24hUSDC = volume24hUSDC
+        self.openInterestUSDC = openInterestUSDC
+        self.fundingRatePercent = fundingRatePercent
         self.change24h = change24h
         self.change24hPercent = change24hPercent
         self.priceDecimals = priceDecimals
+        self.isFavorite = isFavorite
     }
 }
 
@@ -70,8 +143,8 @@ public struct OrderBookLevel: Identifiable, Codable, Sendable, Equatable {
 public struct OrderBookSnapshot: Sendable, Equatable {
     public let symbol: String
     public let midPrice: Double
-    public let asks: [OrderBookLevel] // sorted descending for display above mid
-    public let bids: [OrderBookLevel] // sorted descending below mid
+    public let asks: [OrderBookLevel]
+    public let bids: [OrderBookLevel]
     public let timestamp: Date
 
     public init(symbol: String, midPrice: Double, asks: [OrderBookLevel], bids: [OrderBookLevel], timestamp: Date = .now) {
@@ -105,8 +178,8 @@ public struct Candle: Identifiable, Codable, Sendable, Equatable {
 public struct FundingPoint: Identifiable, Codable, Sendable, Equatable {
     public var id: Date { time }
     public let time: Date
-    public let ratePercent: Double       // e.g. -0.0433 or +0.20
-    public let cumulativePercent: Double // e.g. -50.00...0
+    public let ratePercent: Double
+    public let cumulativePercent: Double
 
     public init(time: Date, ratePercent: Double, cumulativePercent: Double) {
         self.time = time
@@ -160,23 +233,14 @@ public struct Position: Identifiable, Codable, Sendable, Equatable {
         self.stopLoss = stopLoss
     }
 
-    public var positionValueUSDC: Double {
-        abs(size) * markPrice
-    }
-
-    public var marginUSDC: Double {
-        guard leverage > 0 else { return 0 }
-        return positionValueUSDC / Double(leverage)
-    }
-
+    public var positionValueUSDC: Double { abs(size) * markPrice }
+    public var marginUSDC: Double { leverage > 0 ? positionValueUSDC / Double(leverage) : 0 }
     public var unrealizedPnL: Double {
         let diff = side == .long ? (markPrice - entryPrice) : (entryPrice - markPrice)
         return diff * abs(size)
     }
-
     public var roePercent: Double {
-        let denom = max(marginUSDC, 0.0001)
-        return (unrealizedPnL / denom) * 100.0
+        (unrealizedPnL / max(marginUSDC, 0.0001)) * 100.0
     }
 }
 
@@ -220,6 +284,40 @@ public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
     }
 }
 
+public struct OrderHistoryItem: Identifiable, Codable, Sendable, Equatable {
+    public let id: UUID
+    public let baseAsset: String
+    public let side: TradeSide
+    public let type: OrderType
+    public let price: Double
+    public let filledSize: Double
+    public let triggerPrice: Double?
+    public let status: String
+    public let timestamp: Date
+
+    public init(
+        id: UUID = UUID(),
+        baseAsset: String,
+        side: TradeSide,
+        type: OrderType,
+        price: Double,
+        filledSize: Double,
+        triggerPrice: Double? = nil,
+        status: String,
+        timestamp: Date = .now
+    ) {
+        self.id = id
+        self.baseAsset = baseAsset
+        self.side = side
+        self.type = type
+        self.price = price
+        self.filledSize = filledSize
+        self.triggerPrice = triggerPrice
+        self.status = status
+        self.timestamp = timestamp
+    }
+}
+
 public struct TradeFill: Identifiable, Codable, Sendable, Equatable {
     public let id: UUID
     public let symbol: String
@@ -229,6 +327,7 @@ public struct TradeFill: Identifiable, Codable, Sendable, Equatable {
     public let price: Double
     public let size: Double
     public let feeUSDC: Double
+    public let closedPnLUSDC: Double?
     public let role: String
     public let timestamp: Date
 
@@ -241,6 +340,7 @@ public struct TradeFill: Identifiable, Codable, Sendable, Equatable {
         price: Double,
         size: Double,
         feeUSDC: Double,
+        closedPnLUSDC: Double? = nil,
         role: String,
         timestamp: Date = .now
     ) {
@@ -252,6 +352,7 @@ public struct TradeFill: Identifiable, Codable, Sendable, Equatable {
         self.price = price
         self.size = size
         self.feeUSDC = feeUSDC
+        self.closedPnLUSDC = closedPnLUSDC
         self.role = role
         self.timestamp = timestamp
     }

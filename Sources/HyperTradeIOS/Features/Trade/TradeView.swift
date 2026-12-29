@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TradeView: View {
     @Bindable var store: TradingStore
+    var onTapPair: () -> Void = {}
     @State private var selectedSide: TradeSide = .long
     @State private var orderType: OrderType = .limit
     @State private var marginMode: MarginMode = .cross
@@ -11,14 +12,13 @@ struct TradeView: View {
     @State private var reduceOnly: Bool = false
     @State private var tif: TimeInForce = .gtc
 
-    private let tickOptions: [Double] = [0.00001, 0.0001, 0.001, 0.01]
+    private let tickOptions: [Double] = [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
 
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                PairHeaderView(store: store, showSwitch: true)
+                PairHeaderView(store: store, showSwitch: true, onTapPair: onTapPair)
 
-                // Split Order Entry (left ~55%) + Order Book (right ~45%)
                 HStack(alignment: .top, spacing: 8) {
                     orderEntryColumn
                         .frame(maxWidth: .infinity)
@@ -47,7 +47,6 @@ struct TradeView: View {
                 pickerPill("\(store.activeTicker.maxLeverage)x") {}
             }
 
-            // Segmented Buy/Sell
             HStack(spacing: 0) {
                 sideSegment(.long, store.t(.buyLong))
                 sideSegment(.short, store.t(.sellShort))
@@ -66,7 +65,6 @@ struct TradeView: View {
                     .foregroundStyle(DesignTokens.textPrimary)
             }
 
-            // Price input with Mid button
             if orderType == .limit {
                 HStack {
                     TextField(store.t(.priceUSDC), text: $priceText)
@@ -87,7 +85,6 @@ struct TradeView: View {
                 .overlay(RoundedRectangle(cornerRadius: DesignTokens.controlRadius).stroke(DesignTokens.border, lineWidth: 1))
             }
 
-            // Size input
             HStack {
                 TextField(store.t(.size), text: $sizeText)
                     .keyboardType(.decimalPad)
@@ -104,7 +101,6 @@ struct TradeView: View {
             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
             .overlay(RoundedRectangle(cornerRadius: DesignTokens.controlRadius).stroke(DesignTokens.border, lineWidth: 1))
 
-            // Percentage slider
             HStack(spacing: 8) {
                 Slider(value: $sliderPercent, in: 0...100, step: 25)
                     .tint(selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
@@ -115,12 +111,10 @@ struct TradeView: View {
                     .frame(width: 34)
             }
 
-            HStack {
-                Toggle(store.t(.reduceOnly), isOn: $reduceOnly)
-                    .font(.system(size: 11))
-                    .foregroundStyle(DesignTokens.textSecondary)
-                    .tint(DesignTokens.accentTeal)
-            }
+            Toggle(store.t(.reduceOnly), isOn: $reduceOnly)
+                .font(.system(size: 11))
+                .foregroundStyle(DesignTokens.textSecondary)
+                .tint(DesignTokens.accentTeal)
 
             HStack {
                 Text(store.t(.tif))
@@ -136,7 +130,6 @@ struct TradeView: View {
                 .foregroundStyle(DesignTokens.textPrimary)
             }
 
-            // Order summary metrics
             let parsedPrice = Double(priceText) ?? store.activeTicker.markPrice
             let parsedSize = Double(sizeText) ?? 0
             let orderVal = parsedPrice * parsedSize
@@ -144,12 +137,11 @@ struct TradeView: View {
             let liq = selectedSide.isLong ? parsedPrice * 0.72 : parsedPrice * 1.35
 
             VStack(spacing: 4) {
-                summaryRow(store.t(.liqPrice), String(format: "%.5f", liq), valueColor: DesignTokens.accentCoral)
+                summaryRow(store.t(.liqPrice), String(format: "%.\(store.activeTicker.priceDecimals)f", liq), valueColor: DesignTokens.accentCoral)
                 summaryRow(store.t(.orderValue), String(format: "$%.2f", orderVal))
                 summaryRow(store.t(.marginRequired), String(format: "$%.2f", reqMargin))
             }
 
-            // Submit CTA
             Button {
                 store.submitOrder(
                     side: selectedSide,
@@ -162,13 +154,13 @@ struct TradeView: View {
             } label: {
                 Text(store.t(.placeOrder))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(parsedSize > 0 ? DesignTokens.background : DesignTokens.textSecondary)
+                    .foregroundStyle(parsedSize > 0 ? Color.white : DesignTokens.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(
                         parsedSize > 0
                             ? (selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                            : (selectedSide.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
+                            : DesignTokens.disabledCTA
                     )
                     .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
             }
@@ -177,7 +169,8 @@ struct TradeView: View {
     }
 
     private var orderBookColumn: some View {
-        VStack(spacing: 4) {
+        let priceDecimals = max(store.tickDecimals(for: store.selectedTickSize), 0)
+        return VStack(spacing: 4) {
             HStack {
                 Text(store.t(.obPrice))
                 Spacer()
@@ -186,41 +179,50 @@ struct TradeView: View {
             .font(.system(size: 10))
             .foregroundStyle(DesignTokens.textSecondary)
 
-            ForEach(store.orderBook.asks) { level in
-                orderBookRow(level)
+            if store.orderBookDisplayMode != .bidsOnly {
+                ForEach(store.orderBook.asks) { level in
+                    orderBookRow(level, decimals: priceDecimals)
+                }
             }
 
-            Text(String(format: "$%.\(store.activeTicker.priceDecimals)f", store.orderBook.midPrice))
+            Text(String(format: "$%.\(priceDecimals)f", store.orderBook.midPrice))
                 .font(.system(size: 14, weight: .bold))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
                 .padding(.vertical, 4)
 
-            ForEach(store.orderBook.bids) { level in
-                orderBookRow(level)
+            if store.orderBookDisplayMode != .asksOnly {
+                ForEach(store.orderBook.bids) { level in
+                    orderBookRow(level, decimals: priceDecimals)
+                }
             }
 
-            HStack {
+            HStack(spacing: 6) {
                 Menu {
                     ForEach(tickOptions, id: \.self) { opt in
-                        Button(String(format: "%g", opt)) {
+                        Button(store.formatTick(opt)) {
                             store.updateTickSize(opt)
                         }
                     }
                 } label: {
                     HStack(spacing: 3) {
-                        Text(String(format: "%g", store.selectedTickSize))
+                        Text(store.formatTick(store.selectedTickSize))
                         Image(systemName: "chevron.down")
                             .font(.system(size: 8))
                     }
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(DesignTokens.textPrimary)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .background(DesignTokens.surfaceInput)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
+
                 Spacer()
+
+                modeIcon(.split, systemName: "rectangle.split.1x2")
+                modeIcon(.asksOnly, systemName: "rectangle.topthird.inset.filled")
+                modeIcon(.bidsOnly, systemName: "rectangle.bottomthird.inset.filled")
             }
             .padding(.top, 4)
         }
@@ -228,7 +230,17 @@ struct TradeView: View {
         .tradingCardStyle()
     }
 
-    private func orderBookRow(_ level: OrderBookLevel) -> some View {
+    private func modeIcon(_ mode: OrderBookDisplayMode, systemName: String) -> some View {
+        Button {
+            store.orderBookDisplayMode = mode
+        } label: {
+            Image(systemName: systemName)
+                .font(.system(size: 11))
+                .foregroundStyle(store.orderBookDisplayMode == mode ? DesignTokens.accentTeal : DesignTokens.textTertiary)
+        }
+    }
+
+    private func orderBookRow(_ level: OrderBookLevel, decimals: Int) -> some View {
         ZStack(alignment: .trailing) {
             GeometryReader { geo in
                 let barWidth = max(4, geo.size.width * level.depthRatio)
@@ -238,7 +250,7 @@ struct TradeView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             HStack {
-                Text(String(format: "%.\(store.activeTicker.priceDecimals)f", level.price))
+                Text(String(format: "%.\(decimals)f", level.price))
                     .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                 Spacer()
                 Text(String(format: "%.0f", level.sizeUSDC))

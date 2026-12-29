@@ -1,48 +1,46 @@
 import Foundation
 
 public struct TradingSnapshot: Sendable {
+    public let markets: [MarketTicker]
     public let activeTicker: MarketTicker
     public let orderBook: OrderBookSnapshot
     public let candles: [Candle]
     public let fundingPoints: [FundingPoint]
     public let positions: [Position]
     public let openOrders: [OpenOrder]
+    public let orderHistory: [OrderHistoryItem]
     public let tradeHistory: [TradeFill]
     public let fundingHistory: [FundingPayment]
     public let balances: [AssetBalance]
     public let account: AccountSummary
 }
 
-/// Single Source of Truth for positions, open orders, balances, and high-frequency ticks.
-/// Guarantees thread-safe atomic mutations between WebSocket updates and user actions.
+/// Single Source of Truth for markets, positions, open orders, balances, and high-frequency ticks.
 public actor TradingEngineActor {
-    private var ticker: MarketTicker
+    private var markets: [MarketTicker]
+    private var activeSymbol: String
     private var orderBook: OrderBookSnapshot
     private var candleBuffer = RingBuffer<Candle>(capacity: 120)
     private var tickBuffer = RingBuffer<Double>(capacity: 512)
     private var fundingPoints: [FundingPoint]
     private var positions: [Position]
     private var openOrders: [OpenOrder]
+    private var orderHistory: [OrderHistoryItem]
     private var tradeHistory: [TradeFill]
     private var fundingHistory: [FundingPayment]
     private var balances: [AssetBalance]
     private var availableUSDC: Double
 
     public init() {
-        let seedTicker = MarketTicker(
-            symbol: "INIT-USDC",
-            baseAsset: "INIT",
-            maxLeverage: 3,
-            markPrice: 0.22843,
-            change24h: 0.02198,
-            change24hPercent: 10.65,
-            priceDecimals: 5
-        )
-        self.ticker = seedTicker
-        self.orderBook = Self.makeOrderBook(symbol: seedTicker.symbol, mid: 0.22854, tickSize: 0.01)
+        let seededMarkets = Self.seedMarkets()
+        self.markets = seededMarkets
+        let first = seededMarkets[0]
+        self.activeSymbol = first.symbol
+        self.orderBook = Self.makeOrderBook(symbol: first.symbol, mid: first.markPrice, tickSize: 0.001)
         self.fundingPoints = Self.seedFundingPoints()
         self.positions = Self.seedPositions()
         self.openOrders = Self.seedOpenOrders()
+        self.orderHistory = Self.seedOrderHistory()
         self.tradeHistory = Self.seedTradeHistory()
         self.fundingHistory = Self.seedFundingHistory()
         self.balances = [
@@ -52,20 +50,26 @@ public actor TradingEngineActor {
         ]
         self.availableUSDC = 1397.33
 
-        for candle in Self.seedCandles(basePrice: 0.22843) {
+        for candle in Self.seedCandles(basePrice: first.markPrice) {
             candleBuffer.append(candle)
         }
-        tickBuffer.append(seedTicker.markPrice)
+        tickBuffer.append(first.markPrice)
+    }
+
+    private var activeTicker: MarketTicker {
+        markets.first(where: { $0.symbol == activeSymbol }) ?? markets[0]
     }
 
     public func currentSnapshot() -> TradingSnapshot {
         TradingSnapshot(
-            activeTicker: ticker,
+            markets: markets,
+            activeTicker: activeTicker,
             orderBook: orderBook,
             candles: candleBuffer.snapshot(),
             fundingPoints: fundingPoints,
             positions: positions,
             openOrders: openOrders,
+            orderHistory: orderHistory,
             tradeHistory: tradeHistory,
             fundingHistory: fundingHistory,
             balances: balances,
@@ -73,26 +77,50 @@ public actor TradingEngineActor {
         )
     }
 
-    public func applyMarketTick(markPrice: Double, tickSize: Double = 0.01) -> TradingSnapshot {
+    public func selectMarket(symbol: String, tickSize: Double) -> TradingSnapshot {
+        guard let idx = markets.firstIndex(where: { $0.symbol == symbol }) else {
+            return currentSnapshot()
+        }
+        activeSymbol = symbol
+        let selected = markets[idx]
+        orderBook = Self.makeOrderBook(symbol: selected.symbol, mid: selected.markPrice, tickSize: tickSize)
+        candleBuffer.clear()
+        for candle in Self.seedCandles(basePrice: selected.markPrice) {
+            candleBuffer.append(candle)
+        }
+        tickBuffer.clear()
+        tickBuffer.append(selected.markPrice)
+        return currentSnapshot()
+    }
+
+    public func toggleFavorite(symbol: String) -> TradingSnapshot {
+        if let idx = markets.firstIndex(where: { $0.symbol == symbol }) {
+            markets[idx].isFavorite.toggle()
+        }
+        return currentSnapshot()
+    }
+
+    public func applyMarketTick(markPrice: Double, tickSize: Double = 0.001) -> TradingSnapshot {
         guard markPrice.isFinite, markPrice > 0 else { return currentSnapshot() }
 
-        let oldPrice = ticker.markPrice
-        let delta = markPrice - oldPrice
-        ticker.markPrice = markPrice
-        ticker.change24h += delta
-        let base = max(markPrice - ticker.change24h, 0.0001)
-        ticker.change24hPercent = (ticker.change24h / base) * 100.0
+        if let idx = markets.firstIndex(where: { $0.symbol == activeSymbol }) {
+            let oldPrice = markets[idx].markPrice
+            let delta = markPrice - oldPrice
+            markets[idx].markPrice = markPrice
+            markets[idx].oraclePrice = markPrice * 1.0002
+            markets[idx].change24h += delta
+            let base = max(markPrice - markets[idx].change24h, 0.0001)
+            markets[idx].change24hPercent = (markets[idx].change24h / base) * 100.0
+        }
 
+        let ticker = activeTicker
         tickBuffer.append(markPrice)
         orderBook = Self.makeOrderBook(symbol: ticker.symbol, mid: markPrice, tickSize: tickSize)
 
-        for i in positions.indices {
-            if positions[i].symbol == ticker.symbol {
-                positions[i].markPrice = markPrice
-            }
+        for i in positions.indices where positions[i].symbol == ticker.symbol {
+            positions[i].markPrice = markPrice
         }
 
-        // Update latest candle close cleanly
         var currentCandles = candleBuffer.snapshot()
         if let last = currentCandles.popLast() {
             let updated = Candle(
@@ -120,7 +148,7 @@ public actor TradingEngineActor {
         guard size.isFinite, size > 0, price.isFinite, price > 0 else {
             return currentSnapshot()
         }
-
+        let ticker = activeTicker
         if type == .market {
             let fillPrice = ticker.markPrice
             let fill = TradeFill(
@@ -134,6 +162,10 @@ public actor TradingEngineActor {
                 role: "Taker"
             )
             tradeHistory.insert(fill, at: 0)
+            orderHistory.insert(
+                OrderHistoryItem(baseAsset: ticker.baseAsset, side: side, type: .market, price: fillPrice, filledSize: size, status: "Filled"),
+                at: 0
+            )
             applyFillToPositions(fill: fill, leverage: ticker.maxLeverage)
         } else {
             let order = OpenOrder(
@@ -148,16 +180,27 @@ public actor TradingEngineActor {
             )
             openOrders.insert(order, at: 0)
         }
-
         return currentSnapshot()
     }
 
     public func cancelOrder(id: UUID) -> TradingSnapshot {
+        if let removed = openOrders.first(where: { $0.id == id }) {
+            orderHistory.insert(
+                OrderHistoryItem(baseAsset: removed.baseAsset, side: removed.side, type: removed.type, price: removed.price, filledSize: 0, status: "Canceled"),
+                at: 0
+            )
+        }
         openOrders.removeAll { $0.id == id }
         return currentSnapshot()
     }
 
     public func cancelAllOrders() -> TradingSnapshot {
+        for order in openOrders {
+            orderHistory.insert(
+                OrderHistoryItem(baseAsset: order.baseAsset, side: order.side, type: order.type, price: order.price, filledSize: 0, status: "Canceled"),
+                at: 0
+            )
+        }
         openOrders.removeAll()
         return currentSnapshot()
     }
@@ -182,6 +225,7 @@ public actor TradingEngineActor {
                 price: pos.markPrice,
                 size: pos.size,
                 feeUSDC: pos.positionValueUSDC * 0.00035,
+                closedPnLUSDC: realised,
                 role: "Taker"
             ),
             at: 0
@@ -235,10 +279,10 @@ public actor TradingEngineActor {
         )
     }
 
-    // MARK: - Seed Data matching /mnt/d/pic
+    // MARK: - Seed Data
 
     public static func makeOrderBook(symbol: String, mid: Double, tickSize: Double) -> OrderBookSnapshot {
-        let step = max(tickSize * 0.5, 0.00001)
+        let step = max(tickSize, 0.00001)
         let askSizes: [Double] = [14200, 11850, 9320, 6100, 3450]
         let bidSizes: [Double] = [4100, 7650, 10200, 13400, 15900]
         let maxSize = max(askSizes.max() ?? 1, bidSizes.max() ?? 1)
@@ -256,88 +300,67 @@ public actor TradingEngineActor {
         return OrderBookSnapshot(symbol: symbol, midPrice: mid, asks: asks, bids: bids)
     }
 
+    public static func seedMarkets() -> [MarketTicker] {
+        [
+            MarketTicker(symbol: "INIT-USDC", baseAsset: "INIT", category: "Layer 1", maxLeverage: 3, markPrice: 0.22843, oraclePrice: 0.22851, volume24hUSDC: 42_180_000, openInterestUSDC: 19_420_000, fundingRatePercent: 0.0013, change24h: 0.02198, change24hPercent: 10.65, priceDecimals: 5, isFavorite: true),
+            MarketTicker(symbol: "BTC-USDC", baseAsset: "BTC", category: "Layer 1", maxLeverage: 40, markPrice: 94281.8, oraclePrice: 94290.1, volume24hUSDC: 2_951_924_081, openInterestUSDC: 2_540_276_766, fundingRatePercent: 0.0013, change24h: 1245.5, change24hPercent: 1.34, priceDecimals: 1, isFavorite: true),
+            MarketTicker(symbol: "ETH-USDC", baseAsset: "ETH", category: "Layer 1", maxLeverage: 25, markPrice: 1562.4, oraclePrice: 1562.9, volume24hUSDC: 984_112_000, openInterestUSDC: 612_400_000, fundingRatePercent: 0.0009, change24h: -24.8, change24hPercent: -1.56, priceDecimals: 2, isFavorite: true),
+            MarketTicker(symbol: "SOL-USDC", baseAsset: "SOL", category: "Layer 1", maxLeverage: 20, markPrice: 184.62, oraclePrice: 184.70, volume24hUSDC: 521_440_000, openInterestUSDC: 298_000_000, fundingRatePercent: 0.0021, change24h: 7.42, change24hPercent: 4.19, priceDecimals: 2, isFavorite: false),
+            MarketTicker(symbol: "VVV-USDC", baseAsset: "VVV", category: "AI", maxLeverage: 5, markPrice: 11.42, oraclePrice: 11.44, volume24hUSDC: 38_900_000, openInterestUSDC: 14_200_000, fundingRatePercent: -0.0042, change24h: -0.62, change24hPercent: -5.15, priceDecimals: 3, isFavorite: false),
+            MarketTicker(symbol: "ZEC-USDC", baseAsset: "ZEC", category: "DeFi", maxLeverage: 10, markPrice: 54.18, oraclePrice: 54.21, volume24hUSDC: 26_150_000, openInterestUSDC: 11_800_000, fundingRatePercent: 0.0011, change24h: 1.93, change24hPercent: 3.69, priceDecimals: 2, isFavorite: false)
+        ]
+    }
+
     private static func seedPositions() -> [Position] {
         [
-            Position(
-                symbol: "INIT-USDC",
-                baseAsset: "INIT",
-                side: .short,
-                leverage: 3,
-                size: 9433,
-                entryPrice: 0.23322,
-                markPrice: 0.22764,
-                liquidationPrice: 0.76892,
-                fundingPaidUSDC: -120.00
-            ),
-            Position(
-                symbol: "BTC-USDC",
-                baseAsset: "BTC",
-                side: .long,
-                leverage: 40,
-                size: 3.12785,
-                entryPrice: 93820.0,
-                markPrice: 94281.8,
-                liquidationPrice: 89110.0,
-                fundingPaidUSDC: -18.42
-            )
+            Position(symbol: "INIT-USDC", baseAsset: "INIT", side: .short, leverage: 3, size: 9433, entryPrice: 0.23322, markPrice: 0.22764, liquidationPrice: 0.76892, fundingPaidUSDC: -120.00),
+            Position(symbol: "BTC-USDC", baseAsset: "BTC", side: .long, leverage: 40, size: 3.12785, entryPrice: 93820.0, markPrice: 94281.8, liquidationPrice: 89110.0, fundingPaidUSDC: -18.42)
         ]
     }
 
     private static func seedOpenOrders() -> [OpenOrder] {
         [
-            OpenOrder(
-                symbol: "ETH-USDC",
-                baseAsset: "ETH",
-                side: .short,
-                type: .limit,
-                price: 1560.0,
-                size: 6.6755
-            ),
-            OpenOrder(
-                symbol: "BTC-USDC",
-                baseAsset: "BTC",
-                side: .long,
-                type: .limit,
-                price: 91200.0,
-                size: 0.15
-            ),
-            OpenOrder(
-                symbol: "ZEC-USDC",
-                baseAsset: "ZEC",
-                side: .short,
-                type: .limit,
-                price: 54.2,
-                size: 120.0
-            )
+            OpenOrder(symbol: "ETH-USDC", baseAsset: "ETH", side: .short, type: .limit, price: 1560.0, size: 6.6755),
+            OpenOrder(symbol: "BTC-USDC", baseAsset: "BTC", side: .long, type: .limit, price: 91200.0, size: 0.15),
+            OpenOrder(symbol: "ZEC-USDC", baseAsset: "ZEC", side: .short, type: .limit, price: 54.2, size: 120.0)
+        ]
+    }
+
+    private static func seedOrderHistory() -> [OrderHistoryItem] {
+        [
+            OrderHistoryItem(baseAsset: "ENA", side: .long, type: .limit, price: 0.12397, filledSize: 16195, status: "Filled"),
+            OrderHistoryItem(baseAsset: "BTC", side: .long, type: .limit, price: 93820.0, filledSize: 3.12785, status: "Filled"),
+            OrderHistoryItem(baseAsset: "INIT", side: .short, type: .limit, price: 0.23322, filledSize: 9433, status: "Filled")
         ]
     }
 
     private static func seedTradeHistory() -> [TradeFill] {
         [
+            TradeFill(symbol: "ENA-USDC", baseAsset: "ENA", side: .long, actionLabel: "Close Long", price: 0.12579, size: 16195, feeUSDC: 0.92, closedPnLUSDC: 11.91, role: "Maker"),
             TradeFill(symbol: "VVV-USDC", baseAsset: "VVV", side: .short, actionLabel: "Open Short", price: 11.42, size: 125.0, feeUSDC: 0.50, role: "Taker"),
-            TradeFill(symbol: "FOGO-USDC", baseAsset: "FOGO", side: .short, actionLabel: "Open Short", price: 0.0842, size: 12500.0, feeUSDC: 0.37, role: "Maker"),
             TradeFill(symbol: "INIT-USDC", baseAsset: "INIT", side: .short, actionLabel: "Open Short", price: 0.23322, size: 9433.0, feeUSDC: 0.77, role: "Maker")
         ]
     }
 
     private static func seedFundingHistory() -> [FundingPayment] {
         [
-            FundingPayment(baseAsset: "FOGO", side: .short, ratePercent: -0.0433, paymentUSDC: -0.9402, positionSize: 2171.36),
-            FundingPayment(baseAsset: "ZEC", side: .short, ratePercent: 0.0125, paymentUSDC: 0.4210, positionSize: 3368.00),
-            FundingPayment(baseAsset: "INIT", side: .short, ratePercent: -0.0184, paymentUSDC: -0.3951, positionSize: 2147.33)
+            FundingPayment(baseAsset: "FOGO", side: .short, ratePercent: -0.0087, paymentUSDC: -0.1951, positionSize: 1614139),
+            FundingPayment(baseAsset: "ZEC", side: .short, ratePercent: 0.0125, paymentUSDC: 0.4210, positionSize: 3.87),
+            FundingPayment(baseAsset: "INIT", side: .short, ratePercent: -0.0184, paymentUSDC: -0.3951, positionSize: 9433)
         ]
     }
 
     private static func seedCandles(basePrice: Double) -> [Candle] {
         let now = Date()
-        var price = basePrice * 0.90
+        var price = basePrice * 0.94
+        let stepScale = max(basePrice * 0.012, 0.0005)
         return (0..<40).map { i in
             let t = now.addingTimeInterval(Double(i - 40) * 3600)
-            let drift = Double.random(in: -0.008...0.011)
+            let drift = Double.random(in: -stepScale...stepScale * 1.15)
             let open = price
-            let close = max(0.05, open + drift)
-            let high = max(open, close) + Double.random(in: 0.002...0.012)
-            let low = max(0.04, min(open, close) - Double.random(in: 0.002...0.010))
+            let close = max(basePrice * 0.5, open + drift)
+            let high = max(open, close) + Double.random(in: stepScale * 0.15...stepScale * 0.8)
+            let low = max(basePrice * 0.45, min(open, close) - Double.random(in: stepScale * 0.15...stepScale * 0.7))
             let vol = Double.random(in: 120_000...900_000)
             price = close
             return Candle(time: t, open: open, high: high, low: low, close: close, volume: vol)
