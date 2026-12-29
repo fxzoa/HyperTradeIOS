@@ -77,8 +77,8 @@ public enum L10n {
     private static let en: [L10nKey: String] = [
         .tabMarkets: "Markets", .tabTrade: "Trade", .tabAccount: "Account",
         .subChart: "Chart", .subOrderBook: "Order Book", .subTrades: "Trades", .subFunding: "Funding",
-        .ledgerBalances: "Balances", .ledgerPositions: "Positions", .ledgerOpenOrders: "Open Orders",
-        .ledgerTwap: "TWAP", .ledgerTradeHistory: "Trade History", .ledgerFundingHistory: "Funding History", .ledgerOrderHistory: "Order History",
+        .ledgerBalances: "Balances", .ledgerPositions: "Positions", .ledgerOpenOrders: "Orders",
+        .ledgerTwap: "TWAP", .ledgerTradeHistory: "Trades", .ledgerFundingHistory: "Funding History", .ledgerOrderHistory: "Order History",
         .limitOrder: "Limit", .marketOrder: "Market", .crossMargin: "Cross", .isolatedMargin: "Isolated",
         .buyLong: "Buy / Long", .sellShort: "Sell / Short", .available: "Available", .priceUSDC: "Price (USDC)",
         .size: "Size", .mid: "Mid", .reduceOnly: "Reduce Only", .tpSl: "TP / SL", .tif: "TIF",
@@ -119,8 +119,8 @@ public enum L10n {
     private static let ja: [L10nKey: String] = [
         .tabMarkets: "マーケット", .tabTrade: "トレード", .tabAccount: "アカウント",
         .subChart: "チャート", .subOrderBook: "板情報", .subTrades: "歩み値", .subFunding: "資金調達率",
-        .ledgerBalances: "残高", .ledgerPositions: "ポジション", .ledgerOpenOrders: "注文一覧",
-        .ledgerTwap: "TWAP", .ledgerTradeHistory: "約定履歴", .ledgerFundingHistory: "資金調達履歴", .ledgerOrderHistory: "注文履歴",
+        .ledgerBalances: "残高", .ledgerPositions: "ポジション", .ledgerOpenOrders: "Orders",
+        .ledgerTwap: "TWAP", .ledgerTradeHistory: "Trades", .ledgerFundingHistory: "資金調達履歴", .ledgerOrderHistory: "注文履歴",
         .limitOrder: "指値", .marketOrder: "成行", .crossMargin: "クロス", .isolatedMargin: "分離",
         .buyLong: "買い / ロング", .sellShort: "売り / ショート", .available: "利用可能", .priceUSDC: "価格 (USDC)",
         .size: "数量", .mid: "Mid", .reduceOnly: "決済のみ", .tpSl: "TP / SL", .tif: "TIF",
@@ -161,8 +161,8 @@ public enum L10n {
     private static let zhHans: [L10nKey: String] = [
         .tabMarkets: "市场", .tabTrade: "交易", .tabAccount: "账户",
         .subChart: "图表", .subOrderBook: "订单簿", .subTrades: "最新成交", .subFunding: "资金费",
-        .ledgerBalances: "余额", .ledgerPositions: "仓位", .ledgerOpenOrders: "当前委托",
-        .ledgerTwap: "TWAP", .ledgerTradeHistory: "历史成交", .ledgerFundingHistory: "资金费历史", .ledgerOrderHistory: "历史委托",
+        .ledgerBalances: "余额", .ledgerPositions: "仓位", .ledgerOpenOrders: "Orders",
+        .ledgerTwap: "TWAP", .ledgerTradeHistory: "Trades", .ledgerFundingHistory: "资金费历史", .ledgerOrderHistory: "历史委托",
         .limitOrder: "限价", .marketOrder: "市价", .crossMargin: "全仓", .isolatedMargin: "逐仓",
         .buyLong: "买入 / 做多", .sellShort: "卖出 / 做空", .available: "可用", .priceUSDC: "价格 (USDC)",
         .size: "数量", .mid: "Mid", .reduceOnly: "只减仓", .tpSl: "止盈/止损", .tif: "TIF",
