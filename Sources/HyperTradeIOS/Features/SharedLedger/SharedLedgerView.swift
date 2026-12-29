@@ -21,9 +21,9 @@ struct SharedLedgerView: View {
     @State private var confirmReverseTarget: Position?
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 16) {
+                HStack(spacing: 12) {
                     subTab(.balances, "\(store.t(.ledgerBalances)) (\(store.balances.count))")
                     subTab(.positions, "\(store.t(.ledgerPositions)) (\(store.positions.count))")
                     subTab(.openOrders, "\(store.t(.ledgerOpenOrders)) (\(store.openOrders.count))")
@@ -31,9 +31,9 @@ struct SharedLedgerView: View {
                     subTab(.fundingHistory, store.t(.ledgerFundingHistory))
                     subTab(.orderHistory, store.t(.ledgerOrderHistory))
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 8)
             }
-            .padding(.top, 6)
+            .padding(.top, 2)
 
             Divider().background(DesignTokens.border)
 
@@ -126,34 +126,34 @@ struct SharedLedgerView: View {
         let totalPnL = store.positions.reduce(0.0) { $0 + $1.unrealizedPnL }
         let totalMargin = store.positions.reduce(0.0) { $0 + $1.marginUSDC }
 
-        return VStack(spacing: 10) {
+        return VStack(spacing: 5) {
             // Compact summary strip
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(store.language == .ja ? "合計未実現PnL" : "Total uPnL")
-                        .font(.system(size: 10))
+                        .font(.system(size: 9))
                         .foregroundStyle(DesignTokens.textSecondary)
                     Text(TrimNumberFormatter.formatSignedIntegerUSDC(totalPnL))
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .tabularNumber()
                         .foregroundStyle(totalPnL >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                 }
 
-                Divider().frame(height: 26).background(DesignTokens.border)
+                Divider().frame(height: 22).background(DesignTokens.border)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text(store.t(.margin))
-                        .font(.system(size: 10))
+                        .font(.system(size: 9))
                         .foregroundStyle(DesignTokens.textSecondary)
                     Text(TrimNumberFormatter.formatIntegerUSDC(totalMargin))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 8) {
                     Button(store.t(.expandAll)) {
                         expandedPositions = Set(store.positions.map(\.id))
                     }
@@ -166,10 +166,10 @@ struct SharedLedgerView: View {
                     .foregroundStyle(DesignTokens.textSecondary)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
             .tradingCardStyle()
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 6)
 
             ForEach(store.positions) { pos in
                 let isExpanded = expandedPositions.contains(pos.id)
@@ -184,66 +184,65 @@ struct SharedLedgerView: View {
                         .fill(sideColor)
                         .frame(width: 3)
 
-                    VStack(spacing: 10) {
+                    VStack(spacing: 6) {
                         Button {
                             withAnimation(.easeInOut(duration: 0.16)) {
                                 if isExpanded { expandedPositions.remove(pos.id) } else { expandedPositions.insert(pos.id) }
                             }
                         } label: {
-                            HStack(alignment: .center, spacing: 8) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 5) {
+                            HStack(alignment: .center, spacing: 6) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 4) {
                                         Text(pos.baseAsset)
-                                            .font(.system(size: 14, weight: .bold))
+                                            .font(.system(size: 13, weight: .bold))
                                             .foregroundStyle(DesignTokens.textPrimary)
                                         Text(pos.side.isLong ? "LONG" : "SHORT")
-                                            .font(.system(size: 9, weight: .bold))
+                                            .font(.system(size: 8.5, weight: .bold))
                                             .foregroundStyle(sideColor)
-                                            .padding(.horizontal, 5)
-                                            .padding(.vertical, 2)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1.5)
                                             .background(sideBg)
-                                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                                            .clipShape(RoundedRectangle(cornerRadius: 3))
                                         Text("\(pos.leverage)x")
-                                            .font(.system(size: 10, weight: .semibold))
+                                            .font(.system(size: 9.5, weight: .semibold))
                                             .foregroundStyle(DesignTokens.textSecondary)
-                                            .padding(.horizontal, 5)
-                                            .padding(.vertical, 2)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1.5)
                                             .background(DesignTokens.surfaceInput)
-                                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                                            .clipShape(RoundedRectangle(cornerRadius: 3))
                                     }
                                     Text("\(TrimNumberFormatter.formatSizeGrouped(pos.size)) \(pos.baseAsset)")
-                                        .font(.system(size: 11))
+                                        .font(.system(size: 10.5))
                                         .tabularNumber()
                                         .foregroundStyle(DesignTokens.textSecondary)
                                 }
 
                                 Spacer()
 
-                                VStack(alignment: .trailing, spacing: 3) {
+                                VStack(alignment: .trailing, spacing: 2) {
                                     Text(TrimNumberFormatter.formatSignedIntegerUSDC(pos.unrealizedPnL))
-                                        .font(.system(size: 15, weight: .bold))
+                                        .font(.system(size: 14, weight: .bold))
                                         .tabularNumber()
                                         .foregroundStyle(pnlColor)
                                     Text(TrimNumberFormatter.formatPercent(pos.roePercent, maxDecimals: 1, signed: true))
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.system(size: 9.5, weight: .semibold))
                                         .tabularNumber()
                                         .foregroundStyle(pnlColor)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 1.5)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
                                         .background(pnlBg)
                                         .clipShape(Capsule())
                                 }
 
                                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.system(size: 9, weight: .semibold))
                                     .foregroundStyle(DesignTokens.textTertiary)
-                                    .padding(.leading, 2)
                             }
                         }
                         .buttonStyle(.plain)
 
                         if isExpanded {
-                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 10) {
+                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
                                 metricCell(store.t(.entryPrice), TrimNumberFormatter.formatPriceGrouped(pos.entryPrice, decimals: 5))
                                 metricCell(store.t(.markPrice), TrimNumberFormatter.formatPriceGrouped(pos.markPrice, decimals: 5))
                                 metricCell(
@@ -259,11 +258,11 @@ struct SharedLedgerView: View {
                                     valueColor: pos.fundingPaidUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
                                 )
                             }
-                            .padding(9)
+                            .padding(6)
                             .background(DesignTokens.surfaceInput)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
 
-                            HStack(spacing: 6) {
+                            HStack(spacing: 5) {
                                 pillActionButton(store.t(.limitClose), fg: DesignTokens.textPrimary, bg: DesignTokens.surfaceInput, border: DesignTokens.border) {
                                     limitCloseTarget = pos
                                 }
@@ -279,27 +278,28 @@ struct SharedLedgerView: View {
                             }
                         }
                     }
-                    .padding(11)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 7)
                 }
                 .tradingCardStyle()
                 .clipShape(RoundedRectangle(cornerRadius: DesignTokens.cardRadius))
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 6)
             }
         }
     }
 
     private var openOrdersSection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 4) {
             HStack {
                 Text("\(store.t(.filterType)) · \(store.t(.filterSide))")
-                    .font(.system(size: 11))
+                    .font(.system(size: 10))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
                 Button(store.t(.cancelAll)) { store.cancelAllOrders() }
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(DesignTokens.accentCoral)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
 
             ForEach(store.openOrders) { order in
                 let isExpanded = expandedOrders.contains(order.id)
@@ -364,11 +364,12 @@ struct SharedLedgerView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
-                    .padding(10)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
                 }
                 .tradingCardStyle()
                 .clipShape(RoundedRectangle(cornerRadius: DesignTokens.cardRadius))
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 6)
             }
         }
     }

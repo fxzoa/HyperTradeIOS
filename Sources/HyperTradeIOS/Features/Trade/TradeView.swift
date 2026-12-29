@@ -17,45 +17,64 @@ struct TradeView: View {
 
     private var maxOrderUSDC: Double {
         let leverage = Double(max(store.activeTicker.maxLeverage, 1))
-        return max(0, store.account.availableUSDC * leverage)
+        let base = store.account.availableUSDC
+        return max(0, base * leverage)
+    }
+
+    private var sliderBinding: Binding<Double> {
+        Binding(
+            get: { sliderPercent },
+            set: { newPct in
+                let clamped = min(100, max(0, newPct))
+                sliderPercent = clamped
+                isUpdatingFromSlider = true
+                let targetUSDC = maxOrderUSDC * (clamped / 100.0)
+                sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
+                isUpdatingFromSlider = false
+            }
+        )
     }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
-                PairHeaderView(store: store, showSwitch: true, onTapPair: onTapPair)
+            VStack(spacing: 5) {
+                PairHeaderView(store: store, showStatsButton: false, onTapPair: onTapPair) {
+                    HStack(spacing: 4) {
+                        pickerPill(orderType == .limit ? store.t(.limitOrder) : store.t(.marketOrder)) {
+                            orderType = orderType == .limit ? .market : .limit
+                        }
+                        pickerPill(marginMode == .cross ? store.t(.crossMargin) : store.t(.isolatedMargin)) {
+                            marginMode = marginMode == .cross ? .isolated : .cross
+                        }
+                        pickerPill("\(store.activeTicker.maxLeverage)x") {}
+                    }
+                }
 
-                HStack(alignment: .top, spacing: 8) {
+                HStack(alignment: .top, spacing: 6) {
                     orderEntryColumn
                         .frame(maxWidth: .infinity)
                         .layoutPriority(1.2)
 
                     orderBookColumn
-                        .frame(width: 158)
+                        .frame(width: 152)
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 6)
 
                 SharedLedgerView(store: store)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 10)
             }
         }
         .onChange(of: store.activeTicker.symbol) { _, _ in
             priceText = TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)
+            if sliderPercent > 0 {
+                let targetUSDC = maxOrderUSDC * (sliderPercent / 100.0)
+                sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
+            }
         }
     }
 
     private var orderEntryColumn: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                pickerPill(orderType == .limit ? store.t(.limitOrder) : store.t(.marketOrder)) {
-                    orderType = orderType == .limit ? .market : .limit
-                }
-                pickerPill(marginMode == .cross ? store.t(.crossMargin) : store.t(.isolatedMargin)) {
-                    marginMode = marginMode == .cross ? .isolated : .cross
-                }
-                pickerPill("\(store.activeTicker.maxLeverage)x") {}
-            }
-
+        VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 0) {
                 sideSegment(.long, store.t(.buyLong))
                 sideSegment(.short, store.t(.sellShort))
@@ -65,30 +84,30 @@ struct TradeView: View {
 
             HStack {
                 Text(store.t(.available))
-                    .font(.system(size: 11))
+                    .font(.system(size: 10))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
                 Text("\(TrimNumberFormatter.formatUSDC(store.account.availableUSDC, maxDecimals: 2, withSymbol: false)) USDC")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 10, weight: .medium))
                     .tabularNumber()
-                    .foregroundStyle(DesignTokens.textPrimary)
+                    .foregroundStyle(store.account.availableUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.accentCoral)
             }
 
             if orderType == .limit {
                 HStack {
                     TextField(store.t(.priceUSDC), text: $priceText)
                         .keyboardType(.decimalPad)
-                        .font(.system(size: 13))
+                        .font(.system(size: 12))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                     Button(store.t(.mid)) {
                         priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
                     }
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(DesignTokens.accentTeal)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
                 .background(DesignTokens.surfaceInput)
                 .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
                 .overlay(RoundedRectangle(cornerRadius: DesignTokens.controlRadius).stroke(DesignTokens.border, lineWidth: 1))
@@ -97,7 +116,7 @@ struct TradeView: View {
             HStack {
                 TextField(store.t(.size), text: $sizeText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 13))
+                    .font(.system(size: 12))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
                     .onChange(of: sizeText) { _, newValue in
@@ -108,29 +127,23 @@ struct TradeView: View {
                         }
                     }
                 Text("USDC")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(DesignTokens.textSecondary)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
             .background(DesignTokens.surfaceInput)
             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
             .overlay(RoundedRectangle(cornerRadius: DesignTokens.controlRadius).stroke(DesignTokens.border, lineWidth: 1))
 
-            HStack(spacing: 8) {
-                Slider(value: $sliderPercent, in: 0...100, step: 1)
+            HStack(spacing: 6) {
+                Slider(value: sliderBinding, in: 0...100, step: 1)
                     .tint(selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                    .onChange(of: sliderPercent) { _, newPct in
-                        isUpdatingFromSlider = true
-                        let targetUSDC = maxOrderUSDC * (newPct / 100.0)
-                        sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
-                        isUpdatingFromSlider = false
-                    }
                 Text("\(Int(sliderPercent))%")
-                    .font(.system(size: 11))
+                    .font(.system(size: 10))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
-                    .frame(width: 36, alignment: .trailing)
+                    .frame(width: 32, alignment: .trailing)
             }
 
             Toggle(store.t(.reduceOnly), isOn: $reduceOnly)

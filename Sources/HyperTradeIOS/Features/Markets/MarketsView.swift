@@ -11,31 +11,31 @@ struct MarketsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
-                PairHeaderView(store: store, showSwitch: false, onTapPair: onTapPair)
+            VStack(spacing: 5) {
+                PairHeaderView(store: store, showStatsButton: true, onTapPair: onTapPair)
 
-                HStack(spacing: 18) {
+                HStack(spacing: 14) {
                     tabButton(.chart, store.t(.subChart))
                     tabButton(.orderBook, store.t(.subOrderBook))
                     tabButton(.funding, store.t(.subFunding))
                     Spacer()
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 8)
 
                 switch subTab {
                 case .chart:
                     CandlestickChartCard(store: store)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 6)
                 case .funding:
                     FundingChartCard(store: store, points: store.fundingPoints)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 6)
                 case .orderBook:
                     CompactBookCard(store: store)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 6)
                 }
 
                 SharedLedgerView(store: store)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 10)
             }
         }
     }

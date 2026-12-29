@@ -192,91 +192,89 @@ private struct TopPersistentBar: View {
     }
 }
 
-struct PairHeaderView: View {
+struct PairHeaderView<TrailingContent: View>: View {
     @Bindable var store: TradingStore
-    var showSwitch: Bool = false
+    var showStatsButton: Bool = true
     var onTapPair: () -> Void = {}
-    @State private var toggleOn: Bool = true
+    @ViewBuilder var trailingContent: () -> TrailingContent
     @State private var showStats: Bool = false
+
+    init(
+        store: TradingStore,
+        showStatsButton: Bool = true,
+        onTapPair: @escaping () -> Void = {},
+        @ViewBuilder trailingContent: @escaping () -> TrailingContent = { EmptyView() }
+    ) {
+        self.store = store
+        self.showStatsButton = showStatsButton
+        self.onTapPair = onTapPair
+        self.trailingContent = trailingContent
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button(action: onTapPair) {
-                    HStack(spacing: 8) {
-                        ZStack {
-                            Circle()
-                                .fill(DesignTokens.surfaceInput)
-                                .frame(width: 28, height: 28)
-                            Text(String(store.activeTicker.baseAsset.prefix(1)))
-                                .font(.system(size: 13, weight: .bold))
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 3) {
+                            Text(store.activeTicker.symbol)
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(DesignTokens.textPrimary)
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 9))
+                                .foregroundStyle(DesignTokens.textSecondary)
                         }
-
-                        VStack(alignment: .leading, spacing: 1) {
-                            HStack(spacing: 4) {
-                                Text(store.activeTicker.symbol)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(DesignTokens.textPrimary)
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(DesignTokens.textSecondary)
-                            }
-                            Text("\(store.activeTicker.maxLeverage)x")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(DesignTokens.accentTeal)
-                        }
+                        Text("\(store.activeTicker.maxLeverage)x")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(DesignTokens.accentTeal)
                     }
                 }
                 .buttonStyle(.plain)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
-                        .font(.system(size: 14, weight: .semibold))
+                    Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
+                        .font(.system(size: 13, weight: .semibold))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                     let sign = store.activeTicker.change24h >= 0 ? "+" : ""
                     Text("\(sign)\(TrimNumberFormatter.formatPrice(store.activeTicker.change24h, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPercent(store.activeTicker.change24hPercent, maxDecimals: 2, signed: true))")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.system(size: 9, weight: .medium))
                         .tabularNumber()
                         .foregroundStyle(store.activeTicker.change24h >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
-                if showSwitch {
-                    Toggle("", isOn: $toggleOn)
-                        .labelsHidden()
-                        .tint(DesignTokens.accentTeal)
-                        .scaleEffect(0.8)
-                } else {
+                trailingContent()
+
+                if showStatsButton {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             showStats.toggle()
                         }
                     } label: {
                         Image(systemName: showStats ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(DesignTokens.textSecondary)
-                            .padding(6)
+                            .padding(5)
                             .background(DesignTokens.surfaceInput)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .clipShape(RoundedRectangle(cornerRadius: 5))
                     }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
 
-            if showStats && !showSwitch {
+            if showStats && showStatsButton {
                 Divider().background(DesignTokens.border)
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
-                    statCell(store.t(.markOracle), "\(TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPrice(store.activeTicker.oraclePrice, decimals: store.activeTicker.priceDecimals))")
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
+                    statCell(store.t(.markOracle), "\(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatChartPrice(store.activeTicker.oraclePrice, decimals: store.activeTicker.priceDecimals))")
                     statCell(store.t(.vol24h), formatUSD(store.activeTicker.volume24hUSDC))
                     statCell(store.t(.openInterest), formatUSD(store.activeTicker.openInterestUSDC))
                     statCell(store.t(.fundingCountdown), "\(TrimNumberFormatter.formatPercent(store.activeTicker.fundingRatePercent, maxDecimals: 4)) · 00:44:55", valueColor: DesignTokens.accentTeal)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
             }
         }
         .background(DesignTokens.surfaceElevated)
