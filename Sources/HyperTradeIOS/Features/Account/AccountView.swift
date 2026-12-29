@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AccountView: View {
     @Bindable var store: TradingStore
+    @State private var showWithdrawSheet = false
 
     var body: some View {
         ScrollView {
@@ -50,7 +51,9 @@ struct AccountView: View {
                             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
                     }
 
-                    Button {} label: {
+                    Button {
+                        showWithdrawSheet = true
+                    } label: {
                         Text(store.t(.withdraw))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(DesignTokens.textPrimary)
@@ -66,6 +69,9 @@ struct AccountView: View {
                 }
                 .padding(.horizontal, 12)
             }
+        }
+        .sheet(isPresented: $showWithdrawSheet) {
+            WithdrawSheet(store: store)
         }
     }
 
