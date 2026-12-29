@@ -269,9 +269,30 @@ private struct CandlestickChartCard: View {
                 }
             }
             .frame(height: 220)
+
+            if let first = displayCandles.first, let last = displayCandles.last {
+                let mid = displayCandles[displayCandles.count / 2]
+                HStack {
+                    Text(formatJST(first.time))
+                    Spacer()
+                    Text(formatJST(mid.time))
+                    Spacer()
+                    Text("\(formatJST(last.time)) (JST)")
+                }
+                .font(.system(size: 10))
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.textSecondary)
+            }
         }
         .padding(10)
         .tradingCardStyle()
+    }
+
+    private func formatJST(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.timeZone = TimeZone(identifier: "Asia/Tokyo")
+        formatter.dateFormat = selectedTimeframe == "1D" || selectedTimeframe == "1W" ? "MM/dd" : "MM/dd HH:mm"
+        return formatter.string(from: date)
     }
 
     private func makeHeikinAshi(_ candles: [Candle]) -> [Candle] {
