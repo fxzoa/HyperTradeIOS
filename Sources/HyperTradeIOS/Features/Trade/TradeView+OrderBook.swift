@@ -2,7 +2,7 @@ import SwiftUI
 
 extension TradeView {
     var orderBookColumn: some View {
-        let priceDecimals = max(store.tickDecimals(for: store.selectedTickSize), 0)
+        let priceDecimals = max(store.tickDecimals(for: store.selectedTickSize), store.activeTicker.priceDecimals)
         return VStack(spacing: 4) {
             HStack {
                 Text(store.t(.obPrice))

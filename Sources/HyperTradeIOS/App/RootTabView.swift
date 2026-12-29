@@ -70,6 +70,7 @@ struct RootTabView: View {
 
             BottomTabBar(store: store, selectedTab: $selectedTab)
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .background(DesignTokens.background.ignoresSafeArea())
         .sheet(isPresented: $showPairSelector) {
             PairSelectorSheet(store: store)

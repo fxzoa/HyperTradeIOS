@@ -238,6 +238,9 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
     }
 
     public static func intervalMilliseconds(_ interval: String) -> Int64 {
+        if interval == "1M" {
+            return 30 * 24 * 60 * 60_000
+        }
         switch interval.lowercased() {
         case "1m": return 60_000
         case "5m": return 5 * 60_000
@@ -258,6 +261,7 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         case "4H": return "4h"
         case "1D": return "1d"
         case "1W": return "1w"
+        case "1M": return "1M"
         default: return "1h"
         }
     }

@@ -1,15 +1,25 @@
 import SwiftUI
 
+private enum MarketSortColumn: CaseIterable {
+    case market
+    case volume
+    case openInterest
+    case lastPrice
+    case change24h
+}
+
 struct PairSelectorSheet: View {
     @Bindable var store: TradingStore
     @Environment(\.dismiss) private var dismiss
     @State private var query: String = ""
     @State private var selectedCategory: String = "All"
+    @State private var sortColumn: MarketSortColumn = .volume
+    @State private var sortAscending: Bool = false
 
     private let categories = ["All", "Favorites", "Perp", "Layer 1", "AI", "DeFi"]
 
     private var filteredMarkets: [MarketTicker] {
-        store.markets.filter { market in
+        let filtered = store.markets.filter { market in
             let matchesQuery = query.trimmingCharacters(in: .whitespaces).isEmpty
                 || market.symbol.localizedCaseInsensitiveContains(query)
                 || market.baseAsset.localizedCaseInsensitiveContains(query)
@@ -21,6 +31,54 @@ struct PairSelectorSheet: View {
             }
             return matchesQuery && matchesCategory
         }
+        return filtered.sorted { lhs, rhs in
+            let ascending: Bool
+            switch sortColumn {
+            case .market:
+                if lhs.symbol == rhs.symbol { return false }
+                ascending = lhs.symbol.localizedCaseInsensitiveCompare(rhs.symbol) == .orderedAscending
+            case .volume:
+                if lhs.volume24hUSDC == rhs.volume24hUSDC { return lhs.symbol < rhs.symbol }
+                ascending = lhs.volume24hUSDC < rhs.volume24hUSDC
+            case .openInterest:
+                if lhs.openInterestUSDC == rhs.openInterestUSDC { return lhs.symbol < rhs.symbol }
+                ascending = lhs.openInterestUSDC < rhs.openInterestUSDC
+            case .lastPrice:
+                if lhs.markPrice == rhs.markPrice { return lhs.symbol < rhs.symbol }
+                ascending = lhs.markPrice < rhs.markPrice
+            case .change24h:
+                if lhs.change24hPercent == rhs.change24hPercent { return lhs.symbol < rhs.symbol }
+                ascending = lhs.change24hPercent < rhs.change24hPercent
+            }
+            return sortAscending ? ascending : !ascending
+        }
+    }
+
+    private func toggleSort(_ column: MarketSortColumn) {
+        if sortColumn == column {
+            sortAscending.toggle()
+        } else {
+            sortColumn = column
+            sortAscending = (column == .market)
+        }
+    }
+
+    private func sortHeaderButton(_ title: String, column: MarketSortColumn) -> some View {
+        let isActive = (sortColumn == column)
+        let iconName = isActive ? (sortAscending ? "chevron.up" : "chevron.down") : "chevron.up.chevron.down"
+        return Button {
+            toggleSort(column)
+        } label: {
+            HStack(spacing: 2) {
+                Text(title)
+                    .fontWeight(isActive ? .semibold : .regular)
+                    .foregroundStyle(isActive ? DesignTokens.textPrimary : DesignTokens.textSecondary)
+                Image(systemName: iconName)
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textTertiary)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     var body: some View {
@@ -68,12 +126,22 @@ struct PairSelectorSheet: View {
                 }
 
                 // Column header
-                HStack {
-                    Text(store.t(.market))
+                HStack(spacing: 6) {
+                    sortHeaderButton(store.t(.market), column: .market)
                     Spacer()
-                    Text(store.t(.volOI))
-                    Spacer()
-                    Text(store.t(.lastPrice24h))
+                    HStack(spacing: 3) {
+                        sortHeaderButton("Vol", column: .volume)
+                        Text("/")
+                            .foregroundStyle(DesignTokens.textTertiary)
+                        sortHeaderButton("OI", column: .openInterest)
+                    }
+                    HStack(spacing: 3) {
+                        sortHeaderButton("Last", column: .lastPrice)
+                        Text("/")
+                            .foregroundStyle(DesignTokens.textTertiary)
+                        sortHeaderButton("24h", column: .change24h)
+                    }
+                    .frame(width: 96, alignment: .trailing)
                 }
                 .font(.system(size: 11))
                 .foregroundStyle(DesignTokens.textSecondary)

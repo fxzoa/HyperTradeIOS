@@ -26,6 +26,16 @@ public struct RingBuffer<Element: Sendable>: Sendable {
         }
     }
 
+    /// Replaces the most recently appended element in place, or appends when empty.
+    public mutating func replaceLast(_ element: Element) {
+        guard countInternal > 0 else {
+            append(element)
+            return
+        }
+        let lastIndex = (writeIndex - 1 + capacity) % capacity
+        storage[lastIndex] = element
+    }
+
     /// Returns elements in chronological order (oldest -> newest).
     public func snapshot() -> [Element] {
         guard countInternal > 0 else { return [] }

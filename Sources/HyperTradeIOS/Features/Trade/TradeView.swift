@@ -9,7 +9,7 @@ struct TradeView: View {
     @State private var priceText: String = "0.22782"
     @State private var sizeText: String = "100"
     @State private var sliderPercent: Double = 0
-    @State private var isUpdatingFromSlider: Bool = false
+    @FocusState private var isSizeFocused: Bool
     @State private var reduceOnly: Bool = false
     @State private var tif: TimeInForce = .gtc
 
@@ -27,10 +27,8 @@ struct TradeView: View {
             set: { newPct in
                 let clamped = min(100, max(0, newPct))
                 sliderPercent = clamped
-                isUpdatingFromSlider = true
                 let targetUSDC = maxOrderUSDC * (clamped / 100.0)
                 sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
-                isUpdatingFromSlider = false
             }
         )
     }
@@ -116,14 +114,17 @@ struct TradeView: View {
             HStack {
                 TextField(store.t(.size), text: $sizeText)
                     .keyboardType(.decimalPad)
+                    .focused($isSizeFocused)
                     .font(.system(size: 12))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
                     .onChange(of: sizeText) { _, newValue in
-                        guard !isUpdatingFromSlider else { return }
-                        let val = Double(newValue) ?? 0
+                        guard isSizeFocused else { return }
+                        let val = TrimNumberFormatter.parseGrouped(newValue)
                         if maxOrderUSDC > 0 {
                             sliderPercent = min(100, max(0, (val / maxOrderUSDC) * 100.0))
+                        } else {
+                            sliderPercent = 0
                         }
                     }
                 Text("USDC")
@@ -139,6 +140,12 @@ struct TradeView: View {
             HStack(spacing: 6) {
                 Slider(value: sliderBinding, in: 0...100, step: 1)
                     .tint(selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                    .disabled(maxOrderUSDC <= 0)
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 0).onChanged { _ in
+                            isSizeFocused = false
+                        }
+                    )
                 Text("\(Int(sliderPercent))%")
                     .font(.system(size: 10))
                     .tabularNumber()

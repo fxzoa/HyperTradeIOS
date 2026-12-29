@@ -274,9 +274,14 @@ public final class TradingStore {
     }
 
     func apply(_ snapshot: TradingSnapshot) {
+        let symbolChanged = activeTicker.symbol != snapshot.activeTicker.symbol
         markets = snapshot.markets
         activeTicker = snapshot.activeTicker
         activeTimeframe = snapshot.activeTimeframe
+        if symbolChanged {
+            let defaultTick = pow(10.0, -Double(min(snapshot.activeTicker.priceDecimals, 5)))
+            selectedTickSize = max(0.00001, defaultTick)
+        }
         orderBook = snapshot.orderBook
         candles = snapshot.candles
         fundingPoints = snapshot.fundingPoints

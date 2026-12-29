@@ -147,8 +147,7 @@ extension TradingEngineActor {
         }
         // Update active chart's latest candle in real time
         if let mid = mids[ticker.baseAsset], mid.isFinite, mid > 0 {
-            var currentCandles = candleBuffer.snapshot()
-            if let last = currentCandles.popLast() {
+            if let last = candleBuffer.snapshot().last {
                 let updated = Candle(
                     time: last.time,
                     open: last.open,
@@ -157,7 +156,7 @@ extension TradingEngineActor {
                     close: mid,
                     volume: last.volume
                 )
-                candleBuffer.append(updated)
+                candleBuffer.replaceLast(updated)
             }
         }
         return currentSnapshot()
@@ -240,8 +239,7 @@ extension TradingEngineActor {
             positions[i].markPrice = markPrice
         }
 
-        var currentCandles = candleBuffer.snapshot()
-        if let last = currentCandles.popLast() {
+        if let last = candleBuffer.snapshot().last {
             let updated = Candle(
                 time: last.time,
                 open: last.open,
@@ -250,7 +248,7 @@ extension TradingEngineActor {
                 close: markPrice,
                 volume: last.volume + Double.random(in: 2500...18000)
             )
-            candleBuffer.append(updated)
+            candleBuffer.replaceLast(updated)
         }
 
         return currentSnapshot()

@@ -56,9 +56,8 @@ struct TwoFactorLoginSheet: View {
                         }
                         .padding(12)
                         .tradingCardStyle()
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
                         Text(store.t(.profileName))
                             .font(.system(size: 12))
                             .foregroundStyle(DesignTokens.textSecondary)
@@ -109,6 +108,7 @@ struct TwoFactorLoginSheet: View {
                     }
                     .padding(12)
                     .tradingCardStyle()
+                    }
                 }
                 .padding(12)
             }

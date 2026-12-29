@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CandlestickChartCard: View {
     @Bindable var store: TradingStore
-    private let timeframes = ["5m", "15m", "1H", "4H", "1D", "1W"]
+    private let timeframes = ["5m", "15m", "1H", "4H", "1D", "1W", "1M"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -43,7 +43,7 @@ struct CandlestickChartCard: View {
 
             // Timeframe selector + MA / BB toggles
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                HStack(spacing: 3) {
                     ForEach(timeframes, id: \.self) { tf in
                         let isActive = store.activeTimeframe == tf
                         Button {
@@ -52,8 +52,8 @@ struct CandlestickChartCard: View {
                             Text(tf)
                                 .font(.system(size: 10, weight: isActive ? .bold : .medium))
                                 .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textSecondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
                                 .background(isActive ? DesignTokens.accentTealMuted : DesignTokens.surfaceInput)
                                 .clipShape(RoundedRectangle(cornerRadius: 4))
                         }
@@ -67,8 +67,8 @@ struct CandlestickChartCard: View {
                         Text("MA")
                             .font(.system(size: 10, weight: store.showMA ? .bold : .medium))
                             .foregroundStyle(store.showMA ? DesignTokens.accentAmber : DesignTokens.textSecondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
                             .background(store.showMA ? DesignTokens.accentAmber.opacity(0.18) : DesignTokens.surfaceInput)
                             .clipShape(RoundedRectangle(cornerRadius: 4))
                     }
@@ -79,8 +79,8 @@ struct CandlestickChartCard: View {
                         Text("BB")
                             .font(.system(size: 10, weight: store.showBB ? .bold : .medium))
                             .foregroundStyle(store.showBB ? DesignTokens.accentBlue : DesignTokens.textSecondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
                             .background(store.showBB ? DesignTokens.accentBlue.opacity(0.18) : DesignTokens.surfaceInput)
                             .clipShape(RoundedRectangle(cornerRadius: 4))
                     }
@@ -232,7 +232,10 @@ struct CandlestickChartCard: View {
     }
 
     private func formatJST(_ date: Date) -> String {
-        TrimNumberFormatter.formatJST(date, includeTime: store.activeTimeframe != "1D" && store.activeTimeframe != "1W")
+        TrimNumberFormatter.formatJST(
+            date,
+            includeTime: store.activeTimeframe != "1D" && store.activeTimeframe != "1W" && store.activeTimeframe != "1M"
+        )
     }
 
     private func makeHeikinAshi(_ candles: [Candle]) -> [Candle] {
