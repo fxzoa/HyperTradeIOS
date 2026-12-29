@@ -45,10 +45,14 @@ public final class TradingStore {
 
     private let engine: TradingEngineActor
     private var streamTask: Task<Void, Never>?
+    private var wsClient: HyperliquidWebSocket?
+    private var wsTask: Task<Void, Never>?
+    private var pollTask: Task<Void, Never>?
+    private var candleTask: Task<Void, Never>?
+    private var cachedHasPrivateKey: Bool = false
 
     public var isRealMode: Bool {
-        guard let profile = walletProfile else { return false }
-        return walletStore.hasPrivateKey(for: profile)
+        walletProfile != nil && cachedHasPrivateKey
     }
 
     public init(
@@ -63,7 +67,9 @@ public final class TradingStore {
         self.authService = authService
         self.infoClient = infoClient
         self.exchangeSigner = exchangeSigner
-        self.walletProfile = walletStore.loadProfile()
+        let loaded = walletStore.loadProfile()
+        self.walletProfile = loaded
+        self.cachedHasPrivateKey = loaded.map { walletStore.hasPrivateKey(for: $0) } ?? false
 
         let first = TradingEngineActor.seedMarkets()[0]
         self.activeTicker = first
@@ -110,15 +116,16 @@ public final class TradingStore {
 
             if self.isRealMode {
                 await self.refreshLiveData()
+                self.startLiveSync()
+                return
             }
 
             for await event in stream.events() {
-                if Task.isCancelled { break }
+                if Task.isCancelled || self.isRealMode { break }
                 switch event {
                 case .status(let status):
                     self.connectionStatus = status
                 case .priceTick(let deltaPrice):
-                    guard !self.isRealMode else { continue }
                     let ratio = max(0.985, min(1.015, deltaPrice / 0.22843))
                     let scaled = self.activeTicker.markPrice * (0.998 + 0.004 * (ratio - 0.985) / 0.03)
                     let snap = await self.engine.applyMarketTick(markPrice: scaled, tickSize: self.selectedTickSize)
@@ -131,13 +138,73 @@ public final class TradingStore {
     public func stop() {
         streamTask?.cancel()
         streamTask = nil
+        stopLiveSync()
+    }
+
+    public func setSceneActive(_ active: Bool) {
+        guard isRealMode else { return }
+        if active {
+            startLiveSync()
+            Task { await refreshLiveData() }
+        } else {
+            stopLiveSync()
+        }
+    }
+
+    private func startLiveSync() {
+        stopLiveSync()
+        guard let profile = walletProfile, cachedHasPrivateKey else { return }
+
+        let client = HyperliquidWebSocket(network: profile.network, initialCoin: activeTicker.baseAsset)
+        wsClient = client
+
+        // Real-time WebSocket stream: allMids + active coin l2Book
+        wsTask = Task { [weak self] in
+            guard let self else { return }
+            for await event in client.events() {
+                if Task.isCancelled { break }
+                switch event {
+                case .status(let status):
+                    self.connectionStatus = status
+                case .allMids(let mids):
+                    let snap = await self.engine.applyLiveMids(mids, tickSize: self.selectedTickSize, updateOrderBook: false)
+                    self.apply(snap)
+                case .l2Book(_, let book):
+                    let snap = await self.engine.applyLiveOrderBook(book)
+                    self.apply(snap)
+                }
+            }
+        }
+
+        // Periodic REST sync (every 5s) for live positions, open orders, balances & margin
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                if Task.isCancelled { break }
+                await self?.refreshAccountOnly()
+            }
+        }
+    }
+
+    private func stopLiveSync() {
+        wsTask?.cancel()
+        wsTask = nil
+        pollTask?.cancel()
+        pollTask = nil
+        candleTask?.cancel()
+        candleTask = nil
+        wsClient = nil
     }
 
     public func selectMarket(symbol: String) {
         let targetDecimals = markets.first(where: { $0.symbol == symbol })?.priceDecimals ?? 2
         let defaultTick = pow(10.0, -Double(min(targetDecimals, 5)))
         selectedTickSize = max(0.00001, defaultTick)
-        Task {
+        let coin = markets.first(where: { $0.symbol == symbol })?.baseAsset ?? activeTicker.baseAsset
+        wsClient?.switchCoin(to: coin)
+
+        candleTask?.cancel()
+        candleTask = Task {
             let snap = await engine.selectMarket(symbol: symbol, tickSize: selectedTickSize)
             apply(snap)
             if isRealMode {
@@ -148,7 +215,8 @@ public final class TradingStore {
 
     public func selectTimeframe(_ timeframe: String) {
         activeTimeframe = timeframe
-        Task {
+        candleTask?.cancel()
+        candleTask = Task {
             let snap = await engine.selectTimeframe(timeframe)
             apply(snap)
             if isRealMode {
@@ -186,22 +254,42 @@ public final class TradingStore {
             privateKey: privateKey
         )
         walletProfile = saved
+        cachedHasPrivateKey = true
         connectionStatus = .reconnecting(attempt: 1)
         statusMessage = "Wallet saved to Keychain (\(saved.shortAddress))"
+        streamTask?.cancel()
         Task {
             await refreshLiveData()
+            startLiveSync()
         }
     }
 
     public func unregisterWallet() {
         clearBanner()
         do {
+            stopLiveSync()
             try walletStore.deleteProfile()
             walletProfile = nil
+            cachedHasPrivateKey = false
             connectionStatus = .mock
             statusMessage = "Wallet removed from Keychain"
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func refreshAccountOnly() async {
+        guard let profile = walletProfile, cachedHasPrivateKey else { return }
+        do {
+            let liveAccount = try await infoClient.fetchLiveAccount(
+                userAddress: profile.walletAddress,
+                network: profile.network,
+                mids: Dictionary(uniqueKeysWithValues: markets.map { ($0.baseAsset, $0.markPrice) })
+            )
+            let snap = await engine.applyLiveAccount(liveAccount)
+            apply(snap)
+        } catch {
+            // Keep existing UI state during transient poll errors
         }
     }
 

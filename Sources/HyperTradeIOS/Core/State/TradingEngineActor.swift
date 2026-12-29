@@ -130,7 +130,7 @@ public actor TradingEngineActor {
         return currentSnapshot()
     }
 
-    public func applyLiveMids(_ mids: [String: Double], tickSize: Double) -> TradingSnapshot {
+    public func applyLiveMids(_ mids: [String: Double], tickSize: Double, updateOrderBook: Bool = true) -> TradingSnapshot {
         for i in markets.indices {
             if let mid = mids[markets[i].baseAsset], mid.isFinite, mid > 0 {
                 markets[i].markPrice = mid
@@ -138,12 +138,37 @@ public actor TradingEngineActor {
             }
         }
         let ticker = activeTicker
-        orderBook = Self.makeOrderBook(symbol: ticker.symbol, mid: ticker.markPrice, tickSize: tickSize)
+        if updateOrderBook {
+            orderBook = Self.makeOrderBook(symbol: ticker.symbol, mid: ticker.markPrice, tickSize: tickSize)
+        }
         for i in positions.indices {
             if let mid = mids[positions[i].baseAsset], mid.isFinite, mid > 0 {
                 positions[i].markPrice = mid
             }
         }
+        // Update active chart's latest candle in real time
+        if let mid = mids[ticker.baseAsset], mid.isFinite, mid > 0 {
+            var currentCandles = candleBuffer.snapshot()
+            if let last = currentCandles.popLast() {
+                let updated = Candle(
+                    time: last.time,
+                    open: last.open,
+                    high: max(last.high, mid),
+                    low: min(last.low, mid),
+                    close: mid,
+                    volume: last.volume
+                )
+                candleBuffer.append(updated)
+            }
+        }
+        return currentSnapshot()
+    }
+
+    public func applyLiveOrderBook(_ snapshot: OrderBookSnapshot) -> TradingSnapshot {
+        guard snapshot.symbol == activeSymbol else {
+            return currentSnapshot()
+        }
+        orderBook = snapshot
         return currentSnapshot()
     }
 
