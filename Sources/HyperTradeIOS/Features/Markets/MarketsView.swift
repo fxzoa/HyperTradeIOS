@@ -184,88 +184,130 @@ private struct CandlestickChartCard: View {
             }
 
             let displayCandles = store.chartStyle == .heikinAshi ? makeHeikinAshi(store.candles) : store.candles
-            Canvas { context, size in
-                guard displayCandles.count > 1 else { return }
-                let minLow = displayCandles.map(\.low).min() ?? 0
-                let maxHigh = displayCandles.map(\.high).max() ?? 1
-                let span = max(maxHigh - minLow, 0.0001)
-                let chartHeight = size.height * 0.78
-                let volHeight = size.height * 0.18
-                let maxVol = max(displayCandles.map(\.volume).max() ?? 1, 1)
-                let stepX = size.width / CGFloat(displayCandles.count)
+            let minLow = displayCandles.map(\.low).min() ?? 0
+            let maxHigh = displayCandles.map(\.high).max() ?? 1
+            let span = max(maxHigh - minLow, 0.0001)
 
-                for (i, c) in displayCandles.enumerated() {
-                    let x = CGFloat(i) * stepX + stepX / 2
-                    let yHigh = chartHeight * (1 - CGFloat((c.high - minLow) / span))
-                    let yLow = chartHeight * (1 - CGFloat((c.low - minLow) / span))
-                    let yOpen = chartHeight * (1 - CGFloat((c.open - minLow) / span))
-                    let yClose = chartHeight * (1 - CGFloat((c.close - minLow) / span))
-                    let isBull = c.close >= c.open
-                    let color = isBull ? DesignTokens.accentTeal : DesignTokens.accentCoral
+            HStack(spacing: 4) {
+                Canvas { context, size in
+                    guard displayCandles.count > 1 else { return }
+                    let chartHeight = size.height * 0.78
+                    let volHeight = size.height * 0.16
+                    let maxVol = max(displayCandles.map(\.volume).max() ?? 1, 1)
+                    let stepX = size.width / CGFloat(displayCandles.count)
 
-                    var wick = Path()
-                    wick.move(to: CGPoint(x: x, y: yHigh))
-                    wick.addLine(to: CGPoint(x: x, y: yLow))
-                    context.stroke(wick, with: .color(color), lineWidth: 1)
-
-                    let top = min(yOpen, yClose)
-                    let bodyH = max(2, abs(yClose - yOpen))
-                    let rect = CGRect(x: x - stepX * 0.3, y: top, width: stepX * 0.6, height: bodyH)
-                    context.fill(Path(rect), with: .color(color))
-
-                    let vh = volHeight * CGFloat(c.volume / maxVol)
-                    let vRect = CGRect(x: x - stepX * 0.28, y: size.height - vh, width: stepX * 0.56, height: vh)
-                    context.fill(Path(vRect), with: .color(color.opacity(0.35)))
-                }
-
-                // Simple MA(7) overlay
-                if store.showMA {
-                    let period = 7
-                    var maPath = Path()
-                    var started = false
-                    for i in (period - 1)..<displayCandles.count {
-                        let slice = displayCandles[(i - period + 1)...i]
-                        let avg = slice.reduce(0.0) { $0 + $1.close } / Double(period)
-                        let x = CGFloat(i) * stepX + stepX / 2
-                        let y = chartHeight * (1 - CGFloat((avg - minLow) / span))
-                        if !started {
-                            maPath.move(to: CGPoint(x: x, y: y))
-                            started = true
-                        } else {
-                            maPath.addLine(to: CGPoint(x: x, y: y))
-                        }
+                    // Subtle horizontal grid lines
+                    for i in 0...3 {
+                        let y = chartHeight * (CGFloat(i) / 3.0)
+                        var grid = Path()
+                        grid.move(to: CGPoint(x: 0, y: y))
+                        grid.addLine(to: CGPoint(x: size.width, y: y))
+                        context.stroke(grid, with: .color(DesignTokens.border.opacity(0.45)), style: StrokeStyle(lineWidth: 0.6, dash: [3, 3]))
                     }
-                    context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
-                }
 
-                // Simple Bollinger Bands (20, 2σ) overlay
-                if store.showBB {
-                    let period = 20
-                    if displayCandles.count >= period {
-                        var upperPath = Path()
-                        var lowerPath = Path()
+                    // Current mark price dashed line
+                    let markY = chartHeight * (1 - CGFloat((store.activeTicker.markPrice - minLow) / span))
+                    if markY >= 0 && markY <= chartHeight {
+                        var markLine = Path()
+                        markLine.move(to: CGPoint(x: 0, y: markY))
+                        markLine.addLine(to: CGPoint(x: size.width, y: markY))
+                        context.stroke(markLine, with: .color(DesignTokens.accentTeal.opacity(0.75)), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
+                    }
+
+                    for (i, c) in displayCandles.enumerated() {
+                        let x = CGFloat(i) * stepX + stepX / 2
+                        let yHigh = chartHeight * (1 - CGFloat((c.high - minLow) / span))
+                        let yLow = chartHeight * (1 - CGFloat((c.low - minLow) / span))
+                        let yOpen = chartHeight * (1 - CGFloat((c.open - minLow) / span))
+                        let yClose = chartHeight * (1 - CGFloat((c.close - minLow) / span))
+                        let isBull = c.close >= c.open
+                        let color = isBull ? DesignTokens.accentTeal : DesignTokens.accentCoral
+
+                        var wick = Path()
+                        wick.move(to: CGPoint(x: x, y: yHigh))
+                        wick.addLine(to: CGPoint(x: x, y: yLow))
+                        context.stroke(wick, with: .color(color), lineWidth: 1)
+
+                        let top = min(yOpen, yClose)
+                        let bodyH = max(2, abs(yClose - yOpen))
+                        let rect = CGRect(x: x - stepX * 0.3, y: top, width: stepX * 0.6, height: bodyH)
+                        context.fill(Path(rect), with: .color(color))
+
+                        let vh = volHeight * CGFloat(c.volume / maxVol)
+                        let vRect = CGRect(x: x - stepX * 0.28, y: size.height - vh, width: stepX * 0.56, height: vh)
+                        context.fill(Path(vRect), with: .color(color.opacity(0.35)))
+                    }
+
+                    // Simple MA(7) overlay
+                    if store.showMA {
+                        let period = 7
+                        var maPath = Path()
                         var started = false
                         for i in (period - 1)..<displayCandles.count {
-                            let closes = displayCandles[(i - period + 1)...i].map(\.close)
-                            let mean = closes.reduce(0.0, +) / Double(period)
-                            let variance = closes.reduce(0.0) { $0 + pow($1 - mean, 2) } / Double(period)
-                            let std = sqrt(variance)
+                            let slice = displayCandles[(i - period + 1)...i]
+                            let avg = slice.reduce(0.0) { $0 + $1.close } / Double(period)
                             let x = CGFloat(i) * stepX + stepX / 2
-                            let yUp = chartHeight * (1 - CGFloat((mean + 2 * std - minLow) / span))
-                            let yLow = chartHeight * (1 - CGFloat((mean - 2 * std - minLow) / span))
+                            let y = chartHeight * (1 - CGFloat((avg - minLow) / span))
                             if !started {
-                                upperPath.move(to: CGPoint(x: x, y: yUp))
-                                lowerPath.move(to: CGPoint(x: x, y: yLow))
+                                maPath.move(to: CGPoint(x: x, y: y))
                                 started = true
                             } else {
-                                upperPath.addLine(to: CGPoint(x: x, y: yUp))
-                                lowerPath.addLine(to: CGPoint(x: x, y: yLow))
+                                maPath.addLine(to: CGPoint(x: x, y: y))
                             }
                         }
-                        context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
-                        context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+                        context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
+                    }
+
+                    // Simple Bollinger Bands (20, 2σ) overlay
+                    if store.showBB {
+                        let period = 20
+                        if displayCandles.count >= period {
+                            var upperPath = Path()
+                            var lowerPath = Path()
+                            var started = false
+                            for i in (period - 1)..<displayCandles.count {
+                                let closes = displayCandles[(i - period + 1)...i].map(\.close)
+                                let mean = closes.reduce(0.0, +) / Double(period)
+                                let variance = closes.reduce(0.0) { $0 + pow($1 - mean, 2) } / Double(period)
+                                let std = sqrt(variance)
+                                let x = CGFloat(i) * stepX + stepX / 2
+                                let yUp = chartHeight * (1 - CGFloat((mean + 2 * std - minLow) / span))
+                                let yLow = chartHeight * (1 - CGFloat((mean - 2 * std - minLow) / span))
+                                if !started {
+                                    upperPath.move(to: CGPoint(x: x, y: yUp))
+                                    lowerPath.move(to: CGPoint(x: x, y: yLow))
+                                    started = true
+                                } else {
+                                    upperPath.addLine(to: CGPoint(x: x, y: yUp))
+                                    lowerPath.addLine(to: CGPoint(x: x, y: yLow))
+                                }
+                            }
+                            context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+                            context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+                        }
                     }
                 }
+
+                // Right Y-axis price labels
+                VStack(alignment: .trailing) {
+                    Text(TrimNumberFormatter.formatPriceGrouped(maxHigh, decimals: store.activeTicker.priceDecimals))
+                        .foregroundStyle(DesignTokens.textSecondary)
+                    Spacer()
+                    Text(TrimNumberFormatter.formatPriceGrouped(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
+                        .fontWeight(.bold)
+                        .foregroundStyle(DesignTokens.background)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(DesignTokens.accentTeal)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                    Spacer()
+                    Text(TrimNumberFormatter.formatPriceGrouped(minLow, decimals: store.activeTicker.priceDecimals))
+                        .foregroundStyle(DesignTokens.textSecondary)
+                    Spacer().frame(height: 36)
+                }
+                .font(.system(size: 9))
+                .tabularNumber()
+                .frame(width: 56, alignment: .trailing)
             }
             .frame(height: 220)
 

@@ -99,6 +99,10 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(TrimNumberFormatter.format(-0.0, maxDecimals: 2), "0")
         XCTAssertEqual(TrimNumberFormatter.formatUSDC(120.0), "$120")
         XCTAssertEqual(TrimNumberFormatter.formatPercent(10.50, signed: true), "+10.5%")
+        XCTAssertEqual(TrimNumberFormatter.formatIntegerUSDC(153710.37, withSymbol: false), "153,710")
+        XCTAssertEqual(TrimNumberFormatter.formatIntegerUSDC(3842.76), "$3,843")
+        XCTAssertEqual(TrimNumberFormatter.formatSignedIntegerUSDC(2991.16), "+$2,991")
+        XCTAssertEqual(TrimNumberFormatter.formatSignedIntegerUSDC(-159.66), "-$160")
     }
 
     func testWalletProfileStoreKeepsSecretOutOfMetadata() throws {

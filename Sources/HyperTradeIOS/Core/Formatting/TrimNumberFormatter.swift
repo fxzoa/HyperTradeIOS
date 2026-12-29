@@ -21,27 +21,83 @@ public enum TrimNumberFormatter {
         return raw
     }
 
+    public static func formatGrouped(_ value: Double, maxDecimals: Int = 5) -> String {
+        let base = format(value, maxDecimals: maxDecimals)
+        let isNegative = base.hasPrefix("-")
+        let unsigned = isNegative ? String(base.dropFirst()) : base
+        let parts = unsigned.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        let intPart = String(parts[0])
+        let groupedInt = insertCommas(intPart)
+        let sign = isNegative ? "-" : ""
+        if parts.count == 2 {
+            return "\(sign)\(groupedInt).\(parts[1])"
+        }
+        return "\(sign)\(groupedInt)"
+    }
+
+    public static func formatInteger(_ value: Double) -> String {
+        guard value.isFinite else { return "0" }
+        let rounded = value.rounded()
+        if rounded == 0 { return "0" }
+        return formatGrouped(rounded, maxDecimals: 0)
+    }
+
+    public static func formatIntegerUSDC(_ value: Double, withSymbol: Bool = true) -> String {
+        let num = formatInteger(abs(value))
+        let sign = value.rounded() < 0 && num != "0" ? "-" : ""
+        return withSymbol ? "\(sign)$\(num)" : "\(sign)\(num)"
+    }
+
+    public static func formatSignedIntegerUSDC(_ value: Double, withSymbol: Bool = true) -> String {
+        let rounded = value.rounded()
+        if rounded == 0 {
+            return withSymbol ? "$0" : "0"
+        }
+        let num = formatInteger(abs(rounded))
+        let sign = rounded > 0 ? "+" : "-"
+        return withSymbol ? "\(sign)$\(num)" : "\(sign)\(num)"
+    }
+
     public static func formatPrice(_ value: Double, decimals: Int = 5) -> String {
         format(value, maxDecimals: decimals)
+    }
+
+    public static func formatPriceGrouped(_ value: Double, decimals: Int = 5) -> String {
+        formatGrouped(value, maxDecimals: decimals)
     }
 
     public static func formatSize(_ value: Double, maxDecimals: Int = 5) -> String {
         format(value, maxDecimals: maxDecimals)
     }
 
+    public static func formatSizeGrouped(_ value: Double, maxDecimals: Int = 5) -> String {
+        formatGrouped(value, maxDecimals: maxDecimals)
+    }
+
     public static func formatUSDC(_ value: Double, maxDecimals: Int = 2, withSymbol: Bool = true) -> String {
-        let num = format(abs(value), maxDecimals: maxDecimals)
+        let num = formatGrouped(abs(value), maxDecimals: maxDecimals)
         let sign = value < 0 && num != "0" ? "-" : ""
         return withSymbol ? "\(sign)$\(num)" : "\(sign)\(num)"
     }
 
     public static func formatSignedUSDC(_ value: Double, maxDecimals: Int = 2, withSymbol: Bool = true) -> String {
-        let num = format(abs(value), maxDecimals: maxDecimals)
+        let num = formatGrouped(abs(value), maxDecimals: maxDecimals)
         if num == "0" {
             return withSymbol ? "$0" : "0"
         }
         let sign = value >= 0 ? "+" : "-"
         return withSymbol ? "\(sign)$\(num)" : "\(sign)\(num)"
+    }
+
+    private static func insertCommas(_ digits: String) -> String {
+        var result = ""
+        for (idx, ch) in digits.reversed().enumerated() {
+            if idx > 0 && idx % 3 == 0 {
+                result.append(",")
+            }
+            result.append(ch)
+        }
+        return String(result.reversed())
     }
 
     public static func formatPercent(_ value: Double, maxDecimals: Int = 2, signed: Bool = false) -> String {

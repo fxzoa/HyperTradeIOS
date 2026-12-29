@@ -23,7 +23,7 @@ struct AccountView: View {
                     )
                     metricRow(
                         label: store.t(.unrealizedPnl),
-                        value: formatSignedUSDC(store.account.unrealizedPnLUSDC),
+                        value: TrimNumberFormatter.formatSignedIntegerUSDC(store.account.unrealizedPnLUSDC),
                         color: store.account.unrealizedPnLUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
                     )
                     metricRow(
