@@ -91,8 +91,8 @@ struct TradeView: View {
                     .font(.system(size: 13))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
-                Text(store.activeTicker.baseAsset)
-                    .font(.system(size: 11))
+                Text("USDC")
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DesignTokens.textSecondary)
             }
             .padding(.horizontal, 10)
@@ -131,8 +131,9 @@ struct TradeView: View {
             }
 
             let parsedPrice = Double(priceText) ?? store.activeTicker.markPrice
-            let parsedSize = Double(sizeText) ?? 0
-            let orderVal = parsedPrice * parsedSize
+            let parsedUSDC = Double(sizeText) ?? 0
+            let orderVal = parsedUSDC
+            let coinSize = parsedPrice > 0 ? parsedUSDC / parsedPrice : 0
             let reqMargin = orderVal / Double(max(store.activeTicker.maxLeverage, 1))
             let liq = selectedSide.isLong ? parsedPrice * 0.72 : parsedPrice * 1.35
 
@@ -147,24 +148,24 @@ struct TradeView: View {
                     side: selectedSide,
                     type: orderType,
                     price: parsedPrice,
-                    size: parsedSize,
+                    size: coinSize,
                     reduceOnly: reduceOnly,
                     tif: tif
                 )
             } label: {
                 Text(store.t(.placeOrder))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(parsedSize > 0 ? Color.white : DesignTokens.textSecondary)
+                    .foregroundStyle(parsedUSDC > 0 ? Color.white : DesignTokens.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(
-                        parsedSize > 0
+                        parsedUSDC > 0
                             ? (selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                             : DesignTokens.disabledCTA
                     )
                     .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
             }
-            .disabled(parsedSize <= 0)
+            .disabled(parsedUSDC <= 0)
         }
     }
 
