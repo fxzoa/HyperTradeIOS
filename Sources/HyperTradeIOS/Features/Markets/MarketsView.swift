@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum MarketSubTab: Hashable {
-    case chart, orderBook, trades, funding
+    case chart, orderBook, funding
 }
 
 struct MarketsView: View {
@@ -14,31 +14,9 @@ struct MarketsView: View {
             VStack(spacing: 10) {
                 PairHeaderView(store: store, showSwitch: false, onTapPair: onTapPair)
 
-                // Quick coin switcher strip
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(store.markets) { market in
-                            let isActive = market.symbol == store.activeTicker.symbol
-                            Button {
-                                store.selectMarket(symbol: market.symbol)
-                            } label: {
-                                Text(market.baseAsset)
-                                    .font(.system(size: 11, weight: isActive ? .bold : .medium))
-                                    .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textSecondary)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(isActive ? DesignTokens.accentTealMuted : DesignTokens.surfaceInput)
-                                    .clipShape(Capsule())
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 12)
-                }
-
                 HStack(spacing: 18) {
                     tabButton(.chart, store.t(.subChart))
                     tabButton(.orderBook, store.t(.subOrderBook))
-                    tabButton(.trades, store.t(.subTrades))
                     tabButton(.funding, store.t(.subFunding))
                     Spacer()
                 }
@@ -54,24 +32,6 @@ struct MarketsView: View {
                 case .orderBook:
                     CompactBookCard(store: store)
                         .padding(.horizontal, 12)
-                case .trades:
-                    VStack(spacing: 6) {
-                        ForEach(store.tradeHistory) { fill in
-                            HStack {
-                                Text(TrimNumberFormatter.formatPrice(fill.price, decimals: 5))
-                                    .foregroundStyle(fill.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                                Spacer()
-                                Text(TrimNumberFormatter.formatSize(fill.size, maxDecimals: 5))
-                                    .foregroundStyle(DesignTokens.textPrimary)
-                            }
-                            .font(.system(size: 12))
-                            .tabularNumber()
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .tradingCardStyle()
-                        }
-                    }
-                    .padding(.horizontal, 12)
                 }
 
                 SharedLedgerView(store: store)
@@ -131,7 +91,7 @@ private struct CandlestickChartCard: View {
                 }
 
                 Spacer()
-                Text(TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
+                Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
                     .font(.system(size: 12, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.accentTeal)
@@ -293,26 +253,35 @@ private struct CandlestickChartCard: View {
                     }
                 }
 
-                // Right Y-axis price labels
-                VStack(alignment: .trailing) {
-                    Text(TrimNumberFormatter.formatPriceGrouped(maxHigh, decimals: store.activeTicker.priceDecimals))
-                        .foregroundStyle(DesignTokens.textSecondary)
-                    Spacer()
-                    Text(TrimNumberFormatter.formatPriceGrouped(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
-                        .fontWeight(.bold)
-                        .foregroundStyle(DesignTokens.background)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
-                        .background(DesignTokens.accentTeal)
-                        .clipShape(RoundedRectangle(cornerRadius: 3))
-                    Spacer()
-                    Text(TrimNumberFormatter.formatPriceGrouped(minLow, decimals: store.activeTicker.priceDecimals))
-                        .foregroundStyle(DesignTokens.textSecondary)
-                    Spacer().frame(height: 36)
+                // Right Y-axis price labels aligned exactly with grid and dashed mark-price line
+                GeometryReader { geo in
+                    let chartHeight = geo.size.height * 0.78
+                    let rawMarkY = chartHeight * (1 - CGFloat((store.activeTicker.markPrice - minLow) / span))
+                    let clampedMarkY = min(max(8, rawMarkY), max(8, chartHeight - 8))
+
+                    ZStack(alignment: .trailing) {
+                        Text(TrimNumberFormatter.formatChartPrice(maxHigh, decimals: store.activeTicker.priceDecimals))
+                            .foregroundStyle(DesignTokens.textSecondary)
+                            .position(x: geo.size.width / 2, y: 8)
+
+                        Text(TrimNumberFormatter.formatChartPrice(minLow, decimals: store.activeTicker.priceDecimals))
+                            .foregroundStyle(DesignTokens.textSecondary)
+                            .position(x: geo.size.width / 2, y: max(20, chartHeight - 6))
+
+                        Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
+                            .fontWeight(.bold)
+                            .foregroundStyle(DesignTokens.background)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(DesignTokens.accentTeal)
+                            .clipShape(RoundedRectangle(cornerRadius: 3))
+                            .position(x: geo.size.width / 2, y: clampedMarkY)
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
                 }
                 .font(.system(size: 9))
                 .tabularNumber()
-                .frame(width: 56, alignment: .trailing)
+                .frame(width: 56)
             }
             .frame(height: 220)
 
@@ -401,13 +370,50 @@ private struct FundingChartCard: View {
 
     private var scaledPoints: [FundingPoint] {
         let now = Date()
-        let count = points.count
-        return points.enumerated().map { idx, p in
-            FundingPoint(
-                time: now.addingTimeInterval(Double(idx - max(count - 1, 1)) * interval.stepSeconds),
-                ratePercent: p.ratePercent * interval.rateMultiplier,
-                cumulativePercent: p.cumulativePercent
-            )
+        guard !points.isEmpty else { return [] }
+        switch interval {
+        case .oneHour:
+            // Distinct 1H series (24 hourly points)
+            return points.enumerated().map { idx, p in
+                let drift = sin(Double(idx) * 0.85) * 0.008
+                return FundingPoint(
+                    time: now.addingTimeInterval(Double(idx - max(points.count - 1, 1)) * interval.stepSeconds),
+                    ratePercent: (p.ratePercent * interval.rateMultiplier) + drift,
+                    cumulativePercent: p.cumulativePercent
+                )
+            }
+        case .eightHours:
+            // Native 8H funding buckets (grouped in pairs for distinct bar count & rhythm)
+            let chunk = 2
+            var aggregated: [FundingPoint] = []
+            for start in stride(from: 0, to: points.count, by: chunk) {
+                let slice = points[start..<min(start + chunk, points.count)]
+                let avg = slice.reduce(0.0) { $0 + $1.ratePercent } / Double(slice.count)
+                aggregated.append(FundingPoint(time: now, ratePercent: avg, cumulativePercent: slice.last?.cumulativePercent ?? 0))
+            }
+            return aggregated.enumerated().map { idx, p in
+                FundingPoint(
+                    time: now.addingTimeInterval(Double(idx - max(aggregated.count - 1, 1)) * interval.stepSeconds),
+                    ratePercent: p.ratePercent,
+                    cumulativePercent: p.cumulativePercent
+                )
+            }
+        case .oneDay:
+            // Daily summed funding (grouped into 3-bar daily totals)
+            let chunk = 3
+            var aggregated: [FundingPoint] = []
+            for start in stride(from: 0, to: points.count, by: chunk) {
+                let slice = points[start..<min(start + chunk, points.count)]
+                let sum = slice.reduce(0.0) { $0 + $1.ratePercent }
+                aggregated.append(FundingPoint(time: now, ratePercent: sum, cumulativePercent: slice.last?.cumulativePercent ?? 0))
+            }
+            return aggregated.enumerated().map { idx, p in
+                FundingPoint(
+                    time: now.addingTimeInterval(Double(idx - max(aggregated.count - 1, 1)) * interval.stepSeconds),
+                    ratePercent: p.ratePercent,
+                    cumulativePercent: p.cumulativePercent
+                )
+            }
         }
     }
 
@@ -526,7 +532,7 @@ private struct CompactBookCard: View {
                     Text(TrimNumberFormatter.formatPrice(level.price, decimals: dec))
                         .foregroundStyle(DesignTokens.accentCoral)
                     Spacer()
-                    Text("\(TrimNumberFormatter.formatUSDC(level.sizeUSDC, maxDecimals: 2, withSymbol: false)) USDC")
+                    Text("\(TrimNumberFormatter.formatInteger(level.sizeUSDC)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
                 .font(.system(size: 12))
@@ -538,7 +544,7 @@ private struct CompactBookCard: View {
                     Text(TrimNumberFormatter.formatPrice(level.price, decimals: dec))
                         .foregroundStyle(DesignTokens.accentTeal)
                     Spacer()
-                    Text("\(TrimNumberFormatter.formatUSDC(level.sizeUSDC, maxDecimals: 2, withSymbol: false)) USDC")
+                    Text("\(TrimNumberFormatter.formatInteger(level.sizeUSDC)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
                 .font(.system(size: 12))

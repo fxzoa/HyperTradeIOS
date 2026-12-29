@@ -118,8 +118,65 @@ public actor TradingEngineActor {
     }
 
     public func applyLiveAccount(_ live: LiveAccountSnapshot) -> TradingSnapshot {
-        self.positions = live.positions
-        self.openOrders = live.openOrders
+        // Preserve existing Position UUIDs and latest WS markPrice to avoid collapsing
+        // expanded cards or briefly resetting unrealized PnL to 0.
+        let existingPositionsByKey = Dictionary(
+            uniqueKeysWithValues: self.positions.map { ("\($0.symbol)-\($0.side.rawValue)", $0) }
+        )
+        self.positions = live.positions.map { incoming in
+            let key = "\(incoming.symbol)-\(incoming.side.rawValue)"
+            let existing = existingPositionsByKey[key]
+            let marketMark = self.markets.first(where: { $0.baseAsset == incoming.baseAsset })?.markPrice
+            let resolvedMark: Double = {
+                if let m = marketMark, m.isFinite, m > 0 { return m }
+                if let e = existing?.markPrice, e.isFinite, e > 0 { return e }
+                return incoming.markPrice
+            }()
+            return Position(
+                id: existing?.id ?? incoming.id,
+                symbol: incoming.symbol,
+                baseAsset: incoming.baseAsset,
+                side: incoming.side,
+                leverage: incoming.leverage,
+                marginMode: incoming.marginMode,
+                size: incoming.size,
+                entryPrice: incoming.entryPrice,
+                markPrice: resolvedMark,
+                liquidationPrice: incoming.liquidationPrice,
+                fundingPaidUSDC: incoming.fundingPaidUSDC,
+                takeProfit: incoming.takeProfit,
+                stopLoss: incoming.stopLoss
+            )
+        }
+
+        // Preserve existing OpenOrder UUIDs by exchange oid so expanded rows stay open.
+        let existingOrdersByOid = Dictionary(
+            self.openOrders.compactMap { order -> (Int64, UUID)? in
+                guard let oid = order.exchangeOid else { return nil }
+                return (oid, order.id)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        self.openOrders = live.openOrders.map { incoming in
+            guard let oid = incoming.exchangeOid, let stableId = existingOrdersByOid[oid] else {
+                return incoming
+            }
+            return OpenOrder(
+                id: stableId,
+                symbol: incoming.symbol,
+                baseAsset: incoming.baseAsset,
+                side: incoming.side,
+                type: incoming.type,
+                price: incoming.price,
+                size: incoming.size,
+                reduceOnly: incoming.reduceOnly,
+                tif: incoming.tif,
+                triggerPrice: incoming.triggerPrice,
+                createdAt: incoming.createdAt,
+                exchangeOid: incoming.exchangeOid
+            )
+        }
+
         self.availableUSDC = live.withdrawableUSDC
         if let idx = self.balances.firstIndex(where: { $0.asset == "USDC" }) {
             self.balances[idx].total = live.accountValueUSDC

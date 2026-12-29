@@ -66,6 +66,13 @@ public enum TrimNumberFormatter {
         formatGrouped(value, maxDecimals: decimals)
     }
 
+    public static func formatChartPrice(_ value: Double, decimals: Int = 5) -> String {
+        if abs(value) >= 100 {
+            return formatInteger(value)
+        }
+        return formatPriceGrouped(value, decimals: decimals)
+    }
+
     public static func formatSize(_ value: Double, maxDecimals: Int = 5) -> String {
         format(value, maxDecimals: maxDecimals)
     }

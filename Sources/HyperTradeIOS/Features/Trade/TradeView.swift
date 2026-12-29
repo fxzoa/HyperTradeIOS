@@ -281,7 +281,7 @@ struct TradeView: View {
                     Text(TrimNumberFormatter.formatPrice(level.price, decimals: decimals))
                         .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                     Spacer()
-                    Text(TrimNumberFormatter.format(level.sizeUSDC, maxDecimals: 2))
+                    Text(TrimNumberFormatter.formatInteger(level.sizeUSDC))
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
                 .font(.system(size: 11))
