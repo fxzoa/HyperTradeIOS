@@ -58,10 +58,10 @@ struct MarketsView: View {
                     VStack(spacing: 6) {
                         ForEach(store.tradeHistory) { fill in
                             HStack {
-                                Text(String(format: "%.5f", fill.price))
+                                Text(TrimNumberFormatter.formatPrice(fill.price, decimals: 5))
                                     .foregroundStyle(fill.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                                 Spacer()
-                                Text(String(format: "%.2f", fill.size))
+                                Text(TrimNumberFormatter.formatSize(fill.size, maxDecimals: 5))
                                     .foregroundStyle(DesignTokens.textPrimary)
                             }
                             .font(.system(size: 12))
@@ -98,13 +98,12 @@ struct MarketsView: View {
 
 private struct CandlestickChartCard: View {
     @Bindable var store: TradingStore
-    @State private var selectedTimeframe: String = "1H"
     private let timeframes = ["5m", "15m", "1H", "4H", "1D", "1W"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("\(store.activeTicker.symbol) · \(selectedTimeframe)")
+                Text("\(store.activeTicker.symbol) · \(store.activeTimeframe)")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
 
@@ -132,7 +131,7 @@ private struct CandlestickChartCard: View {
                 }
 
                 Spacer()
-                Text(String(format: "%.\(store.activeTicker.priceDecimals)f", store.activeTicker.markPrice))
+                Text(TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
                     .font(.system(size: 12, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.accentTeal)
@@ -142,9 +141,9 @@ private struct CandlestickChartCard: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(timeframes, id: \.self) { tf in
-                        let isActive = selectedTimeframe == tf
+                        let isActive = store.activeTimeframe == tf
                         Button {
-                            selectedTimeframe = tf
+                            store.selectTimeframe(tf)
                         } label: {
                             Text(tf)
                                 .font(.system(size: 10, weight: isActive ? .bold : .medium))
@@ -291,7 +290,7 @@ private struct CandlestickChartCard: View {
     private func formatJST(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.timeZone = TimeZone(identifier: "Asia/Tokyo")
-        formatter.dateFormat = selectedTimeframe == "1D" || selectedTimeframe == "1W" ? "MM/dd" : "MM/dd HH:mm"
+        formatter.dateFormat = store.activeTimeframe == "1D" || store.activeTimeframe == "1W" ? "MM/dd" : "MM/dd HH:mm"
         return formatter.string(from: date)
     }
 
@@ -371,10 +370,10 @@ private struct CompactBookCard: View {
         VStack(spacing: 4) {
             ForEach(store.orderBook.asks) { level in
                 HStack {
-                    Text(String(format: "%.\(dec)f", level.price))
+                    Text(TrimNumberFormatter.formatPrice(level.price, decimals: dec))
                         .foregroundStyle(DesignTokens.accentCoral)
                     Spacer()
-                    Text(String(format: "%.0f USDC", level.sizeUSDC))
+                    Text("\(TrimNumberFormatter.formatUSDC(level.sizeUSDC, maxDecimals: 2, withSymbol: false)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
                 .font(.system(size: 12))
@@ -383,10 +382,10 @@ private struct CompactBookCard: View {
             Divider().background(DesignTokens.border)
             ForEach(store.orderBook.bids) { level in
                 HStack {
-                    Text(String(format: "%.\(dec)f", level.price))
+                    Text(TrimNumberFormatter.formatPrice(level.price, decimals: dec))
                         .foregroundStyle(DesignTokens.accentTeal)
                     Spacer()
-                    Text(String(format: "%.0f USDC", level.sizeUSDC))
+                    Text("\(TrimNumberFormatter.formatUSDC(level.sizeUSDC, maxDecimals: 2, withSymbol: false)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
                 .font(.system(size: 12))

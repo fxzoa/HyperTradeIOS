@@ -47,14 +47,19 @@ public struct AuthSession: Sendable, Equatable {
     public let email: String
     public let method: TwoFAMethod
     public let isLiveConnected: Bool
+    public let walletAddress: String?
 
-    public init(email: String, method: TwoFAMethod, isLiveConnected: Bool = false) {
+    public init(email: String, method: TwoFAMethod, isLiveConnected: Bool = false, walletAddress: String? = nil) {
         self.email = email
         self.method = method
         self.isLiveConnected = isLiveConnected
+        self.walletAddress = walletAddress
     }
 
     public var shortLabel: String {
+        if let addr = walletAddress, addr.count > 12 {
+            return "\(addr.prefix(6))...\(addr.suffix(4))"
+        }
         let prefix = email.split(separator: "@").first.map(String.init) ?? email
         return prefix.count > 8 ? "\(prefix.prefix(8))..." : "\(prefix)@..."
     }
@@ -253,6 +258,7 @@ public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
     public let tif: TimeInForce
     public let triggerPrice: Double?
     public let createdAt: Date
+    public let exchangeOid: Int64?
 
     public init(
         id: UUID = UUID(),
@@ -265,7 +271,8 @@ public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
         reduceOnly: Bool = false,
         tif: TimeInForce = .gtc,
         triggerPrice: Double? = nil,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        exchangeOid: Int64? = nil
     ) {
         self.id = id
         self.symbol = symbol
@@ -278,6 +285,7 @@ public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
         self.tif = tif
         self.triggerPrice = triggerPrice
         self.createdAt = createdAt
+        self.exchangeOid = exchangeOid
     }
 }
 

@@ -91,4 +91,68 @@ final class TradingCoreTests: XCTestCase {
             XCTAssertFalse(L10n.text(.settingsTitle, lang: lang).isEmpty)
         }
     }
+
+    func testTrimNumberFormatterStripsTrailingZeros() {
+        XCTAssertEqual(TrimNumberFormatter.format(100.0, maxDecimals: 5), "100")
+        XCTAssertEqual(TrimNumberFormatter.format(12.34000, maxDecimals: 5), "12.34")
+        XCTAssertEqual(TrimNumberFormatter.format(0.22800, maxDecimals: 5), "0.228")
+        XCTAssertEqual(TrimNumberFormatter.format(-0.0, maxDecimals: 2), "0")
+        XCTAssertEqual(TrimNumberFormatter.formatUSDC(120.0), "$120")
+        XCTAssertEqual(TrimNumberFormatter.formatPercent(10.50, signed: true), "+10.5%")
+    }
+
+    func testWalletProfileStoreKeepsSecretOutOfMetadata() throws {
+        let suiteName = "com.hypertrade.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let keychain = InMemoryKeychainStore()
+        let store = WalletProfileStore(defaults: defaults, keychain: keychain)
+
+        let addr = "0x1111111111111111111111111111111111111111"
+        let pk = "0x" + String(repeating: "a", count: 64)
+        let saved = try store.save(profile: WalletProfile(name: "Test", walletAddress: addr, network: .testnet), privateKey: pk)
+
+        XCTAssertEqual(saved.walletAddress, addr)
+        XCTAssertEqual(try store.loadPrivateKey(for: saved), pk)
+        XCTAssertTrue(store.hasPrivateKey(for: saved))
+
+        try store.deleteProfile()
+        XCTAssertNil(store.loadProfile())
+        XCTAssertNil(try keychain.loadPrivateKey(account: addr))
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    func testTimeframeSwitchAndPositionOrderActions() async {
+        let engine = TradingEngineActor()
+        let snap1H = await engine.selectTimeframe("1H")
+        let snap1D = await engine.selectTimeframe("1D")
+        XCTAssertEqual(snap1D.activeTimeframe, "1D")
+        XCTAssertNotEqual(snap1H.candles.first?.close, snap1D.candles.first?.close)
+
+        guard let pos = snap1D.positions.first else {
+            return XCTFail("Expected seeded position")
+        }
+        let afterLimitClose = await engine.limitClosePosition(id: pos.id, price: pos.markPrice * 1.05, size: 100)
+        XCTAssertTrue(afterLimitClose.openOrders.first?.reduceOnly ?? false)
+
+        let afterTrailing = await engine.setTrailingStop(id: pos.id, callbackPercent: 2.0)
+        XCTAssertNotNil(afterTrailing.openOrders.first?.triggerPrice)
+
+        let afterReverse = await engine.reversePosition(id: pos.id)
+        XCTAssertEqual(afterReverse.positions.first?.side, pos.side == .long ? .short : .long)
+
+        if let order = afterReverse.openOrders.first {
+            let afterModify = await engine.modifyOrder(id: order.id, newPrice: 999.5, newSize: 42.0)
+            let updated = afterModify.openOrders.first(where: { $0.id == order.id })
+            XCTAssertEqual(updated?.price, 999.5)
+            XCTAssertEqual(updated?.size, 42.0)
+        }
+    }
+
+    func testTwoStepEmailAndTotpAuthFlow() async throws {
+        let auth = LocalTwoStepAuthService()
+        try await auth.sendEmailCode(to: "trader@example.com")
+        let token = try await auth.verifyEmailCode(email: "trader@example.com", code: "123456")
+        let ok = try await auth.verifyTotpCode(email: "trader@example.com", emailToken: token, code: "654321")
+        XCTAssertTrue(ok)
+    }
 }

@@ -130,12 +130,11 @@ struct PairSelectorSheet: View {
                                     }
 
                                     VStack(alignment: .trailing, spacing: 2) {
-                                        Text(String(format: "%.\(market.priceDecimals)f", market.markPrice))
+                                        Text(TrimNumberFormatter.formatPrice(market.markPrice, decimals: market.priceDecimals))
                                             .font(.system(size: 13, weight: .semibold))
                                             .tabularNumber()
                                             .foregroundStyle(DesignTokens.textPrimary)
-                                        let sign = market.change24hPercent >= 0 ? "+" : ""
-                                        Text("\(sign)\(String(format: "%.2f", market.change24hPercent))%")
+                                        Text(TrimNumberFormatter.formatPercent(market.change24hPercent, maxDecimals: 2, signed: true))
                                             .font(.system(size: 10, weight: .medium))
                                             .tabularNumber()
                                             .foregroundStyle(market.change24hPercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)

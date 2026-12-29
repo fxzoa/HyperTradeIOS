@@ -14,6 +14,9 @@ struct SharedLedgerView: View {
     @State private var expandedFunding: Set<UUID> = []
     @State private var expandedBalances: Set<String> = []
     @State private var hideSmallBalances: Bool = false
+    @State private var limitCloseTarget: Position?
+    @State private var trailingTarget: Position?
+    @State private var modifyOrderTarget: OpenOrder?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -40,6 +43,15 @@ struct SharedLedgerView: View {
             case .fundingHistory: fundingHistorySection
             case .orderHistory: orderHistorySection
             }
+        }
+        .sheet(item: $limitCloseTarget) { pos in
+            LimitCloseSheet(store: store, position: pos)
+        }
+        .sheet(item: $trailingTarget) { pos in
+            TrailingStopSheet(store: store, position: pos)
+        }
+        .sheet(item: $modifyOrderTarget) { order in
+            ModifyOrderSheet(store: store, order: order)
         }
     }
 
@@ -95,8 +107,7 @@ struct SharedLedgerView: View {
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Spacer()
                             let pnlColor = pos.unrealizedPnL >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
-                            let sign = pos.unrealizedPnL >= 0 ? "+" : ""
-                            Text("\(sign)$\(String(format: "%.2f", pos.unrealizedPnL)) (\(sign)\(String(format: "%.1f", pos.roePercent))%)")
+                            Text("\(TrimNumberFormatter.formatSignedUSDC(pos.unrealizedPnL)) (\(TrimNumberFormatter.formatPercent(pos.roePercent, maxDecimals: 1, signed: true)))")
                                 .font(.system(size: 12, weight: .medium))
                                 .tabularNumber()
                                 .foregroundStyle(pnlColor)
@@ -109,18 +120,18 @@ struct SharedLedgerView: View {
                     if isExpanded {
                         Divider().background(DesignTokens.border)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
-                            metricCell(store.t(.entryPrice), String(format: "%.5f", pos.entryPrice))
-                            metricCell(store.t(.markPrice), String(format: "%.5f", pos.markPrice))
-                            metricCell(store.t(.liqPrice), String(format: "%.5f", pos.liquidationPrice), valueColor: DesignTokens.accentCoral)
-                            metricCell(store.t(.positionValue), String(format: "%.2f USDC", pos.positionValueUSDC))
-                            metricCell(store.t(.margin), String(format: "$%.2f", pos.marginUSDC))
-                            metricCell(store.t(.funding), String(format: "$%.2f", pos.fundingPaidUSDC), valueColor: pos.fundingPaidUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            metricCell(store.t(.entryPrice), TrimNumberFormatter.formatPrice(pos.entryPrice, decimals: 5))
+                            metricCell(store.t(.markPrice), TrimNumberFormatter.formatPrice(pos.markPrice, decimals: 5))
+                            metricCell(store.t(.liqPrice), TrimNumberFormatter.formatPrice(pos.liquidationPrice, decimals: 5), valueColor: DesignTokens.accentCoral)
+                            metricCell(store.t(.positionValue), "\(TrimNumberFormatter.formatUSDC(pos.positionValueUSDC, withSymbol: false)) USDC")
+                            metricCell(store.t(.margin), TrimNumberFormatter.formatUSDC(pos.marginUSDC))
+                            metricCell(store.t(.funding), TrimNumberFormatter.formatUSDC(pos.fundingPaidUSDC), valueColor: pos.fundingPaidUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         }
                         HStack(spacing: 12) {
-                            actionLink(store.t(.limitClose)) {}
+                            actionLink(store.t(.limitClose)) { limitCloseTarget = pos }
                             actionLink(store.t(.marketClose)) { store.closePosition(id: pos.id) }
-                            actionLink(store.t(.trailingStop)) {}
-                            actionLink(store.t(.reversePosition)) {}
+                            actionLink(store.t(.trailingStop)) { trailingTarget = pos }
+                            actionLink(store.t(.reversePosition), color: DesignTokens.accentAmber) { store.reversePosition(id: pos.id) }
                         }
                     }
                 }
@@ -155,12 +166,12 @@ struct SharedLedgerView: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(order.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                             Spacer()
-                            Text(String(format: "%.2f", order.price))
+                            Text(TrimNumberFormatter.formatPrice(order.price, decimals: 5))
                                 .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Spacer()
-                            Text(String(format: "%.4f", order.size))
+                            Text(TrimNumberFormatter.formatSize(order.size, maxDecimals: 5))
                                 .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textSecondary)
@@ -172,9 +183,9 @@ struct SharedLedgerView: View {
                     if isExpanded {
                         Divider().background(DesignTokens.border)
                         HStack {
-                            metricCell(store.t(.trigger), order.triggerPrice.map { String(format: "%.2f", $0) } ?? "N/A")
+                            metricCell(store.t(.trigger), order.triggerPrice.map { TrimNumberFormatter.formatPrice($0, decimals: 5) } ?? "N/A")
                             Spacer()
-                            actionLink(store.t(.modifyOrder)) {}
+                            actionLink(store.t(.modifyOrder)) { modifyOrderTarget = order }
                             actionLink(store.t(.cancel), color: DesignTokens.accentCoral) { store.cancelOrder(id: order.id) }
                         }
                     }
@@ -214,9 +225,9 @@ struct SharedLedgerView: View {
                     if isExpanded {
                         Divider().background(DesignTokens.border)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
-                            metricCell(store.t(.obPrice), String(format: "%.5f", item.price))
+                            metricCell(store.t(.obPrice), TrimNumberFormatter.formatPrice(item.price, decimals: 5))
                             metricCell(store.t(.filledSize), formatSize(item.filledSize))
-                            metricCell(store.t(.trigger), item.triggerPrice.map { String(format: "%.2f", $0) } ?? "N/A")
+                            metricCell(store.t(.trigger), item.triggerPrice.map { TrimNumberFormatter.formatPrice($0, decimals: 5) } ?? "N/A")
                         }
                     }
                 }
@@ -257,7 +268,7 @@ struct SharedLedgerView: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Spacer()
-                            Text(String(format: "$%.2f", b.usdcValue))
+                            Text(TrimNumberFormatter.formatUSDC(b.usdcValue))
                                 .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textPrimary)
@@ -270,9 +281,9 @@ struct SharedLedgerView: View {
                     if isExpanded {
                         Divider().background(DesignTokens.border)
                         HStack {
-                            metricCell(store.t(.quantity), String(format: "%.4f %@", b.total, b.asset))
+                            metricCell(store.t(.quantity), "\(TrimNumberFormatter.formatSize(b.total, maxDecimals: 5)) \(b.asset)")
                             Spacer()
-                            metricCell("USDC", String(format: "$%.2f", b.usdcValue))
+                            metricCell("USDC", TrimNumberFormatter.formatUSDC(b.usdcValue))
                         }
                     }
                 }
@@ -310,7 +321,7 @@ struct SharedLedgerView: View {
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(fill.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                             Spacer()
-                            Text(String(format: "%.5f", fill.price))
+                            Text(TrimNumberFormatter.formatPrice(fill.price, decimals: 5))
                                 .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textPrimary)
@@ -323,8 +334,8 @@ struct SharedLedgerView: View {
                         Divider().background(DesignTokens.border)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
                             metricCell(store.t(.quantity), formatSize(fill.size))
-                            metricCell(store.t(.fee), String(format: "$%.2f", fill.feeUSDC))
-                            metricCell(store.t(.closedPnl), fill.closedPnLUSDC.map { String(format: "$%.2f", $0) } ?? "--", valueColor: (fill.closedPnLUSDC ?? 0) >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            metricCell(store.t(.fee), TrimNumberFormatter.formatUSDC(fill.feeUSDC))
+                            metricCell(store.t(.closedPnl), fill.closedPnLUSDC.map { TrimNumberFormatter.formatUSDC($0) } ?? "--", valueColor: (fill.closedPnLUSDC ?? 0) >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         }
                     }
                 }
@@ -362,7 +373,7 @@ struct SharedLedgerView: View {
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(item.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                             Spacer()
-                            Text(String(format: "%.4f USDC", item.paymentUSDC))
+                            Text("\(TrimNumberFormatter.formatUSDC(item.paymentUSDC, maxDecimals: 4, withSymbol: false)) USDC")
                                 .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(item.paymentUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
@@ -374,9 +385,9 @@ struct SharedLedgerView: View {
                     if isExpanded {
                         Divider().background(DesignTokens.border)
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
-                            metricCell(store.t(.rate), String(format: "%.4f%%", item.ratePercent), valueColor: item.ratePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            metricCell(store.t(.rate), TrimNumberFormatter.formatPercent(item.ratePercent, maxDecimals: 4), valueColor: item.ratePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                             metricCell(store.t(.quantity), formatSize(item.positionSize))
-                            metricCell(store.t(.payment), String(format: "%.4f", item.paymentUSDC), valueColor: item.paymentUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            metricCell(store.t(.payment), TrimNumberFormatter.formatUSDC(item.paymentUSDC, maxDecimals: 4, withSymbol: false), valueColor: item.paymentUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         }
                     }
                 }
@@ -408,6 +419,133 @@ struct SharedLedgerView: View {
     }
 
     private func formatSize(_ value: Double) -> String {
-        value >= 100 ? String(format: "%.0f", value) : String(format: "%.5f", value)
+        TrimNumberFormatter.formatSize(value, maxDecimals: 5)
+    }
+}
+
+private struct LimitCloseSheet: View {
+    @Bindable var store: TradingStore
+    let position: Position
+    @Environment(\.dismiss) private var dismiss
+    @State private var priceText: String = ""
+    @State private var sizeText: String = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("\(position.baseAsset) \(position.side.isLong ? "Long" : "Short")") {
+                    TextField(store.t(.priceUSDC), text: $priceText)
+                        .keyboardType(.decimalPad)
+                    TextField(store.t(.size), text: $sizeText)
+                        .keyboardType(.decimalPad)
+                }
+                Section {
+                    Button(store.t(.limitClose)) {
+                        if let px = Double(priceText), let sz = Double(sizeText), px > 0, sz > 0 {
+                            store.limitClosePosition(id: position.id, price: px, size: sz)
+                            dismiss()
+                        }
+                    }
+                    .foregroundStyle(DesignTokens.accentTeal)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(DesignTokens.background)
+            .navigationTitle(store.t(.limitClose))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(store.t(.cancel)) { dismiss() }
+                }
+            }
+            .onAppear {
+                priceText = TrimNumberFormatter.formatPrice(position.markPrice, decimals: 5)
+                sizeText = TrimNumberFormatter.formatSize(position.size, maxDecimals: 5)
+            }
+        }
+    }
+}
+
+private struct TrailingStopSheet: View {
+    @Bindable var store: TradingStore
+    let position: Position
+    @Environment(\.dismiss) private var dismiss
+    @State private var callbackText: String = "1.5"
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("\(position.baseAsset) \(store.t(.trailingStop))") {
+                    HStack {
+                        Text("Callback %")
+                        Spacer()
+                        TextField("1.5", text: $callbackText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+                Section {
+                    Button(store.t(.trailingStop)) {
+                        if let pct = Double(callbackText), pct > 0, pct < 50 {
+                            store.setTrailingStop(id: position.id, callbackPercent: pct)
+                            dismiss()
+                        }
+                    }
+                    .foregroundStyle(DesignTokens.accentTeal)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(DesignTokens.background)
+            .navigationTitle(store.t(.trailingStop))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(store.t(.cancel)) { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct ModifyOrderSheet: View {
+    @Bindable var store: TradingStore
+    let order: OpenOrder
+    @Environment(\.dismiss) private var dismiss
+    @State private var priceText: String = ""
+    @State private var sizeText: String = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("\(order.baseAsset) \(order.type.rawValue.capitalized)") {
+                    TextField(store.t(.priceUSDC), text: $priceText)
+                        .keyboardType(.decimalPad)
+                    TextField(store.t(.size), text: $sizeText)
+                        .keyboardType(.decimalPad)
+                }
+                Section {
+                    Button(store.t(.modifyOrder)) {
+                        if let px = Double(priceText), let sz = Double(sizeText), px > 0, sz > 0 {
+                            store.modifyOrder(id: order.id, newPrice: px, newSize: sz)
+                            dismiss()
+                        }
+                    }
+                    .foregroundStyle(DesignTokens.accentTeal)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(DesignTokens.background)
+            .navigationTitle(store.t(.modifyOrder))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(store.t(.cancel)) { dismiss() }
+                }
+            }
+            .onAppear {
+                priceText = TrimNumberFormatter.formatPrice(order.price, decimals: 5)
+                sizeText = TrimNumberFormatter.formatSize(order.size, maxDecimals: 5)
+            }
+        }
     }
 }

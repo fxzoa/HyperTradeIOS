@@ -9,10 +9,16 @@ struct TradeView: View {
     @State private var priceText: String = "0.22782"
     @State private var sizeText: String = "100"
     @State private var sliderPercent: Double = 0
+    @State private var isUpdatingFromSlider: Bool = false
     @State private var reduceOnly: Bool = false
     @State private var tif: TimeInForce = .gtc
 
     private let tickOptions: [Double] = [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
+
+    private var maxOrderUSDC: Double {
+        let leverage = Double(max(store.activeTicker.maxLeverage, 1))
+        return max(0, store.account.availableUSDC * leverage)
+    }
 
     var body: some View {
         ScrollView {
@@ -32,6 +38,9 @@ struct TradeView: View {
                 SharedLedgerView(store: store)
                     .padding(.bottom, 16)
             }
+        }
+        .onChange(of: store.activeTicker.symbol) { _, _ in
+            priceText = TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)
         }
     }
 
@@ -59,7 +68,7 @@ struct TradeView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
-                Text(String(format: "%.2f USDC", store.account.availableUSDC))
+                Text("\(TrimNumberFormatter.formatUSDC(store.account.availableUSDC, maxDecimals: 2, withSymbol: false)) USDC")
                     .font(.system(size: 11, weight: .medium))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
@@ -73,7 +82,7 @@ struct TradeView: View {
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                     Button(store.t(.mid)) {
-                        priceText = String(format: "%.\(store.activeTicker.priceDecimals)f", store.orderBook.midPrice)
+                        priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
                     }
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(DesignTokens.accentTeal)
@@ -91,6 +100,13 @@ struct TradeView: View {
                     .font(.system(size: 13))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
+                    .onChange(of: sizeText) { _, newValue in
+                        guard !isUpdatingFromSlider else { return }
+                        let val = Double(newValue) ?? 0
+                        if maxOrderUSDC > 0 {
+                            sliderPercent = min(100, max(0, (val / maxOrderUSDC) * 100.0))
+                        }
+                    }
                 Text("USDC")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DesignTokens.textSecondary)
@@ -102,13 +118,19 @@ struct TradeView: View {
             .overlay(RoundedRectangle(cornerRadius: DesignTokens.controlRadius).stroke(DesignTokens.border, lineWidth: 1))
 
             HStack(spacing: 8) {
-                Slider(value: $sliderPercent, in: 0...100, step: 25)
+                Slider(value: $sliderPercent, in: 0...100, step: 1)
                     .tint(selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                    .onChange(of: sliderPercent) { _, newPct in
+                        isUpdatingFromSlider = true
+                        let targetUSDC = maxOrderUSDC * (newPct / 100.0)
+                        sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
+                        isUpdatingFromSlider = false
+                    }
                 Text("\(Int(sliderPercent))%")
                     .font(.system(size: 11))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
-                    .frame(width: 34)
+                    .frame(width: 36, alignment: .trailing)
             }
 
             Toggle(store.t(.reduceOnly), isOn: $reduceOnly)
@@ -138,9 +160,10 @@ struct TradeView: View {
             let liq = selectedSide.isLong ? parsedPrice * 0.72 : parsedPrice * 1.35
 
             VStack(spacing: 4) {
-                summaryRow(store.t(.liqPrice), String(format: "%.\(store.activeTicker.priceDecimals)f", liq), valueColor: DesignTokens.accentCoral)
-                summaryRow(store.t(.orderValue), String(format: "$%.2f", orderVal))
-                summaryRow(store.t(.marginRequired), String(format: "$%.2f", reqMargin))
+                summaryRow(store.t(.obSize), "\(TrimNumberFormatter.formatSize(coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
+                summaryRow(store.t(.liqPrice), TrimNumberFormatter.formatPrice(liq, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
+                summaryRow(store.t(.orderValue), TrimNumberFormatter.formatUSDC(orderVal))
+                summaryRow(store.t(.marginRequired), TrimNumberFormatter.formatUSDC(reqMargin))
             }
 
             Button {
@@ -186,7 +209,7 @@ struct TradeView: View {
                 }
             }
 
-            Text(String(format: "$%.\(priceDecimals)f", store.orderBook.midPrice))
+            Text("$\(TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: priceDecimals))")
                 .font(.system(size: 14, weight: .bold))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
@@ -244,7 +267,7 @@ struct TradeView: View {
     private func orderBookRow(_ level: OrderBookLevel, decimals: Int) -> some View {
         Button {
             orderType = .limit
-            priceText = String(format: "%.\(decimals)f", level.price)
+            priceText = TrimNumberFormatter.formatPrice(level.price, decimals: decimals)
         } label: {
             ZStack(alignment: .trailing) {
                 GeometryReader { geo in
@@ -255,10 +278,10 @@ struct TradeView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 HStack {
-                    Text(String(format: "%.\(decimals)f", level.price))
+                    Text(TrimNumberFormatter.formatPrice(level.price, decimals: decimals))
                         .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                     Spacer()
-                    Text(String(format: "%.0f", level.sizeUSDC))
+                    Text(TrimNumberFormatter.format(level.sizeUSDC, maxDecimals: 2))
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
                 .font(.system(size: 11))

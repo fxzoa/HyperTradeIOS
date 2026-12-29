@@ -14,7 +14,7 @@ struct AccountView: View {
 
                     metricRow(
                         label: store.t(.unifiedAccountRatio),
-                        value: String(format: "%.2f%%", store.account.unifiedAccountRatioPercent),
+                        value: TrimNumberFormatter.formatPercent(store.account.unifiedAccountRatioPercent),
                         color: DesignTokens.accentTeal
                     )
                     metricRow(
@@ -32,7 +32,7 @@ struct AccountView: View {
                     )
                     metricRow(
                         label: store.t(.unifiedLeverage),
-                        value: String(format: "%.2fx", store.account.unifiedLeverage)
+                        value: "\(TrimNumberFormatter.format(store.account.unifiedLeverage, maxDecimals: 2))x"
                     )
                 }
                 .padding(14)
@@ -89,11 +89,10 @@ struct AccountView: View {
     }
 
     private func formatUSDC(_ value: Double) -> String {
-        String(format: "$%.2f", value)
+        TrimNumberFormatter.formatUSDC(value)
     }
 
     private func formatSignedUSDC(_ value: Double) -> String {
-        let sign = value >= 0 ? "+" : "-"
-        return "\(sign)$\(String(format: "%.2f", abs(value)))"
+        TrimNumberFormatter.formatSignedUSDC(value)
     }
 }

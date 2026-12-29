@@ -21,6 +21,40 @@ struct RootTabView: View {
                 onTapSettings: { showSettings = true }
             )
 
+            if let err = store.errorMessage {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12))
+                    Text(err)
+                        .font(.system(size: 11, weight: .medium))
+                        .lineLimit(2)
+                    Spacer()
+                    Button { store.clearBanner() } label: {
+                        Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                    }
+                }
+                .foregroundStyle(DesignTokens.accentCoral)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(DesignTokens.accentCoralMuted)
+            } else if let msg = store.statusMessage {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 12))
+                    Text(msg)
+                        .font(.system(size: 11, weight: .medium))
+                        .lineLimit(2)
+                    Spacer()
+                    Button { store.clearBanner() } label: {
+                        Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                    }
+                }
+                .foregroundStyle(DesignTokens.accentTeal)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(DesignTokens.accentTealMuted)
+            }
+
             Group {
                 switch selectedTab {
                 case .markets:
@@ -69,7 +103,7 @@ private struct TopPersistentBar: View {
 
             Button(action: onTapAccount) {
                 HStack(spacing: 5) {
-                    Text(store.authSession?.shortLabel ?? store.t(.login))
+                    Text(store.walletProfile?.shortAddress ?? store.authSession?.shortLabel ?? store.t(.login))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(DesignTokens.textPrimary)
                     Image(systemName: "chevron.down")
@@ -197,12 +231,12 @@ struct PairHeaderView: View {
                 .buttonStyle(.plain)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(String(format: "%.\(store.activeTicker.priceDecimals)f", store.activeTicker.markPrice))
+                    Text(TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
                         .font(.system(size: 14, weight: .semibold))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                     let sign = store.activeTicker.change24h >= 0 ? "+" : ""
-                    Text("\(sign)\(String(format: "%.\(store.activeTicker.priceDecimals)f", store.activeTicker.change24h)) / \(sign)\(String(format: "%.2f", store.activeTicker.change24hPercent))%")
+                    Text("\(sign)\(TrimNumberFormatter.formatPrice(store.activeTicker.change24h, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPercent(store.activeTicker.change24hPercent, maxDecimals: 2, signed: true))")
                         .font(.system(size: 10, weight: .medium))
                         .tabularNumber()
                         .foregroundStyle(store.activeTicker.change24h >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
@@ -236,10 +270,10 @@ struct PairHeaderView: View {
             if showStats && !showSwitch {
                 Divider().background(DesignTokens.border)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
-                    statCell(store.t(.markOracle), "\(String(format: "%.\(store.activeTicker.priceDecimals)f", store.activeTicker.markPrice)) / \(String(format: "%.\(store.activeTicker.priceDecimals)f", store.activeTicker.oraclePrice))")
+                    statCell(store.t(.markOracle), "\(TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPrice(store.activeTicker.oraclePrice, decimals: store.activeTicker.priceDecimals))")
                     statCell(store.t(.vol24h), formatUSD(store.activeTicker.volume24hUSDC))
                     statCell(store.t(.openInterest), formatUSD(store.activeTicker.openInterestUSDC))
-                    statCell(store.t(.fundingCountdown), "\(String(format: "%.4f%%", store.activeTicker.fundingRatePercent)) · 00:44:55", valueColor: DesignTokens.accentTeal)
+                    statCell(store.t(.fundingCountdown), "\(TrimNumberFormatter.formatPercent(store.activeTicker.fundingRatePercent, maxDecimals: 4)) · 00:44:55", valueColor: DesignTokens.accentTeal)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -264,9 +298,7 @@ struct PairHeaderView: View {
     }
 
     private func formatUSD(_ value: Double) -> String {
-        if value >= 1_000_000_000 { return String(format: "$%.2fB", value / 1_000_000_000) }
-        if value >= 1_000_000 { return String(format: "$%.2fM", value / 1_000_000) }
-        return String(format: "$%.0f", value)
+        TrimNumberFormatter.formatCompactUSD(value)
     }
 }
 
