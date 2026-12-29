@@ -241,26 +241,33 @@ struct TradeView: View {
     }
 
     private func orderBookRow(_ level: OrderBookLevel, decimals: Int) -> some View {
-        ZStack(alignment: .trailing) {
-            GeometryReader { geo in
-                let barWidth = max(4, geo.size.width * level.depthRatio)
-                Rectangle()
-                    .fill(level.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
-                    .frame(width: barWidth)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+        Button {
+            orderType = .limit
+            priceText = String(format: "%.\(decimals)f", level.price)
+        } label: {
+            ZStack(alignment: .trailing) {
+                GeometryReader { geo in
+                    let barWidth = max(4, geo.size.width * level.depthRatio)
+                    Rectangle()
+                        .fill(level.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
+                        .frame(width: barWidth)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                HStack {
+                    Text(String(format: "%.\(decimals)f", level.price))
+                        .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                    Spacer()
+                    Text(String(format: "%.0f", level.sizeUSDC))
+                        .foregroundStyle(DesignTokens.textPrimary)
+                }
+                .font(.system(size: 11))
+                .tabularNumber()
+                .padding(.horizontal, 2)
             }
-            HStack {
-                Text(String(format: "%.\(decimals)f", level.price))
-                    .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                Spacer()
-                Text(String(format: "%.0f", level.sizeUSDC))
-                    .foregroundStyle(DesignTokens.textPrimary)
-            }
-            .font(.system(size: 11))
-            .tabularNumber()
-            .padding(.horizontal, 2)
+            .frame(height: 19)
+            .contentShape(Rectangle())
         }
-        .frame(height: 19)
+        .buttonStyle(.plain)
     }
 
     private func sideSegment(_ side: TradeSide, _ title: String) -> some View {
