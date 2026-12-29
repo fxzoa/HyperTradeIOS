@@ -28,6 +28,37 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertGreaterThan(pos.roePercent, 7.0)
     }
 
+    func testApplyMarketContextsComputes24hChangeFromPrevDayPx() async {
+        let engine = TradingEngineActor()
+        let snap1 = await engine.applyMarketContexts([
+            "VVV": MarketContextSnapshot(
+                coin: "VVV",
+                markPx: 11.70,
+                oraclePx: 11.71,
+                prevDayPx: 10.00,
+                volume24hUSDC: 55_000_000,
+                openInterestUSDC: 21_000_000,
+                fundingRatePercent: 0.0025
+            )
+        ])
+        guard let vvv1 = snap1.markets.first(where: { $0.baseAsset == "VVV" }) else {
+            return XCTFail("Expected VVV market")
+        }
+        XCTAssertEqual(vvv1.change24h, 1.70, accuracy: 0.0001)
+        XCTAssertEqual(vvv1.change24hPercent, 17.0, accuracy: 0.001)
+        XCTAssertEqual(vvv1.volume24hUSDC, 55_000_000, accuracy: 0.01)
+        XCTAssertEqual(vvv1.openInterestUSDC, 21_000_000, accuracy: 0.01)
+        XCTAssertEqual(vvv1.fundingRatePercent, 0.0025, accuracy: 0.00001)
+
+        // Subsequent WebSocket mid update must keep change24hPercent anchored to prevDayPx (10.00)
+        let snap2 = await engine.applyLiveMids(["VVV": 12.00], tickSize: 0.001, updateOrderBook: false)
+        guard let vvv2 = snap2.markets.first(where: { $0.baseAsset == "VVV" }) else {
+            return XCTFail("Expected VVV market")
+        }
+        XCTAssertEqual(vvv2.change24h, 2.00, accuracy: 0.0001)
+        XCTAssertEqual(vvv2.change24hPercent, 20.0, accuracy: 0.001)
+    }
+
     func testActorSwitchesMarketAndCancelsOrder() async {
         let engine = TradingEngineActor()
         let switched = await engine.selectMarket(symbol: "BTC-USDC", tickSize: 1.0)

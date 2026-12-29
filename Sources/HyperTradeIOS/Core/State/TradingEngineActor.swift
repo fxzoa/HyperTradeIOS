@@ -32,6 +32,7 @@ public actor TradingEngineActor {
     private var fundingHistory: [FundingPayment]
     private var balances: [AssetBalance]
     private var availableUSDC: Double
+    private var prevDayPrices: [String: Double] = [:]
 
     public init() {
         let seededMarkets = Self.seedMarkets()
@@ -187,11 +188,36 @@ public actor TradingEngineActor {
         return currentSnapshot()
     }
 
+    public func applyMarketContexts(_ contexts: [String: MarketContextSnapshot]) -> TradingSnapshot {
+        for i in markets.indices {
+            let base = markets[i].baseAsset
+            guard let ctx = contexts[base], ctx.markPx.isFinite, ctx.markPx > 0 else { continue }
+            markets[i].markPrice = ctx.markPx
+            markets[i].oraclePrice = ctx.oraclePx
+            markets[i].volume24hUSDC = ctx.volume24hUSDC
+            markets[i].openInterestUSDC = ctx.openInterestUSDC
+            markets[i].fundingRatePercent = ctx.fundingRatePercent
+            if ctx.prevDayPx.isFinite, ctx.prevDayPx > 0 {
+                prevDayPrices[base] = ctx.prevDayPx
+                let diff = ctx.markPx - ctx.prevDayPx
+                markets[i].change24h = diff
+                markets[i].change24hPercent = (diff / ctx.prevDayPx) * 100.0
+            }
+        }
+        return currentSnapshot()
+    }
+
     public func applyLiveMids(_ mids: [String: Double], tickSize: Double, updateOrderBook: Bool = true) -> TradingSnapshot {
         for i in markets.indices {
-            if let mid = mids[markets[i].baseAsset], mid.isFinite, mid > 0 {
+            let base = markets[i].baseAsset
+            if let mid = mids[base], mid.isFinite, mid > 0 {
                 markets[i].markPrice = mid
                 markets[i].oraclePrice = mid
+                if let prev = prevDayPrices[base], prev.isFinite, prev > 0 {
+                    let diff = mid - prev
+                    markets[i].change24h = diff
+                    markets[i].change24hPercent = (diff / prev) * 100.0
+                }
             }
         }
         let ticker = activeTicker
@@ -244,9 +270,15 @@ public actor TradingEngineActor {
             let delta = markPrice - oldPrice
             markets[idx].markPrice = markPrice
             markets[idx].oraclePrice = markPrice * 1.0002
-            markets[idx].change24h += delta
-            let base = max(markPrice - markets[idx].change24h, 0.0001)
-            markets[idx].change24hPercent = (markets[idx].change24h / base) * 100.0
+            if let prev = prevDayPrices[markets[idx].baseAsset], prev.isFinite, prev > 0 {
+                let diff = markPrice - prev
+                markets[idx].change24h = diff
+                markets[idx].change24hPercent = (diff / prev) * 100.0
+            } else {
+                markets[idx].change24h += delta
+                let base = max(markPrice - markets[idx].change24h, 0.0001)
+                markets[idx].change24hPercent = (markets[idx].change24h / base) * 100.0
+            }
         }
 
         let ticker = activeTicker

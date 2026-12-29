@@ -274,15 +274,26 @@ public final class TradingStore {
         }
     }
 
+    private var marketContextPollTick: Int = 0
+
     private func refreshAccountOnly() async {
         guard let profile = walletProfile, cachedHasPrivateKey else { return }
+        marketContextPollTick += 1
+        let shouldRefreshContexts = (marketContextPollTick % 3 == 0)
         do {
-            let liveAccount = try await infoClient.fetchLiveAccount(
+            async let accountTask = infoClient.fetchLiveAccount(
                 userAddress: profile.walletAddress,
                 network: profile.network,
                 mids: Dictionary(uniqueKeysWithValues: markets.map { ($0.baseAsset, $0.markPrice) })
             )
-            let snap = await engine.applyLiveAccount(liveAccount)
+            let contexts: [String: MarketContextSnapshot]? = shouldRefreshContexts
+                ? (try? await infoClient.fetchMarketContexts(network: profile.network))
+                : nil
+            let liveAccount = try await accountTask
+            var snap = await engine.applyLiveAccount(liveAccount)
+            if let contexts {
+                snap = await engine.applyMarketContexts(contexts)
+            }
             apply(snap)
         } catch {
             // Keep existing UI state during transient poll errors
@@ -293,12 +304,14 @@ public final class TradingStore {
         guard let profile = walletProfile else { return }
         do {
             async let midsTask = infoClient.fetchAllMids(network: profile.network)
+            async let contextsTask = infoClient.fetchMarketContexts(network: profile.network)
             async let candlesTask = infoClient.fetchCandles(
                 coin: activeTicker.baseAsset,
                 interval: HyperliquidInfoClient.apiInterval(for: activeTimeframe),
                 network: profile.network
             )
             let mids = try await midsTask
+            let contexts = try? await contextsTask
             let liveCandles = try await candlesTask
             let liveAccount = try await infoClient.fetchLiveAccount(
                 userAddress: profile.walletAddress,
@@ -307,6 +320,9 @@ public final class TradingStore {
             )
 
             var snap = await engine.applyLiveMids(mids, tickSize: selectedTickSize)
+            if let contexts {
+                snap = await engine.applyMarketContexts(contexts)
+            }
             snap = await engine.replaceCandles(liveCandles, timeframe: activeTimeframe)
             snap = await engine.applyLiveAccount(liveAccount)
             apply(snap)

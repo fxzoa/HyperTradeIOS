@@ -60,6 +60,34 @@ public struct LiveAccountSnapshot: Sendable {
     public let totalMarginUsedUSDC: Double
 }
 
+public struct MarketContextSnapshot: Sendable, Equatable {
+    public let coin: String
+    public let markPx: Double
+    public let oraclePx: Double
+    public let prevDayPx: Double
+    public let volume24hUSDC: Double
+    public let openInterestUSDC: Double
+    public let fundingRatePercent: Double
+
+    public init(
+        coin: String,
+        markPx: Double,
+        oraclePx: Double,
+        prevDayPx: Double,
+        volume24hUSDC: Double,
+        openInterestUSDC: Double,
+        fundingRatePercent: Double
+    ) {
+        self.coin = coin
+        self.markPx = markPx
+        self.oraclePx = oraclePx
+        self.prevDayPx = prevDayPx
+        self.volume24hUSDC = volume24hUSDC
+        self.openInterestUSDC = openInterestUSDC
+        self.fundingRatePercent = fundingRatePercent
+    }
+}
+
 /// Live Hyperliquid REST client for public market data (`candleSnapshot`, `allMids`)
 /// and read-only account queries (`clearinghouseState`, `openOrders`).
 public final class HyperliquidInfoClient: @unchecked Sendable {
@@ -122,6 +150,45 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
             if let d = Double(v), d.isFinite {
                 result[k] = d
             }
+        }
+        return result
+    }
+
+    public func fetchMarketContexts(network: HyperliquidNetwork) async throws -> [String: MarketContextSnapshot] {
+        let data = try await postJSON(url: network.infoURL, body: ["type": "metaAndAssetCtxs"])
+        guard let arr = try JSONSerialization.jsonObject(with: data) as? [Any],
+              arr.count >= 2,
+              let meta = arr[0] as? [String: Any],
+              let universe = meta["universe"] as? [[String: Any]],
+              let ctxs = arr[1] as? [[String: Any]] else {
+            throw HyperliquidAPIError.decodingFailed("Expected metaAndAssetCtxs 2-element array")
+        }
+
+        let count = min(universe.count, ctxs.count)
+        var result: [String: MarketContextSnapshot] = [:]
+        result.reserveCapacity(count)
+
+        for i in 0..<count {
+            guard let coin = universe[i]["name"] as? String else { continue }
+            let ctx = ctxs[i]
+            let markPx = Double((ctx["markPx"] as? String) ?? "") ?? 0
+            let oraclePx = Double((ctx["oraclePx"] as? String) ?? "") ?? markPx
+            let prevDayPx = Double((ctx["prevDayPx"] as? String) ?? "") ?? 0
+            let dayNtlVlm = Double((ctx["dayNtlVlm"] as? String) ?? "") ?? 0
+            let openInterest = Double((ctx["openInterest"] as? String) ?? "") ?? 0
+            let funding = Double((ctx["funding"] as? String) ?? "") ?? 0
+            guard markPx.isFinite, markPx > 0 else { continue }
+
+            let oiPx = (oraclePx.isFinite && oraclePx > 0) ? oraclePx : markPx
+            result[coin] = MarketContextSnapshot(
+                coin: coin,
+                markPx: markPx,
+                oraclePx: oiPx,
+                prevDayPx: prevDayPx.isFinite ? prevDayPx : 0,
+                volume24hUSDC: dayNtlVlm.isFinite ? dayNtlVlm : 0,
+                openInterestUSDC: (openInterest * oiPx).isFinite ? (openInterest * oiPx) : 0,
+                fundingRatePercent: (funding * 100.0).isFinite ? (funding * 100.0) : 0
+            )
         }
         return result
     }
