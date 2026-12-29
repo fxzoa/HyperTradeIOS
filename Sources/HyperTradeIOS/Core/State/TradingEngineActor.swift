@@ -149,6 +149,19 @@ public actor TradingEngineActor {
             return currentSnapshot()
         }
         let ticker = activeTicker
+        var effectiveSize = size
+
+        if reduceOnly {
+            // Only allow orders that reduce an existing opposite-side position for the active symbol.
+            guard let oppositeIdx = positions.firstIndex(where: { $0.symbol == ticker.symbol && $0.side != side }) else {
+                return currentSnapshot()
+            }
+            effectiveSize = min(size, abs(positions[oppositeIdx].size))
+            guard effectiveSize > 0 else {
+                return currentSnapshot()
+            }
+        }
+
         if type == .market {
             let fillPrice = ticker.markPrice
             let fill = TradeFill(
@@ -157,16 +170,25 @@ public actor TradingEngineActor {
                 side: side,
                 actionLabel: side == .long ? "Open Long" : "Open Short",
                 price: fillPrice,
-                size: size,
-                feeUSDC: fillPrice * size * 0.00035,
+                size: effectiveSize,
+                feeUSDC: fillPrice * effectiveSize * 0.00035,
                 role: "Taker"
             )
             tradeHistory.insert(fill, at: 0)
             orderHistory.insert(
-                OrderHistoryItem(baseAsset: ticker.baseAsset, side: side, type: .market, price: fillPrice, filledSize: size, status: "Filled"),
+                OrderHistoryItem(baseAsset: ticker.baseAsset, side: side, type: .market, price: fillPrice, filledSize: effectiveSize, status: "Filled"),
                 at: 0
             )
-            applyFillToPositions(fill: fill, leverage: ticker.maxLeverage)
+            if reduceOnly, let oppositeIdx = positions.firstIndex(where: { $0.symbol == ticker.symbol && $0.side != side }) {
+                let remaining = positions[oppositeIdx].size - effectiveSize
+                if remaining <= 0.00001 {
+                    positions.remove(at: oppositeIdx)
+                } else {
+                    positions[oppositeIdx].size = remaining
+                }
+            } else {
+                applyFillToPositions(fill: fill, leverage: ticker.maxLeverage)
+            }
         } else {
             let order = OpenOrder(
                 symbol: ticker.symbol,
@@ -174,7 +196,7 @@ public actor TradingEngineActor {
                 side: side,
                 type: type,
                 price: price,
-                size: size,
+                size: effectiveSize,
                 reduceOnly: reduceOnly,
                 tif: tif
             )

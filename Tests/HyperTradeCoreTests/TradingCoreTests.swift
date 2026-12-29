@@ -54,6 +54,35 @@ final class TradingCoreTests: XCTestCase {
         }
     }
 
+    func testReduceOnlyRejectsSameSideAndClampsOppositeSide() async {
+        let engine = TradingEngineActor()
+        let before = await engine.currentSnapshot()
+        let initialOrderCount = before.openOrders.count
+
+        // INIT-USDC seeded position is SHORT 9433; same-side reduceOnly SHORT must be rejected
+        let afterRejected = await engine.placeOrder(
+            side: .short,
+            type: .limit,
+            price: 0.25,
+            size: 100,
+            reduceOnly: true,
+            tif: .gtc
+        )
+        XCTAssertEqual(afterRejected.openOrders.count, initialOrderCount)
+
+        // Opposite-side reduceOnly LONG larger than 9433 must clamp to 9433
+        let afterClamped = await engine.placeOrder(
+            side: .long,
+            type: .limit,
+            price: 0.21,
+            size: 20000,
+            reduceOnly: true,
+            tif: .gtc
+        )
+        XCTAssertEqual(afterClamped.openOrders.count, initialOrderCount + 1)
+        XCTAssertEqual(afterClamped.openOrders.first?.size ?? 0, 9433, accuracy: 0.0001)
+    }
+
     func testLocalizationKeysExistInAllLanguages() {
         for lang in AppLanguage.allCases {
             XCTAssertFalse(L10n.text(.tabTrade, lang: lang).isEmpty)
