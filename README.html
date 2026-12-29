@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyperTradeIOS — 技術仕様書 (README.html)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --accent-border: #5eead4;
+      --btc: #d97706;
+      --btc-soft: #fef3c7;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --font-sans: "Segoe UI", "BIZ UDPGothic", "Meiryo", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", "BIZ UDGothic", "Meiryo", ui-monospace, monospace;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { padding: 6px 0 14px 0; }
+
+    main {
+      width: 99%;
+      max-width: 99vw;
+      margin: 0 auto;
+      padding: 8px 10px 14px 10px;
+    }
+
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.26;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    h2 {
+      margin: 0 0 8px 0;
+      font-size: clamp(22px, 2vw, 24px);
+      line-height: 1.3;
+      color: var(--text);
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 4px;
+    }
+
+    h3 {
+      margin: 10px 0 4px 0;
+      font-size: 1.1rem;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    p { margin: 0 0 8px 0; }
+    ul, ol { margin: 4px 0 8px 0; padding-left: 22px; }
+    li { margin-bottom: 3px; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      background: var(--surface-subtle);
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    pre {
+      margin: 6px 0 10px 0;
+      padding: 10px 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border: 0;
+      font-size: inherit;
+    }
+
+    a { color: var(--info); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .doc-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-header-sub {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .badge-teal { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .badge-btc { background: var(--btc-soft); border-color: #fcd34d; color: var(--btc); }
+    .badge-blue { background: var(--info-soft); border-color: #93c5fd; color: var(--info); }
+
+    .tab-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      background: rgba(248, 250, 252, 0.96);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px;
+      margin-bottom: 8px;
+      backdrop-filter: blur(6px);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .tab-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+      margin-bottom: 8px;
+    }
+
+    .tab-panel[hidden] { display: none; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 6px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+    }
+
+    .card-subtle {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    .kpi-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 6px 0 8px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+      background: var(--surface);
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-subtle);
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-active { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .status-optional { background: var(--info-soft); color: var(--info); border: 1px solid #93c5fd; }
+    .status-ci { background: var(--btc-soft); color: var(--btc); border: 1px solid #fcd34d; }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      margin: 6px 0 8px 0;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+    }
+
+    .callout-info { background: #eff6ff; border-color: #bfdbfe; border-left-color: var(--info); }
+    .callout-warn { background: #fffbeb; border-color: #fde68a; border-left-color: var(--warn); }
+    .callout-danger { background: #fef2f2; border-color: #fecaca; border-left-color: var(--danger); }
+
+    .svg-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #fcfdff;
+      padding: 8px;
+      overflow-x: auto;
+      margin-bottom: 8px;
+    }
+
+    .svg-caption {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+    }
+
+    svg text { font-family: inherit; }
+    .svg-mono { font-family: var(--font-mono); }
+
+    .step-card {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 7px 10px;
+      background: var(--surface);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+      padding: 6px 0 2px 0;
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      html { font-size: 11pt; }
+      body { background: #ffffff; padding: 0; }
+      main { width: 100%; max-width: 100%; padding: 0; }
+      .tab-bar { display: none; }
+      .tab-panel { display: block !important; border: 1px solid #cbd5e1; margin-bottom: 10px; }
+      h2, h3 { break-after: avoid; }
+      .card, .card-subtle, .callout, .step-card, .svg-box, tr { break-inside: avoid; }
+      svg { min-width: 0 !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="doc-header">
+      <div>
+        <h1>HyperTradeIOS 技術仕様書</h1>
+        <p class="doc-header-sub">Hyperliquid パーペチュアル DEX 向け iOS 17+ / SwiftUI リアルタイム取引クライアント（SwiftPM + XcodeGen + GitHub Actions CI）</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge badge-teal">iOS 17.0+ / Swift 5.10</span>
+        <span class="badge badge-btc">BTC App Icon (1024×1024)</span>
+        <span class="badge badge-blue">HEAD: 1352a58</span>
+        <span class="badge">EN / JA / 简体中文</span>
+      </div>
+    </header>
+
+    <nav class="tab-bar" role="tablist" aria-label="技術仕様書タブ">
+      <button class="tab-btn" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-hash="overview">01. 概要</button>
+      <button class="tab-btn" role="tab" id="tab-arch" aria-controls="panel-arch" aria-selected="false" data-hash="arch">02. アーキテクチャ図</button>
+      <button class="tab-btn" role="tab" id="tab-flow" aria-controls="panel-flow" aria-selected="false" data-hash="flow">03. データフロー</button>
+      <button class="tab-btn" role="tab" id="tab-components" aria-controls="panel-components" aria-selected="false" data-hash="components">04. コア構成</button>
+      <button class="tab-btn" role="tab" id="tab-api" aria-controls="panel-api" aria-selected="false" data-hash="api">05. 公開API・イベント</button>
+      <button class="tab-btn" role="tab" id="tab-integrations" aria-controls="panel-integrations" aria-selected="false" data-hash="integrations">06. 外部連携</button>
+      <button class="tab-btn" role="tab" id="tab-config" aria-controls="panel-config" aria-selected="false" data-hash="config">07. 設定・秘密情報</button>
+      <button class="tab-btn" role="tab" id="tab-prereq" aria-controls="panel-prereq" aria-selected="false" data-hash="prereq">08. 前提環境</button>
+      <button class="tab-btn" role="tab" id="tab-setup" aria-controls="panel-setup" aria-selected="false" data-hash="setup">09. 構築・検証</button>
+      <button class="tab-btn" role="tab" id="tab-recovery" aria-controls="panel-recovery" aria-selected="false" data-hash="recovery">10. 制約・復旧</button>
+      <button class="tab-btn" role="tab" id="tab-related" aria-controls="panel-related" aria-selected="false" data-hash="related">11. 関連ファイル</button>
+    </nav>
+
+    <!-- 01. Overview -->
+    <section class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <h2>01. 概要と目的</h2>
+      <p><strong>HyperTradeIOS</strong> は、Hyperliquid（MAINNET / TESTNET）へ直接接続してチャート・板情報・ポジション・注文管理および署名済み REAL 取引を行う iOS 17+ / SwiftUI クライアントです。API / Agent 秘密鍵は平文保存を禁止し、iOS Keychain（<code>kSecAttrAccessibleWhenUnlockedThisDeviceOnly</code>）でのみ保管します。</p>
+
+      <div class="grid-4">
+        <div class="card-subtle">
+          <div class="kpi-label">プラットフォーム</div>
+          <div class="kpi-value">iOS 17.0+</div>
+          <div class="kpi-note">Swift 5.10 / SwiftUI / @Observable</div>
+        </div>
+        <div class="card-subtle">
+          <div class="kpi-label">リアルタイム通信</div>
+          <div class="kpi-value">WS + 5s REST</div>
+          <div class="kpi-note">allMids / l2Book（20s Ping）</div>
+        </div>
+        <div class="card-subtle">
+          <div class="kpi-label">署名エンジン</div>
+          <div class="kpi-value">P256K 0.21.1</div>
+          <div class="kpi-note">Keccak256 + MsgPack + EIP-712</div>
+        </div>
+        <div class="card-subtle">
+          <div class="kpi-label">最新署名なしIPA</div>
+          <div class="kpi-value">3.70 MB</div>
+          <div class="kpi-note">CI Run 52476193396（成功）</div>
+        </div>
+      </div>
+
+      <h3>最新機能と画面構成（コミット 1352a58 時点）</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h3>マーケット画面（<code>MarketsView</code>）</h3>
+          <ul>
+            <li>ローソク足 / 平均足・出来高・ボリンジャーバンド（20SMA 中央線）</li>
+            <li>時間足切替（<code>5m</code>〜<code>1W</code>）、100ドル以上は整数表示</li>
+            <li>資金調達率バー（<code>1H</code> / <code>8H</code> / <code>1D</code> 集計切替、X軸 JST・Y軸 %）</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>トレード画面（<code>TradeView</code>）</h3>
+          <ul>
+            <li>上部ヘッダーに銘柄名（<code>-USDC</code> なし）と <code>Limit / Cross / Nx</code> ピル</li>
+            <li>スライダー直接バインディングによる LOT 動的反映</li>
+            <li>板情報（<code>l2Book</code>）売り・買い各 5 件・数量整数表示</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>一覧・アカウント（<code>SharedLedgerView</code>）</h3>
+          <ul>
+            <li>タブ順: <code>ポジション</code> → <code>Orders</code> → <code>Trades</code> → <code>Funds</code> → <code>注文履歴</code> → <code>残高</code></li>
+            <li>損益・価値・証拠金・資金調達額は整数のみ表示（3桁区切り）</li>
+            <li>成行決済・ドテン確認アラート、<code>+/-</code> ステッパー付き編集シート</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. Architecture Diagrams -->
+    <section class="tab-panel" id="panel-arch" role="tabpanel" aria-labelledby="tab-arch" hidden>
+      <h2>02. アーキテクチャ構成図</h2>
+      <p>論理レイヤー構成（図 2-1）と、ネットワーク・信頼境界・CI ビルド経路を含む物理構成（図 2-2）を示します。</p>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 1080 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HyperTradeIOS 論理アーキテクチャ図">
+          <defs>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
+            </marker>
+            <marker id="arr-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+            </marker>
+          </defs>
+          <!-- Layer 1: SwiftUI Views -->
+          <rect x="14" y="16" width="248" height="306" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5" />
+          <text x="28" y="40" font-size="14" font-weight="700" fill="#0f766e">UI 層（SwiftUI Views）</text>
+          <rect x="28" y="56" width="220" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="40" y="76" font-size="13" font-weight="700" fill="#0f172a">RootTabView / PairHeader</text>
+          <text x="40" y="92" font-size="11" fill="#475569">3タブ・言語切替・接続状態</text>
+          <rect x="28" y="110" width="220" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="40" y="130" font-size="13" font-weight="700" fill="#0f172a">MarketsView / TradeView</text>
+          <text x="40" y="146" font-size="11" fill="#475569">Canvasチャート・5段板・注文入力</text>
+          <rect x="28" y="164" width="220" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="40" y="184" font-size="13" font-weight="700" fill="#0f172a">SharedLedgerView</text>
+          <text x="40" y="200" font-size="11" fill="#475569">Pos / Orders / Trades / Funds / 残高</text>
+          <rect x="28" y="218" width="220" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="40" y="238" font-size="13" font-weight="700" fill="#0f172a">AccountView / Modals</text>
+          <text x="40" y="254" font-size="11" fill="#475569">Keychain登録シート・銘柄選択</text>
+          <rect x="28" y="272" width="220" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+          <text x="40" y="294" font-size="12" font-weight="600" fill="#334155">DesignTokens / L10n / Formatter</text>
+
+          <!-- Layer 2: State & Actor -->
+          <rect x="304" y="16" width="248" height="306" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+          <text x="318" y="40" font-size="14" font-weight="700" fill="#1d4ed8">状態管理層（Core/State）</text>
+          <rect x="318" y="64" width="220" height="72" rx="6" fill="#ffffff" stroke="#93c5fd" />
+          <text x="330" y="86" font-size="13" font-weight="700" fill="#0f172a">TradingStore (@MainActor)</text>
+          <text x="330" y="104" font-size="11" fill="#475569">@Observable 状態配信</text>
+          <text x="330" y="122" font-size="11" fill="#475569">WS購読・5sポーリング・scenePhase</text>
+          <rect x="318" y="152" width="220" height="76" rx="6" fill="#ffffff" stroke="#93c5fd" />
+          <text x="330" y="174" font-size="13" font-weight="700" fill="#0f172a">TradingEngineActor (actor)</text>
+          <text x="330" y="192" font-size="11" fill="#475569">UUID/markPrice保持でちらつき防止</text>
+          <text x="330" y="210" font-size="11" fill="#475569">ポジション・注文・ROE アトミック更新</text>
+          <rect x="318" y="244" width="220" height="62" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+          <text x="330" y="266" font-size="12" font-weight="700" fill="#0f172a">RingBuffer&lt;T&gt;</text>
+          <text x="330" y="284" font-size="11" fill="#475569">固定長スレッドセーフ（Candle/Tick）</text>
+
+          <!-- Layer 3: Network & Crypto -->
+          <rect x="594" y="16" width="248" height="306" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5" />
+          <text x="608" y="40" font-size="14" font-weight="700" fill="#b45309">通信・暗号層（Network/Crypto）</text>
+          <rect x="608" y="56" width="220" height="58" rx="6" fill="#ffffff" stroke="#fcd34d" />
+          <text x="620" y="76" font-size="13" font-weight="700" fill="#0f172a">HyperliquidWebSocket</text>
+          <text x="620" y="94" font-size="11" fill="#475569">allMids / l2Book / 20s ping</text>
+          <text x="620" y="108" font-size="11" fill="#475569">指数バックオフ再接続・銘柄切替</text>
+          <rect x="608" y="124" width="220" height="54" rx="6" fill="#ffffff" stroke="#fcd34d" />
+          <text x="620" y="146" font-size="13" font-weight="700" fill="#0f172a">HyperliquidInfoClient</text>
+          <text x="620" y="164" font-size="11" fill="#475569">POST /info（板・足・残高・注文）</text>
+          <rect x="608" y="188" width="220" height="64" rx="6" fill="#ffffff" stroke="#fcd34d" />
+          <text x="620" y="210" font-size="13" font-weight="700" fill="#0f172a">HyperliquidExchangeSigner</text>
+          <text x="620" y="226" font-size="11" fill="#475569">Keccak256 + MsgPack + P256K</text>
+          <text x="620" y="242" font-size="11" fill="#475569">EIP-712 phantomAgent 署名</text>
+          <rect x="608" y="262" width="220" height="46" rx="6" fill="#fef2f2" stroke="#fca5a5" />
+          <text x="620" y="282" font-size="12" font-weight="700" fill="#b91c1c">KeychainStore (Security)</text>
+          <text x="620" y="298" font-size="11" fill="#7f1d1d">WhenUnlockedThisDeviceOnly</text>
+
+          <!-- External Hyperliquid -->
+          <rect x="884" y="56" width="182" height="200" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" />
+          <text x="900" y="82" font-size="13" font-weight="700" fill="#0f172a">Hyperliquid L1</text>
+          <rect x="898" y="96" width="154" height="42" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="910" y="114" font-size="12" font-weight="700" fill="#0f766e">WSS /ws</text>
+          <text x="910" y="129" font-size="11" fill="#475569">allMids, l2Book</text>
+          <rect x="898" y="148" width="154" height="42" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="910" y="166" font-size="12" font-weight="700" fill="#1d4ed8">HTTPS /info</text>
+          <text x="910" y="181" font-size="11" fill="#475569">参照系 JSON API</text>
+          <rect x="898" y="200" width="154" height="42" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="910" y="218" font-size="12" font-weight="700" fill="#b45309">HTTPS /exchange</text>
+          <text x="910" y="233" font-size="11" fill="#475569">署名済み発注・変更・取消</text>
+
+          <!-- Arrows -->
+          <line x1="262" y1="100" x2="316" y2="100" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+          <line x1="428" y1="136" x2="428" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)" />
+          <line x1="538" y1="100" x2="606" y2="85" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+          <line x1="538" y1="184" x2="606" y2="151" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)" />
+          <line x1="538" y1="205" x2="606" y2="218" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)" />
+          <line x1="828" y1="86" x2="896" y2="117" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
+          <line x1="828" y1="151" x2="896" y2="169" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)" />
+          <line x1="828" y1="219" x2="896" y2="221" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-slate)" />
+        </svg>
+        <div class="svg-caption">図 2-1: HyperTradeIOS 論理アーキテクチャ（UI 層・状態管理層・通信/暗号層・Hyperliquid L1）</div>
+      </div>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 1080 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HyperTradeIOS 物理・ネットワーク・CI構成図">
+          <defs>
+            <marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155" />
+            </marker>
+          </defs>
+          <!-- Trust boundary: iPhone -->
+          <rect x="14" y="18" width="330" height="232" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6,4" />
+          <text x="28" y="40" font-size="13" font-weight="700" fill="#334155">端末境界: iPhone (iOS 17+)</text>
+          <rect x="28" y="54" width="302" height="72" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" />
+          <text x="42" y="76" font-size="13" font-weight="700" fill="#0f766e">HyperTradeIOS.app (Bundle: com.hypertrade.ios)</text>
+          <text x="42" y="96" font-size="11" fill="#475569">AppIcon60x60@2x / Assets.car / P256K 静的リンク</text>
+          <text x="42" y="114" font-size="11" fill="#475569">署名なし IPA をサイドロードして実機実行</text>
+          <rect x="28" y="138" width="144" height="94" rx="6" fill="#fef2f2" stroke="#fca5a5" />
+          <text x="40" y="160" font-size="12" font-weight="700" fill="#b91c1c">iOS Keychain</text>
+          <text x="40" y="178" font-size="11" fill="#7f1d1d">API / Agent 秘密鍵</text>
+          <text x="40" y="194" font-size="10" fill="#7f1d1d">ThisDeviceOnly</text>
+          <text x="40" y="210" font-size="10" fill="#7f1d1d">iCloud同期なし</text>
+          <rect x="184" y="138" width="146" height="94" rx="6" fill="#eff6ff" stroke="#93c5fd" />
+          <text x="196" y="160" font-size="12" font-weight="700" fill="#1d4ed8">UserDefaults</text>
+          <text x="196" y="178" font-size="11" fill="#1e3a8a">非秘密メタのみ</text>
+          <text x="196" y="194" font-size="10" fill="#1e3a8a">name / walletAddress</text>
+          <text x="196" y="210" font-size="10" fill="#1e3a8a">network / slippageBps</text>
+
+          <!-- Hyperliquid Cloud -->
+          <rect x="404" y="18" width="300" height="232" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5" />
+          <text x="418" y="40" font-size="13" font-weight="700" fill="#0f766e">外部クラウド: Hyperliquid (TLS 443)</text>
+          <rect x="418" y="56" width="272" height="82" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="432" y="76" font-size="12" font-weight="700" fill="#0f172a">MAINNET</text>
+          <text x="432" y="94" font-size="11" class="svg-mono" fill="#334155">https://api.hyperliquid.xyz</text>
+          <text x="432" y="110" font-size="11" class="svg-mono" fill="#0f766e">wss://api.hyperliquid.xyz/ws</text>
+          <text x="432" y="126" font-size="10" fill="#64748b">agentSource: "a"</text>
+          <rect x="418" y="150" width="272" height="82" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="432" y="170" font-size="12" font-weight="700" fill="#0f172a">TESTNET</text>
+          <text x="432" y="188" font-size="11" class="svg-mono" fill="#334155">https://api.hyperliquid-testnet.xyz</text>
+          <text x="432" y="204" font-size="11" class="svg-mono" fill="#0f766e">wss://api.hyperliquid-testnet.xyz/ws</text>
+          <text x="432" y="220" font-size="10" fill="#64748b">agentSource: "b"</text>
+
+          <!-- GitHub Actions CI -->
+          <rect x="758" y="18" width="308" height="232" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5" />
+          <text x="772" y="40" font-size="13" font-weight="700" fill="#b45309">ビルド基盤: GitHub Actions</text>
+          <rect x="772" y="56" width="280" height="58" rx="6" fill="#ffffff" stroke="#fcd34d" />
+          <text x="786" y="76" font-size="12" font-weight="700" fill="#0f172a">fxzoa/HyperTradeIOS (main)</text>
+          <text x="786" y="94" font-size="11" fill="#475569">push 時に ios-ci.yml 自動起動</text>
+          <text x="786" y="108" font-size="10" fill="#64748b">build/ と *.ipa は .gitignore 対象</text>
+          <rect x="772" y="124" width="280" height="54" rx="6" fill="#ffffff" stroke="#fcd34d" />
+          <text x="786" y="144" font-size="12" font-weight="700" fill="#0f172a">macos-latest Runner (timeout 25m)</text>
+          <text x="786" y="162" font-size="11" fill="#475569">swift test → xcodegen → iphoneos Release</text>
+          <rect x="772" y="188" width="280" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="786" y="208" font-size="12" font-weight="700" fill="#0f172a">Artifact: HyperTradeIOS-unsigned-ipa</text>
+          <text x="786" y="223" font-size="10" fill="#64748b">保持期間 14 日（gh run download で同期）</text>
+
+          <!-- Network Arrows -->
+          <line x1="344" y1="90" x2="404" y2="90" stroke="#334155" stroke-width="2" marker-end="url(#arr-p)" marker-start="url(#arr-p)" />
+          <text x="348" y="82" font-size="10" font-weight="700" fill="#334155">HTTPS/WSS</text>
+          <line x1="758" y1="210" x2="344" y2="210" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr-p)" />
+          <text x="488" y="264" font-size="11" font-weight="600" fill="#b45309">IPA 配布経路（CI Artifact → ローカル build/ → 実機インストール）</text>
+        </svg>
+        <div class="svg-caption">図 2-2: 端末信頼境界・TLS 接続先（ポート 443）・GitHub Actions macOS CI 配信経路</div>
+      </div>
+    </section>
+
+    <!-- 03. Data Processing Flow -->
+    <section class="tab-panel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden>
+      <h2>03. データ処理フロー</h2>
+      <div class="svg-box">
+        <svg viewBox="0 0 1040 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="データ処理フロー図">
+          <defs>
+            <marker id="arr-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
+            </marker>
+          </defs>
+          <rect x="14" y="26" width="176" height="96" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" />
+          <text x="26" y="50" font-size="12" font-weight="700" fill="#0f766e">1. 起動・鍵読込</text>
+          <text x="26" y="70" font-size="11" fill="#334155">UserDefaults から</text>
+          <text x="26" y="86" font-size="11" fill="#334155">WalletProfile 復元</text>
+          <text x="26" y="102" font-size="11" fill="#334155">Keychain 秘密鍵確認</text>
+
+          <rect x="220" y="26" width="184" height="96" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" />
+          <text x="232" y="50" font-size="12" font-weight="700" fill="#0f766e">2. 初期RESTスナップ</text>
+          <text x="232" y="70" font-size="11" fill="#334155">POST /info 並列取得</text>
+          <text x="232" y="86" font-size="11" fill="#334155">candleSnapshot / meta</text>
+          <text x="232" y="102" font-size="11" fill="#334155">clearinghouseState</text>
+
+          <rect x="434" y="26" width="184" height="96" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5" />
+          <text x="446" y="50" font-size="12" font-weight="700" fill="#1d4ed8">3. WS常時購読</text>
+          <text x="446" y="70" font-size="11" fill="#334155">allMids（全銘柄価格）</text>
+          <text x="446" y="86" font-size="11" fill="#334155">l2Book（選択銘柄板）</text>
+          <text x="446" y="102" font-size="11" fill="#334155">20秒間隔 JSON ping</text>
+
+          <rect x="648" y="26" width="184" height="96" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5" />
+          <text x="660" y="50" font-size="12" font-weight="700" fill="#b45309">4. 状態統合</text>
+          <text x="660" y="70" font-size="11" fill="#334155">TradingEngineActor</text>
+          <text x="660" y="86" font-size="11" fill="#334155">既存UUID/markPrice保持</text>
+          <text x="660" y="102" font-size="11" fill="#334155">5秒毎RESTポーリング同期</text>
+
+          <rect x="862" y="26" width="164" height="96" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5" />
+          <text x="874" y="50" font-size="12" font-weight="700" fill="#0f766e">5. 署名発注・描画</text>
+          <text x="874" y="70" font-size="11" fill="#334155">SwiftUI リアクティブ描画</text>
+          <text x="874" y="86" font-size="11" fill="#334155">確認アラート後に署名</text>
+          <text x="874" y="102" font-size="11" fill="#334155">POST /exchange 送信</text>
+
+          <line x1="190" y1="74" x2="218" y2="74" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-f)" />
+          <line x1="404" y1="74" x2="432" y2="74" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-f)" />
+          <line x1="618" y1="74" x2="646" y2="74" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-f)" />
+          <line x1="832" y1="74" x2="860" y2="74" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-f)" />
+
+          <path d="M 944 122 L 944 148 L 526 148 L 526 124" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr-f)" />
+          <text x="642" y="143" font-size="11" fill="#475569">約定・状態反映（WS / 5秒ポーリングで再同期）</text>
+        </svg>
+        <div class="svg-caption">図 3-1: 起動からリアルタイム購読・状態統合・署名済み発注までの処理フロー</div>
+      </div>
+
+      <div class="grid-3">
+        <div class="step-card">
+          <div class="step-num">STEP 01</div>
+          <h3>Keychain 復元 &amp; REAL 判定</h3>
+          <p><code>WalletProfileStore</code> がメタ情報と Keychain 鍵の存在を検証し、<code>isRealMode</code> を決定します。</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">STEP 02</div>
+          <h3>銘柄切替時の即時購読更新</h3>
+          <p><code>switchCoin(to:)</code> が旧銘柄の <code>l2Book</code> を <code>unsubscribe</code> し、新銘柄を即座に <code>subscribe</code> します。</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">STEP 03</div>
+          <h3>UI ちらつき防止</h3>
+          <p><code>applyLiveAccount</code> が既存 <code>Position</code> UUID と WS 最新 <code>markPrice</code> を維持するため、5秒更新でも展開中カードが閉じません。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. Core Components -->
+    <section class="tab-panel" id="panel-components" role="tabpanel" aria-labelledby="tab-components" hidden>
+      <h2>04. コアコンポーネント</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3><code>HyperTradeApp.swift</code> / <code>RootTabView.swift</code></h3>
+          <p>アプリ起動・共通ヘッダー（ウォレット識別子・接続状態・言語・テーマ・設定）・3タブ切替・<code>scenePhase</code> に連動した WS 制御。</p>
+        </div>
+        <div class="card">
+          <h3><code>TradingStore.swift</code></h3>
+          <p><code>@Observable</code> / <code>@MainActor</code> の中央ストア。WS ストリーム消費、5秒 REST ポーリング、注文・決済・変更のディスパッチを担当。</p>
+        </div>
+        <div class="card">
+          <h3><code>TradingEngineActor.swift</code></h3>
+          <p>Swift Concurrency <code>actor</code>。残高・ポジション・注文・約定・資金調達率の排他更新と、UUID・最新マーク価格の保持ロジックを実装。</p>
+        </div>
+        <div class="card">
+          <h3><code>HyperliquidWebSocket.swift</code></h3>
+          <p><code>URLSessionWebSocketTask</code> による <code>allMids</code> / <code>l2Book</code> 常時購読。20秒 JSON ping と指数バックオフ再接続を備えます。</p>
+        </div>
+        <div class="card">
+          <h3><code>HyperliquidClient.swift</code></h3>
+          <p><code>HyperliquidInfoClient</code>（<code>/info</code> 参照系）と <code>HyperliquidExchangeSigning</code> プロトコル（<code>/exchange</code> 署名契約）を定義。</p>
+        </div>
+        <div class="card">
+          <h3><code>HyperliquidExchangeSigner.swift</code></h3>
+          <p><code>21-DOT-DEV/swift-secp256k1</code>（<code>P256K</code>）＋ <code>Keccak256.swift</code> ＋ <code>MsgPackEncoder.swift</code> による EIP-712 署名実装。</p>
+        </div>
+        <div class="card">
+          <h3><code>KeychainStore.swift</code></h3>
+          <p>iOS Keychain ラッパー（<code>SystemKeychainStore</code>）と Linux テスト用 <code>InMemoryKeychainStore</code>、<code>WalletProfileStore</code>。</p>
+        </div>
+        <div class="card">
+          <h3><code>TrimNumberFormatter.swift</code></h3>
+          <p>末尾ゼロ除去、整数 USDC 表記（損益・証拠金・価値・資金調達額）、100ドル以上整数丸め（チャート価格・清算価格）。</p>
+        </div>
+        <div class="card">
+          <h3><code>L10n.swift</code> / <code>DesignTokens.swift</code></h3>
+          <p>英語・日本語・簡体字中国語の3言語辞書と、ダークティール系カラー・等幅数値フォントの共通トークン。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05. Public APIs / Event Specs -->
+    <section class="tab-panel" id="panel-api" role="tabpanel" aria-labelledby="tab-api" hidden>
+      <h2>05. 公開 API・イベント仕様</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>区分</th>
+              <th>エンドポイント / 型</th>
+              <th>用途・購読内容</th>
+              <th>状態</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>WebSocket</td>
+              <td><code>wss://.../ws</code> (<code>allMids</code>)</td>
+              <td>全銘柄の最新仲値・マーク価格を受信し、ティッカー・最新足・ポジション損益/ROE をリアルタイム更新。</td>
+              <td><span class="status-pill status-active">実装済</span></td>
+            </tr>
+            <tr>
+              <td>WebSocket</td>
+              <td><code>wss://.../ws</code> (<code>l2Book</code>)</td>
+              <td>選択中銘柄の板情報をリアルタイム更新（UI表示は売り・買い各 5 件、数量整数）。</td>
+              <td><span class="status-pill status-active">実装済</span></td>
+            </tr>
+            <tr>
+              <td>WebSocket</td>
+              <td><code>{"method":"ping"}</code></td>
+              <td>20 秒周期のアプリケーションレベル・ハートビート（切断検知時は自動再接続）。</td>
+              <td><span class="status-pill status-active">実装済</span></td>
+            </tr>
+            <tr>
+              <td>REST POST</td>
+              <td><code>/info</code> (<code>candleSnapshot</code>)</td>
+              <td>時間足別ローソク足データ取得（<code>5m</code>〜<code>1W</code>、初期 lookback 60 本）。</td>
+              <td><span class="status-pill status-active">実装済</span></td>
+            </tr>
+            <tr>
+              <td>REST POST</td>
+              <td><code>/info</code> (<code>clearinghouseState</code> / <code>openOrders</code>)</td>
+              <td>5 秒周期ポーリングおよび起動時にポジション・証拠金・出金可能残高・未約定注文を同期。</td>
+              <td><span class="status-pill status-active">実装済</span></td>
+            </tr>
+            <tr>
+              <td>REST POST</td>
+              <td><code>/exchange</code> (<code>placeOrder</code> / <code>modifyOrder</code> / <code>cancelOrder</code>)</td>
+              <td><code>HyperliquidExchangeSigner</code> で EIP-712 署名した注文送信・変更・取消。</td>
+              <td><span class="status-pill status-optional">P256K実装済</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06. External Integrations -->
+    <section class="tab-panel" id="panel-integrations" role="tabpanel" aria-labelledby="tab-integrations" hidden>
+      <h2>06. 外部連携・依存パッケージ</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>連携先 / パッケージ</th>
+              <th>プロトコル / バージョン</th>
+              <th>用途</th>
+              <th>備考</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hyperliquid MAINNET</td>
+              <td>HTTPS / WSS (TLS 443)</td>
+              <td><code>api.hyperliquid.xyz</code>（本番取引・市場データ）</td>
+              <td><code>agentSource = "a"</code></td>
+            </tr>
+            <tr>
+              <td>Hyperliquid TESTNET</td>
+              <td>HTTPS / WSS (TLS 443)</td>
+              <td><code>api.hyperliquid-testnet.xyz</code>（検証用）</td>
+              <td><code>agentSource = "b"</code></td>
+            </tr>
+            <tr>
+              <td><code>21-DOT-DEV/swift-secp256k1</code></td>
+              <td>SwiftPM <code>0.21.1</code> (<code>upToNextMinor</code>)</td>
+              <td><code>P256K</code> による recoverable ECDSA 署名</td>
+              <td><code>Package.swift</code> / <code>project.yml</code> 固定</td>
+            </tr>
+            <tr>
+              <td>GitHub Actions (<code>iOS CI</code>)</td>
+              <td><code>macos-latest</code> Runner</td>
+              <td><code>swift test</code>・XcodeGen・Simulator・署名なし IPA 生成</td>
+              <td><code>.github/workflows/ios-ci.yml</code></td>
+            </tr>
+            <tr>
+              <td>iOS Security Framework</td>
+              <td>Keychain Services</td>
+              <td>API / Agent 秘密鍵の暗号化保管</td>
+              <td>Linux テスト時は <code>InMemoryKeychainStore</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 07. Configuration & Secrets -->
+    <section class="tab-panel" id="panel-config" role="tabpanel" aria-labelledby="tab-config" hidden>
+      <h2>07. 設定・秘密情報管理</h2>
+      <p>本リポジトリは <code>.env</code> ファイルを使用しません。秘密鍵はアプリ内の Keychain 登録シートから入力し、リポジトリや <code>UserDefaults</code> には一切保存しません。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>保存先 / キー名</th>
+              <th>種別</th>
+              <th>保存内容（秘密値はマスク）</th>
+              <th>保護レベル</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>iOS Keychain (<code>kSecClassGenericPassword</code>)</td>
+              <td>秘密情報</td>
+              <td>Hyperliquid API / Agent 秘密鍵（<code>[REDACTED]</code>、<code>0x</code>+64桁hex検証済）</td>
+              <td><code>WhenUnlockedThisDeviceOnly</code>（iCloud 非同期）</td>
+            </tr>
+            <tr>
+              <td>UserDefaults <code>com.hypertrade.ios.wallet-profile</code></td>
+              <td>非秘密メタ</td>
+              <td><code>name</code>, <code>walletAddress</code>, <code>network</code>, <code>slippageBps</code></td>
+              <td>秘密鍵フィールドを含まない構造体</td>
+            </tr>
+            <tr>
+              <td><code>project.yml</code> <code>PRODUCT_BUNDLE_IDENTIFIER</code></td>
+              <td>ビルド設定</td>
+              <td><code>com.hypertrade.ios</code></td>
+              <td>公開構成値</td>
+            </tr>
+            <tr>
+              <td><code>project.yml</code> <code>ASSETCATALOG_COMPILER_APPICON_NAME</code></td>
+              <td>ビルド設定</td>
+              <td><code>AppIcon</code>（<code>1024x1024</code> RGB PNG）</td>
+              <td>公開構成値</td>
+            </tr>
+            <tr>
+              <td><code>.gitignore</code></td>
+              <td>漏洩防止</td>
+              <td><code>build/</code>, <code>*.ipa</code> などを追跡対象外に指定</td>
+              <td>Git 履歴に秘密情報・IPA なし確認済</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout callout-info">
+        <strong>メールログイン削除済み:</strong> 以前のメール/2FA UI（<code>AuthService.swift</code>）はコミット <code>ec9823b</code> で完全削除し、API / Agent 秘密鍵（Keychain）方式のみに一本化しています。
+      </div>
+    </section>
+
+    <!-- 08. Prerequisites -->
+    <section class="tab-panel" id="panel-prereq" role="tabpanel" aria-labelledby="tab-prereq" hidden>
+      <h2>08. 前提環境・要件</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>実機 / 実行要件</h3>
+          <ul>
+            <li><strong>OS:</strong> iOS 17.0 以上（iPhone 縦画面固定）</li>
+            <li><strong>ネットワーク:</strong> <code>api.hyperliquid.xyz</code> / <code>api.hyperliquid-testnet.xyz</code>（443/TCP）へ接続可能</li>
+            <li><strong>アカウント:</strong> Hyperliquid ウォレットアドレス（<code>0x</code> 42文字）およびトレード権限のみの API / Agent 秘密鍵</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>開発 / ビルド要件</h3>
+          <ul>
+            <li><strong>macOS ビルド:</strong> Xcode（Swift 5.10 対応）、XcodeGen（<code>brew install xcodegen</code>）</li>
+            <li><strong>CI 代替ビルド:</strong> GitHub Actions <code>macos-latest</code>（Linux 環境には Swift/Xcode がないため CI でビルド＆テスト）</li>
+            <li><strong>配布ツール:</strong> <code>gh</code> CLI（署名なし IPA Artifact の取得に使用）</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. Setup & Run Verification -->
+    <section class="tab-panel" id="panel-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+      <h2>09. セットアップと検証手順</h2>
+      <h3>macOS / Xcode でのローカルビルド・テスト</h3>
+      <pre><code>cd /path/to/HyperTradeIOS
+swift test
+xcodegen generate
+open HyperTradeIOS.xcodeproj</code></pre>
+
+      <h3>GitHub Actions CI から最新 IPA をローカルへ同期</h3>
+      <pre><code>gh run list --repo fxzoa/HyperTradeIOS --limit 5
+gh run download &lt;RUN_ID&gt; --repo fxzoa/HyperTradeIOS \
+  -n HyperTradeIOS-unsigned-ipa -D /tmp/ipa_dl
+cp /tmp/ipa_dl/HyperTradeIOS-unsigned.ipa ./build/HyperTradeIOS-unsigned.ipa
+sha256sum ./build/HyperTradeIOS-unsigned.ipa</code></pre>
+
+      <h3>最新ビルド検証実績</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>項目</th>
+              <th>実績値</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>最新コミット</td>
+              <td><code>1352a58</code>（<code>feat: add 1024x1024 BTC app icon asset catalog</code>）</td>
+              <td><span class="status-pill status-active">反映済</span></td>
+            </tr>
+            <tr>
+              <td>GitHub Actions Run</td>
+              <td><code>52476193396</code>（<code>build-and-test</code> / 所要時間 <code>3m53s</code>）</td>
+              <td><span class="status-pill status-ci">SUCCESS</span></td>
+            </tr>
+            <tr>
+              <td>ローカル IPA サイズ</td>
+              <td><code>3,697,595 bytes</code>（約 <code>3.70 MB</code>）</td>
+              <td><span class="status-pill status-active">検証済</span></td>
+            </tr>
+            <tr>
+              <td>SHA-256</td>
+              <td><code>dc1483362a86ca7f1c3aeede82a8755d893a75f1def9d459546c5e7b38214dd0</code></td>
+              <td><span class="status-pill status-active">一致確認</span></td>
+            </tr>
+            <tr>
+              <td>アプリアイコン同梱</td>
+              <td><code>AppIcon60x60@2x.png</code> / <code>AppIcon76x76@2x~ipad.png</code> / <code>Assets.car</code></td>
+              <td><span class="status-pill status-active">同梱確認</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 10. Constraints & Recovery -->
+    <section class="tab-panel" id="panel-recovery" role="tabpanel" aria-labelledby="tab-recovery" hidden>
+      <h2>10. 制約事項と障害復旧</h2>
+      <div class="callout callout-warn">
+        <strong>macOS ランナー待機タイムアウト:</strong> GitHub Actions の <code>macos-latest</code> は混雑時に 15 分前後キュー待機し、<code>steps: []</code> のまま <code>cancelled</code> になることがあります。コードエラーではないため <code>gh run rerun &lt;RUN_ID&gt;</code> または再 push で復旧します。
+      </div>
+      <div class="callout callout-danger">
+        <strong>API / Agent 秘密鍵の漏洩疑い時:</strong> 直ちに Hyperliquid Web UI の API ウォレット設定から該当キーを <strong>Revoke（失効）</strong> し、新規発行した鍵をアプリ内の Keychain 登録画面で上書きしてください（API 鍵権限はトレード限定であり出金不可）。
+      </div>
+      <ul>
+        <li><strong>旧 IPA の取り違え防止:</strong> 画面が古い場合は再インストール前に <code>sha256sum build/HyperTradeIOS-unsigned.ipa</code> で最新 CI ハッシュと照合してください。</li>
+        <li><strong>WebSocket 切断:</strong> <code>HyperliquidWebSocket</code> は 20 秒 ping 失敗時に自動キャンセルし、指数バックオフで再接続します。</li>
+        <li><strong>Linux 開発環境制約:</strong> ローカル Linux には <code>swift</code> / Xcode がないため、コンパイルおよび <code>swift test</code> は常に GitHub Actions で検証します。</li>
+        <li><strong>実注文の安全性:</strong> 本番発注の検証前には、まず <code>TESTNET</code> プロファイルで署名・発注・取消を確認することを推奨します。</li>
+      </ul>
+    </section>
+
+    <!-- 11. Related Services & Files -->
+    <section class="tab-panel" id="panel-related" role="tabpanel" aria-labelledby="tab-related" hidden>
+      <h2>11. 関連ファイル・リポジトリ構成</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>パス</th>
+              <th>役割</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>project.yml</code></td><td>XcodeGen プロジェクト定義（<code>AppIcon</code> / <code>P256K</code> 依存含む）</td></tr>
+            <tr><td><code>Package.swift</code></td><td>SwiftPM 定義（<code>HyperTradeCore</code> ライブラリ・単体テスト）</td></tr>
+            <tr><td><code>.github/workflows/ios-ci.yml</code></td><td>自動テスト・Xcode ビルド・署名なし IPA 生成パイプライン</td></tr>
+            <tr><td><code>Sources/HyperTradeIOS/Resources/Assets.xcassets/</code></td><td>1024×1024 不透明 RGB PNG の BTC アプリアイコン一式</td></tr>
+            <tr><td><code>Sources/HyperTradeIOS/Core/</code></td><td>モデル・暗号（Keccak256/MsgPack）・Keychain・WS/REST・Actor 状態管理</td></tr>
+            <tr><td><code>Sources/HyperTradeIOS/Features/</code></td><td><code>Markets</code> / <code>Trade</code> / <code>SharedLedger</code> / <code>Account</code> / <code>Modals</code> 各画面</td></tr>
+            <tr><td><code>Tests/HyperTradeCoreTests/TradingCoreTests.swift</code></td><td>フォーマット・バリデーション・状態管理の単体テスト</td></tr>
+            <tr><td><code>README.md</code></td><td>簡易 Markdown 版プロジェクト説明</td></tr>
+            <tr><td><code>build/HyperTradeIOS-unsigned.ipa</code></td><td>最新 CI から取得した署名なし実機用 IPA（Git 追跡対象外）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      HyperTradeIOS Technical Specification — Standalone HTML (Zero External CDN / Offline Printable) — Generated from HEAD <code>1352a58</code>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('.tab-btn[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('.tab-panel[role="tabpanel"]'));
+
+      function activate(hashName, pushHistory) {
+        const target = tabs.find(t => t.dataset.hash === hashName) || tabs[0];
+        const targetPanelId = target.getAttribute('aria-controls');
+
+        tabs.forEach(t => {
+          const isActive = t === target;
+          t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        panels.forEach(p => {
+          p.hidden = p.id !== targetPanelId;
+        });
+
+        if (pushHistory) {
+          history.replaceState(null, '', '#' + target.dataset.hash);
+        }
+      }
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => activate(tab.dataset.hash, true));
+      });
+
+      window.addEventListener('hashchange', () => {
+        const h = (location.hash || '').replace(/^#/, '');
+        if (h) activate(h, false);
+      });
+
+      const initial = (location.hash || '').replace(/^#/, '');
+      activate(initial || 'overview', false);
+    })();
+  </script>
+</body>
+</html>
