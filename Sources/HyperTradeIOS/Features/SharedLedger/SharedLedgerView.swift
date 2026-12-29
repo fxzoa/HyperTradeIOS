@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum LedgerTab: Hashable {
-    case balances, positions, openOrders, tradeHistory, fundingHistory, orderHistory
+    case positions, openOrders, tradeHistory, fundingHistory, orderHistory, balances
 }
 
 struct SharedLedgerView: View {
@@ -24,12 +24,12 @@ struct SharedLedgerView: View {
         VStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    subTab(.balances, "\(store.t(.ledgerBalances)) (\(store.balances.count))")
                     subTab(.positions, "\(store.t(.ledgerPositions)) (\(store.positions.count))")
                     subTab(.openOrders, "\(store.t(.ledgerOpenOrders)) (\(store.openOrders.count))")
                     subTab(.tradeHistory, store.t(.ledgerTradeHistory))
                     subTab(.fundingHistory, store.t(.ledgerFundingHistory))
                     subTab(.orderHistory, store.t(.ledgerOrderHistory))
+                    subTab(.balances, "\(store.t(.ledgerBalances)) (\(store.balances.count))")
                 }
                 .padding(.horizontal, 8)
             }
