@@ -202,40 +202,49 @@ struct PairHeaderView<TrailingContent: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Button(action: onTapPair) {
                     VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: 3) {
+                        HStack(spacing: 2) {
                             Text(store.activeTicker.baseAsset)
                                 .font(.system(size: 13, weight: .semibold))
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Image(systemName: "chevron.down")
-                                .font(.system(size: 9))
+                                .font(.system(size: 8))
                                 .foregroundStyle(DesignTokens.textSecondary)
                         }
                         Text("\(store.activeTicker.maxLeverage)x")
                             .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
                             .foregroundStyle(DesignTokens.accentTeal)
                     }
                 }
                 .buttonStyle(.plain)
+                .fixedSize(horizontal: true, vertical: false)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
                         .font(.system(size: 13, weight: .semibold))
                         .tabularNumber()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .foregroundStyle(DesignTokens.textPrimary)
                     let sign = store.activeTicker.change24h >= 0 ? "+" : ""
                     Text("\(sign)\(TrimNumberFormatter.formatPrice(store.activeTicker.change24h, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPercent(store.activeTicker.change24hPercent, maxDecimals: 2, signed: true))")
                         .font(.system(size: 9, weight: .medium))
                         .tabularNumber()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(store.activeTicker.change24h >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                 }
 
-                Spacer(minLength: 4)
+                Spacer(minLength: 2)
 
                 trailingContent()
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
 
                 if showStatsButton {
                     Button {

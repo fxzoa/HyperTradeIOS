@@ -39,7 +39,7 @@ struct TradeView: View {
         ScrollView {
             VStack(spacing: 5) {
                 PairHeaderView(store: store, showStatsButton: false, onTapPair: onTapPair) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 3) {
                         pickerPill(orderType == .limit ? store.t(.limitOrder) : store.t(.marketOrder)) {
                             orderType = orderType == .limit ? .market : .limit
                         }
@@ -331,19 +331,22 @@ struct TradeView: View {
 
     private func pickerPill(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 3) {
+            HStack(spacing: 2) {
                 Text(title)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8))
+                    .font(.system(size: 7))
             }
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(DesignTokens.textPrimary)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 6)
             .padding(.vertical, 5)
             .background(DesignTokens.surfaceInput)
             .clipShape(RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(DesignTokens.border, lineWidth: 1))
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func summaryRow(_ label: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
