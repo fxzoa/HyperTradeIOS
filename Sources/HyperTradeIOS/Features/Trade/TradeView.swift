@@ -3,17 +3,17 @@ import SwiftUI
 struct TradeView: View {
     @Bindable var store: TradingStore
     var onTapPair: () -> Void = {}
-    @State private var selectedSide: TradeSide = .long
-    @State private var orderType: OrderType = .limit
+    @State var selectedSide: TradeSide = .long
+    @State var orderType: OrderType = .limit
     @State private var marginMode: MarginMode = .cross
-    @State private var priceText: String = "0.22782"
+    @State var priceText: String = "0.22782"
     @State private var sizeText: String = "100"
     @State private var sliderPercent: Double = 0
     @FocusState private var isSizeFocused: Bool
     @State private var reduceOnly: Bool = false
     @State private var tif: TimeInForce = .gtc
 
-    private let tickOptions: [Double] = [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
+    let tickOptions: [Double] = [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
 
     private var maxOrderUSDC: Double {
         let leverage = Double(max(store.activeTicker.maxLeverage, 1))

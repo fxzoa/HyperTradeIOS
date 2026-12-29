@@ -82,7 +82,7 @@ extension SharedLedgerView {
 
                             Button {
                                 withAnimation(.easeInOut(duration: 0.16)) {
-                                    expandedOrders.remove(order.id)
+                                    _ = expandedOrders.remove(order.id)
                                 }
                             } label: {
                                 Image(systemName: "chevron.up")
