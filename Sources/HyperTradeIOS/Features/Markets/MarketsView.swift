@@ -98,11 +98,13 @@ struct MarketsView: View {
 
 private struct CandlestickChartCard: View {
     @Bindable var store: TradingStore
+    @State private var selectedTimeframe: String = "1H"
+    private let timeframes = ["5m", "15m", "1H", "4H", "1D", "1W"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("\(store.activeTicker.symbol) · 1h")
+                Text("\(store.activeTicker.symbol) · \(selectedTimeframe)")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
 
@@ -134,6 +136,26 @@ private struct CandlestickChartCard: View {
                     .font(.system(size: 12, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.accentTeal)
+            }
+
+            // Timeframe selector bar (5m / 15m / 1H / 4H / 1D / 1W)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(timeframes, id: \.self) { tf in
+                        let isActive = selectedTimeframe == tf
+                        Button {
+                            selectedTimeframe = tf
+                        } label: {
+                            Text(tf)
+                                .font(.system(size: 10, weight: isActive ? .bold : .medium))
+                                .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textSecondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(isActive ? DesignTokens.accentTealMuted : DesignTokens.surfaceInput)
+                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                }
             }
 
             let candles = store.candles

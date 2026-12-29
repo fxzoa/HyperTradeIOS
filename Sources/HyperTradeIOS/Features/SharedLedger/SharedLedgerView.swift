@@ -10,6 +10,9 @@ struct SharedLedgerView: View {
     @State private var expandedPositions: Set<UUID> = []
     @State private var expandedOrders: Set<UUID> = []
     @State private var expandedHistory: Set<UUID> = []
+    @State private var expandedFills: Set<UUID> = []
+    @State private var expandedFunding: Set<UUID> = []
+    @State private var expandedBalances: Set<String> = []
     @State private var hideSmallBalances: Bool = false
 
     var body: some View {
@@ -232,27 +235,52 @@ struct SharedLedgerView: View {
 
     private var balancesSection: some View {
         VStack(spacing: 8) {
-            Toggle(store.t(.hideSmallBalances), isOn: $hideSmallBalances)
+            HStack {
+                Toggle(store.t(.hideSmallBalances), isOn: $hideSmallBalances)
+                    .font(.system(size: 11))
+                    .foregroundStyle(DesignTokens.textSecondary)
+                    .tint(DesignTokens.accentTeal)
+                Button(expandedBalances.isEmpty ? store.t(.expandAll) : store.t(.collapseAll)) {
+                    if expandedBalances.isEmpty {
+                        expandedBalances = Set(store.balances.map(\.asset))
+                    } else {
+                        expandedBalances.removeAll()
+                    }
+                }
                 .font(.system(size: 11))
-                .foregroundStyle(DesignTokens.textSecondary)
-                .tint(DesignTokens.accentTeal)
-                .padding(.horizontal, 12)
+                .foregroundStyle(DesignTokens.accentTeal)
+            }
+            .padding(.horizontal, 12)
 
             ForEach(store.balances.filter { !hideSmallBalances || $0.usdcValue >= 1.0 }) { b in
-                HStack {
-                    Text(b.asset)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(DesignTokens.textPrimary)
-                    Spacer()
-                    Text(String(format: "$%.2f", b.usdcValue))
-                        .font(.system(size: 12))
-                        .tabularNumber()
-                        .foregroundStyle(DesignTokens.textPrimary)
-                    Spacer()
-                    Text(String(format: "%.2f", b.total))
-                        .font(.system(size: 12))
-                        .tabularNumber()
-                        .foregroundStyle(DesignTokens.textSecondary)
+                let isExpanded = expandedBalances.contains(b.asset)
+                VStack(spacing: 8) {
+                    Button {
+                        if isExpanded { expandedBalances.remove(b.asset) } else { expandedBalances.insert(b.asset) }
+                    } label: {
+                        HStack {
+                            Text(b.asset)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(DesignTokens.textPrimary)
+                            Spacer()
+                            Text(String(format: "$%.2f", b.usdcValue))
+                                .font(.system(size: 12))
+                                .tabularNumber()
+                                .foregroundStyle(DesignTokens.textPrimary)
+                            Spacer()
+                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 10))
+                                .foregroundStyle(DesignTokens.textSecondary)
+                        }
+                    }
+                    if isExpanded {
+                        Divider().background(DesignTokens.border)
+                        HStack {
+                            metricCell(store.t(.quantity), String(format: "%.4f %@", b.total, b.asset))
+                            Spacer()
+                            metricCell("USDC", String(format: "$%.2f", b.usdcValue))
+                        }
+                    }
                 }
                 .padding(10)
                 .tradingCardStyle()
@@ -263,33 +291,48 @@ struct SharedLedgerView: View {
 
     private var tradeHistorySection: some View {
         VStack(spacing: 8) {
-            ForEach(store.tradeHistory) { fill in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("\(fill.baseAsset) \(fill.actionLabel)")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(fill.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                        Spacer()
-                        Text(String(format: "%.5f", fill.price))
-                            .font(.system(size: 12))
-                            .tabularNumber()
-                            .foregroundStyle(DesignTokens.textPrimary)
-                        Spacer()
-                        Text(formatSize(fill.size))
-                            .font(.system(size: 12))
-                            .tabularNumber()
-                            .foregroundStyle(DesignTokens.textSecondary)
+            HStack {
+                Spacer()
+                Button(expandedFills.isEmpty ? store.t(.expandAll) : store.t(.collapseAll)) {
+                    if expandedFills.isEmpty {
+                        expandedFills = Set(store.tradeHistory.map(\.id))
+                    } else {
+                        expandedFills.removeAll()
                     }
-                    HStack {
-                        Text("\(store.t(.fee)): $\(String(format: "%.2f", fill.feeUSDC))")
-                        Spacer()
-                        if let closed = fill.closedPnLUSDC {
-                            Text("\(store.t(.closedPnl)): $\(String(format: "%.2f", closed))")
-                                .foregroundStyle(closed >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(DesignTokens.accentTeal)
+            }
+            .padding(.horizontal, 12)
+
+            ForEach(store.tradeHistory) { fill in
+                let isExpanded = expandedFills.contains(fill.id)
+                VStack(spacing: 8) {
+                    Button {
+                        if isExpanded { expandedFills.remove(fill.id) } else { expandedFills.insert(fill.id) }
+                    } label: {
+                        HStack {
+                            Text("\(fill.baseAsset) \(fill.actionLabel)")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(fill.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            Spacer()
+                            Text(String(format: "%.5f", fill.price))
+                                .font(.system(size: 12))
+                                .tabularNumber()
+                                .foregroundStyle(DesignTokens.textPrimary)
+                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 10))
+                                .foregroundStyle(DesignTokens.textSecondary)
                         }
                     }
-                    .font(.system(size: 10))
-                    .foregroundStyle(DesignTokens.textSecondary)
+                    if isExpanded {
+                        Divider().background(DesignTokens.border)
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
+                            metricCell(store.t(.quantity), formatSize(fill.size))
+                            metricCell(store.t(.fee), String(format: "$%.2f", fill.feeUSDC))
+                            metricCell(store.t(.closedPnl), fill.closedPnLUSDC.map { String(format: "$%.2f", $0) } ?? "--", valueColor: (fill.closedPnLUSDC ?? 0) >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                        }
+                    }
                 }
                 .padding(10)
                 .tradingCardStyle()
@@ -300,21 +343,48 @@ struct SharedLedgerView: View {
 
     private var fundingHistorySection: some View {
         VStack(spacing: 8) {
+            HStack {
+                Spacer()
+                Button(expandedFunding.isEmpty ? store.t(.expandAll) : store.t(.collapseAll)) {
+                    if expandedFunding.isEmpty {
+                        expandedFunding = Set(store.fundingHistory.map(\.id))
+                    } else {
+                        expandedFunding.removeAll()
+                    }
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(DesignTokens.accentTeal)
+            }
+            .padding(.horizontal, 12)
+
             ForEach(store.fundingHistory) { item in
-                HStack {
-                    Text("\(item.baseAsset) \(item.side.isLong ? "Long" : "Short")")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(item.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                    Spacer()
-                    Text(String(format: "%.4f%%", item.ratePercent))
-                        .font(.system(size: 12))
-                        .tabularNumber()
-                        .foregroundStyle(item.ratePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                    Spacer()
-                    Text(String(format: "%.4f USDC", item.paymentUSDC))
-                        .font(.system(size: 12))
-                        .tabularNumber()
-                        .foregroundStyle(item.paymentUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                let isExpanded = expandedFunding.contains(item.id)
+                VStack(spacing: 8) {
+                    Button {
+                        if isExpanded { expandedFunding.remove(item.id) } else { expandedFunding.insert(item.id) }
+                    } label: {
+                        HStack {
+                            Text("\(item.baseAsset) \(item.side.isLong ? "Long" : "Short")")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(item.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            Spacer()
+                            Text(String(format: "%.4f USDC", item.paymentUSDC))
+                                .font(.system(size: 12))
+                                .tabularNumber()
+                                .foregroundStyle(item.paymentUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 10))
+                                .foregroundStyle(DesignTokens.textSecondary)
+                        }
+                    }
+                    if isExpanded {
+                        Divider().background(DesignTokens.border)
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
+                            metricCell(store.t(.rate), String(format: "%.4f%%", item.ratePercent), valueColor: item.ratePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                            metricCell(store.t(.quantity), formatSize(item.positionSize))
+                            metricCell(store.t(.payment), String(format: "%.4f", item.paymentUSDC), valueColor: item.paymentUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                        }
+                    }
                 }
                 .padding(10)
                 .tradingCardStyle()
