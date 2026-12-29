@@ -90,17 +90,6 @@ private struct TopPersistentBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(DesignTokens.textPrimary)
-
-            HStack(spacing: -5) {
-                Circle().fill(DesignTokens.accentTeal).frame(width: 11, height: 11)
-                Circle().fill(DesignTokens.accentTeal.opacity(0.65)).frame(width: 9, height: 9)
-            }
-
-            Spacer()
-
             Button(action: onTapAccount) {
                 HStack(spacing: 5) {
                     Text(store.walletProfile?.shortAddress ?? store.authSession?.shortLabel ?? store.t(.login))
