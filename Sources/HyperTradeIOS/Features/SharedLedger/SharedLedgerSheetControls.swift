@@ -10,7 +10,7 @@ func autoPriceStep(for price: Double) -> Double {
     return 0.00001
 }
 
-private func autoSizeStep(for size: Double) -> Double {
+func autoSizeStep(for size: Double) -> Double {
     if size >= 1_000 { return 10 }
     if size >= 100 { return 1 }
     if size >= 10 { return 0.1 }
@@ -18,7 +18,7 @@ private func autoSizeStep(for size: Double) -> Double {
     return 0.001
 }
 
-private struct StepperInputCard: View {
+struct StepperInputCard: View {
     let title: String
     let unit: String
     @Binding var text: String
@@ -107,7 +107,7 @@ private struct StepperInputCard: View {
     }
 }
 
-private struct SheetPrimaryButton: View {
+struct SheetPrimaryButton: View {
     let title: String
     let isEnabled: Bool
     let action: () -> Void

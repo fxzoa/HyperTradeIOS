@@ -105,7 +105,7 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(snap.markets.count, before.markets.count + 1)
         XCTAssertNil(snap.markets.first(where: { $0.baseAsset == "OLD" }))
         XCTAssertEqual(snap.markets.first?.baseAsset, "ARB")
-        XCTAssertEqual(snap.markets.first?.category, "Perp")
+        XCTAssertEqual(snap.markets.first?.category, "Layer 2")
         XCTAssertEqual(snap.markets.first?.maxLeverage, 20)
         XCTAssertEqual(snap.markets.first?.priceDecimals, 4)
 

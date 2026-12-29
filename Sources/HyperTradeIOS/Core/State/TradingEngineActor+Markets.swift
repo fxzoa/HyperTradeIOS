@@ -110,7 +110,7 @@ extension TradingEngineActor {
         MarketTicker(
             symbol: "\(ctx.coin)-USDC",
             baseAsset: ctx.coin,
-            category: "Perp",
+            category: CoinCategoryCatalog.category(for: ctx.coin),
             maxLeverage: max(1, ctx.maxLeverage ?? 1),
             markPrice: ctx.markPx,
             oraclePrice: ctx.oraclePx,

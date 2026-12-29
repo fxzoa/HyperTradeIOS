@@ -16,7 +16,7 @@ struct PairSelectorSheet: View {
     @State private var sortColumn: MarketSortColumn = .volume
     @State private var sortAscending: Bool = false
 
-    private let categories = ["All", "Favorites", "Perp", "Layer 1", "AI", "DeFi"]
+    private let categories = CoinCategoryCatalog.orderedCategories
 
     private var filteredMarkets: [MarketTicker] {
         let filtered = store.markets.filter { market in
