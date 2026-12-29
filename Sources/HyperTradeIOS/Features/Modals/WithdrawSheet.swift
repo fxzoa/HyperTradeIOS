@@ -1,58 +1,59 @@
 import SwiftUI
 
+private struct WithdrawAssetConfig {
+    let networkName: String
+    let addressPlaceholder: String
+    let minAmount: Double
+    let minAmountLabel: String
+    let feeLabel: String
+    let etaLabel: String
+    let providerNotice: String
+    let amountDecimals: Int
+}
+
 enum WithdrawAsset: String, CaseIterable, Identifiable {
     case usdc = "USDC"
     case sol = "SOL"
 
     var id: String { rawValue }
 
-    var networkName: String {
+    private var config: WithdrawAssetConfig {
         switch self {
-        case .usdc: return "Arbitrum"
-        case .sol: return "Solana"
+        case .usdc:
+            return WithdrawAssetConfig(
+                networkName: "Arbitrum",
+                addressPlaceholder: "0x...",
+                minAmount: 0.40,
+                minAmountLabel: "Min $0.40",
+                feeLabel: "-",
+                etaLabel: "~20s",
+                providerNotice: "Powered by Across. Pending withdrawals appear after Across API confirms the transfer.",
+                amountDecimals: 2
+            )
+        case .sol:
+            return WithdrawAssetConfig(
+                networkName: "Solana",
+                addressPlaceholder: "Solana address",
+                minAmount: 0.12,
+                minAmountLabel: "Min 0.12 SOL",
+                feeLabel: "~0.000008 SOL (< $0.01)",
+                etaLabel: "~4m",
+                providerNotice: "Powered by Unit. Pending withdrawals appear after Unit API confirms the transfer.",
+                amountDecimals: 4
+            )
         }
     }
 
-    var addressPlaceholder: String {
-        switch self {
-        case .usdc: return "0x..."
-        case .sol: return "Solana address"
-        }
-    }
+    var networkName: String { config.networkName }
+    var addressPlaceholder: String { config.addressPlaceholder }
+    var minAmount: Double { config.minAmount }
+    var minAmountLabel: String { config.minAmountLabel }
+    var feeLabel: String { config.feeLabel }
+    var etaLabel: String { config.etaLabel }
+    var providerNotice: String { config.providerNotice }
 
-    var minAmount: Double {
-        switch self {
-        case .usdc: return 0.40
-        case .sol: return 0.12
-        }
-    }
-
-    var minAmountLabel: String {
-        switch self {
-        case .usdc: return "Min $0.40"
-        case .sol: return "Min 0.12 SOL"
-        }
-    }
-
-    var feeLabel: String {
-        switch self {
-        case .usdc: return "-"
-        case .sol: return "~0.000008 SOL (< $0.01)"
-        }
-    }
-
-    var etaLabel: String {
-        switch self {
-        case .usdc: return "~20s"
-        case .sol: return "~4m"
-        }
-    }
-
-    var providerNotice: String {
-        switch self {
-        case .usdc: return "Powered by Across. Pending withdrawals appear after Across API confirms the transfer."
-        case .sol: return "Powered by Unit. Pending withdrawals appear after Unit API confirms the transfer."
-        }
+    func formatAmount(_ value: Double) -> String {
+        String(format: "%.\(config.amountDecimals)f", value)
     }
 
     func isValidAddress(_ address: String) -> Bool {
@@ -161,9 +162,9 @@ struct WithdrawSheet: View {
                                 .foregroundStyle(DesignTokens.textPrimary)
 
                             Button {
-                                amountText = String(format: selectedAsset == .usdc ? "%.2f" : "%.4f", availableBalance)
+                                amountText = selectedAsset.formatAmount(availableBalance)
                             } label: {
-                                Text("MAX: \(String(format: selectedAsset == .usdc ? "%.2f" : "%.2f", availableBalance)) \(selectedAsset.rawValue)")
+                                Text("MAX: \(selectedAsset.formatAmount(availableBalance)) \(selectedAsset.rawValue)")
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(DesignTokens.accentTeal)
                             }

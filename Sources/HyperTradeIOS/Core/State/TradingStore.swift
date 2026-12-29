@@ -119,8 +119,7 @@ public final class TradingStore {
 
     public func tickDecimals(for tick: Double) -> Int {
         if tick >= 1 { return 0 }
-        let raw = String(format: "%.5f", tick)
-        let trimmed = raw.replacingOccurrences(of: "0+$", with: "", options: .regularExpression)
+        let trimmed = TrimNumberFormatter.format(tick, maxDecimals: 5)
         if let dot = trimmed.firstIndex(of: ".") {
             return trimmed.distance(from: trimmed.index(after: dot), to: trimmed.endIndex)
         }

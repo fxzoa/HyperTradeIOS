@@ -7,7 +7,7 @@ UI表示言語は **English (`en`) / 日本語 (`ja`) / 简体中文 (`zh-Hans`)
 
 1. **データ受信・同期層 (`Core/Network/`)**
    - `MarketStreamProtocol`: ライブ接続とモック配信の共通インターフェース
-   - `WebSocketClient`: `URLSessionWebSocketTask`＋指数バックオフ再接続＋Ping/Pongハートビート監視
+   - `HyperliquidWebSocket`: `URLSessionWebSocketTask`（`allMids` / `l2Book`）＋指数バックオフ再接続＋JSON ping ハートビート監視
    - `MockMarketStream`: 認証情報不要のオフライン検証用Tickストリーム
 2. **高頻度バッファ・描画層 (`Core/Buffer/`, `Features/Markets/`)**
    - `RingBuffer<T>`: 固定長・スレッドセーフなリングバッファ（ローソク足 / Tick 保持）
