@@ -248,14 +248,14 @@ struct SharedLedgerView: View {
                                 metricCell(store.t(.markPrice), TrimNumberFormatter.formatPriceGrouped(pos.markPrice, decimals: 5))
                                 metricCell(
                                     store.t(.liqPrice),
-                                    pos.liquidationPrice > 0 ? TrimNumberFormatter.formatPriceGrouped(pos.liquidationPrice, decimals: 5) : "—",
+                                    pos.liquidationPrice > 0 ? TrimNumberFormatter.formatChartPrice(pos.liquidationPrice, decimals: 5) : "—",
                                     valueColor: pos.liquidationPrice > 0 ? DesignTokens.accentCoral : DesignTokens.textTertiary
                                 )
                                 metricCell(store.t(.positionValue), "\(TrimNumberFormatter.formatIntegerUSDC(pos.positionValueUSDC, withSymbol: false)) USDC")
                                 metricCell(store.t(.margin), TrimNumberFormatter.formatIntegerUSDC(pos.marginUSDC))
                                 metricCell(
                                     store.t(.funding),
-                                    TrimNumberFormatter.formatUSDC(pos.fundingPaidUSDC),
+                                    TrimNumberFormatter.formatIntegerUSDC(pos.fundingPaidUSDC),
                                     valueColor: pos.fundingPaidUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
                                 )
                             }
