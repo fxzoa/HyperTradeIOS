@@ -155,14 +155,6 @@ final class TradingCoreTests: XCTestCase {
         }
     }
 
-    func testTwoStepEmailAndTotpAuthFlow() async throws {
-        let auth = LocalTwoStepAuthService()
-        try await auth.sendEmailCode(to: "trader@example.com")
-        let token = try await auth.verifyEmailCode(email: "trader@example.com", code: "123456")
-        let ok = try await auth.verifyTotpCode(email: "trader@example.com", emailToken: token, code: "654321")
-        XCTAssertTrue(ok)
-    }
-
     func testKeccak256KnownVectors() {
         XCTAssertEqual(
             Keccak256.hash("").hexString,

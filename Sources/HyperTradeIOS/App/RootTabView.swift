@@ -92,7 +92,7 @@ private struct TopPersistentBar: View {
         HStack(spacing: 8) {
             Button(action: onTapAccount) {
                 HStack(spacing: 5) {
-                    Text(store.walletProfile?.shortAddress ?? store.authSession?.shortLabel ?? store.t(.login))
+                    Text(store.walletProfile?.shortAddress ?? store.t(.login))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(DesignTokens.textPrimary)
                     Image(systemName: "chevron.down")
@@ -206,8 +206,9 @@ struct PairHeaderView<TrailingContent: View>: View {
                 Button(action: onTapPair) {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 3) {
-                            Text(store.activeTicker.symbol)
+                            Text(store.activeTicker.baseAsset)
                                 .font(.system(size: 13, weight: .semibold))
+                                .lineLimit(1)
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 9))

@@ -36,35 +36,6 @@ public enum ChartStyleType: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 }
 
-public enum TwoFAMethod: String, CaseIterable, Identifiable, Sendable {
-    case email
-    case googleAuthenticator
-
-    public var id: String { rawValue }
-}
-
-public struct AuthSession: Sendable, Equatable {
-    public let email: String
-    public let method: TwoFAMethod
-    public let isLiveConnected: Bool
-    public let walletAddress: String?
-
-    public init(email: String, method: TwoFAMethod, isLiveConnected: Bool = false, walletAddress: String? = nil) {
-        self.email = email
-        self.method = method
-        self.isLiveConnected = isLiveConnected
-        self.walletAddress = walletAddress
-    }
-
-    public var shortLabel: String {
-        if let addr = walletAddress, addr.count > 12 {
-            return "\(addr.prefix(6))...\(addr.suffix(4))"
-        }
-        let prefix = email.split(separator: "@").first.map(String.init) ?? email
-        return prefix.count > 8 ? "\(prefix.prefix(8))..." : "\(prefix)@..."
-    }
-}
-
 public struct SettingsState: Sendable, Equatable {
     public var keepAlive: Bool = true
     public var orderConfirm: Bool = true

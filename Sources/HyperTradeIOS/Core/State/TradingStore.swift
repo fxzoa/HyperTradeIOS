@@ -20,7 +20,6 @@ public final class TradingStore {
     public var showMA: Bool = false
     public var showBB: Bool = false
     public var settings = SettingsState()
-    public var authSession: AuthSession?
     public var walletProfile: WalletProfile?
     public var statusMessage: String?
     public var errorMessage: String?
@@ -39,7 +38,6 @@ public final class TradingStore {
     public var account: AccountSummary
 
     public let walletStore: WalletProfileStore
-    public let authService: any AuthServiceProtocol
     public let infoClient: HyperliquidInfoClient
     public var exchangeSigner: (any HyperliquidExchangeSigning)?
 
@@ -58,13 +56,11 @@ public final class TradingStore {
     public init(
         engine: TradingEngineActor = TradingEngineActor(),
         walletStore: WalletProfileStore = WalletProfileStore(),
-        authService: any AuthServiceProtocol = LocalTwoStepAuthService(),
         infoClient: HyperliquidInfoClient = HyperliquidInfoClient(),
         exchangeSigner: (any HyperliquidExchangeSigning)? = HyperliquidExchangeSigner()
     ) {
         self.engine = engine
         self.walletStore = walletStore
-        self.authService = authService
         self.infoClient = infoClient
         self.exchangeSigner = exchangeSigner
         let loaded = walletStore.loadProfile()
@@ -556,33 +552,6 @@ public final class TradingStore {
             apply(snap)
             statusMessage = "Order modified"
         }
-    }
-
-    // MARK: - Two-step Email + Google Auth 2FA Login
-
-    public func sendEmailLoginCode(to email: String) async throws {
-        try await authService.sendEmailCode(to: email)
-    }
-
-    public func verifyEmailLoginCode(email: String, code: String) async throws -> String {
-        try await authService.verifyEmailCode(email: email, code: code)
-    }
-
-    public func completeTwoFactorLogin(email: String, emailToken: String, totpCode: String) async throws {
-        let ok = try await authService.verifyTotpCode(email: email, emailToken: emailToken, code: totpCode)
-        guard ok else {
-            throw AuthFlowError.invalidCode
-        }
-        authSession = AuthSession(
-            email: email.trimmingCharacters(in: .whitespacesAndNewlines),
-            method: .googleAuthenticator,
-            isLiveConnected: isRealMode,
-            walletAddress: walletProfile?.walletAddress
-        )
-    }
-
-    public func signOut() {
-        authSession = nil
     }
 
     private func apply(_ snapshot: TradingSnapshot) {
