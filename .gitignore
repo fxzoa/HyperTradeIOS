@@ -1,0 +1,9 @@
+# Xcode / SwiftPM / build artifacts
+.build/
+build/
+DerivedData/
+*.ipa
+*.xcodeproj/
+*.xcworkspace/
+Payload/
+.DS_Store
