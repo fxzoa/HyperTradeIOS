@@ -29,14 +29,14 @@ public enum OrderBookDisplayMode: String, CaseIterable, Sendable {
     case bidsOnly
 }
 
-public enum ChartStyleType: String, CaseIterable, Identifiable, Sendable {
+public enum ChartStyleType: String, CaseIterable, Identifiable, Codable, Sendable {
     case candles
     case heikinAshi
 
     public var id: String { rawValue }
 }
 
-public struct SettingsState: Sendable, Equatable {
+public struct SettingsState: Codable, Sendable, Equatable {
     public var keepAlive: Bool = true
     public var orderConfirm: Bool = true
     public var closeConfirm: Bool = true

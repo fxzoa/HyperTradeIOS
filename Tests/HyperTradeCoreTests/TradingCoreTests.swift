@@ -115,6 +115,59 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(btc?.maxLeverage, 50)
     }
 
+    func testUserPreferencesPersistenceAndDynamicFavoriteRestoration() async {
+        let suiteName = "com.hypertrade.prefs.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let prefsStore = UserPreferencesStore(defaults: defaults)
+        var settings = SettingsState()
+        settings.orderConfirm = false
+        settings.showPnl = false
+        let saved = UserPreferences(
+            favoriteSymbols: ["ARB-USDC", "SOL-USDC"],
+            language: .en,
+            isDarkMode: false,
+            settings: settings,
+            activeTimeframe: "4H",
+            chartStyle: .heikinAshi,
+            showMA: true,
+            showBB: true,
+            lastSelectedSymbol: "ARB-USDC"
+        )
+        prefsStore.save(saved)
+        let loaded = prefsStore.load()
+        XCTAssertEqual(loaded, saved)
+
+        let engine = TradingEngineActor()
+        let before = await engine.applyPreferences(
+            favoriteSymbols: loaded.favoriteSymbols,
+            activeSymbol: loaded.lastSelectedSymbol,
+            activeTimeframe: loaded.activeTimeframe
+        )
+        XCTAssertEqual(before.activeTimeframe, "4H")
+        XCTAssertEqual(before.markets.first(where: { $0.symbol == "SOL-USDC" })?.isFavorite, true)
+        XCTAssertEqual(before.markets.first(where: { $0.symbol == "BTC-USDC" })?.isFavorite, false)
+
+        // When dynamic PERPs arrive later, both favorite flag and pending active symbol apply
+        let after = await engine.applyMarketContexts([
+            "ARB": MarketContextSnapshot(
+                coin: "ARB",
+                markPx: 1.25,
+                oraclePx: 1.25,
+                prevDayPx: 1.00,
+                volume24hUSDC: 500_000_000,
+                openInterestUSDC: 90_000_000,
+                fundingRatePercent: 0.001,
+                maxLeverage: 20,
+                szDecimals: 1,
+                isDelisted: false
+            )
+        ])
+        XCTAssertEqual(after.markets.first(where: { $0.symbol == "ARB-USDC" })?.isFavorite, true)
+        XCTAssertEqual(after.activeTicker.symbol, "ARB-USDC")
+    }
+
     func testActorSwitchesMarketAndCancelsOrder() async {
         let engine = TradingEngineActor()
         let switched = await engine.selectMarket(symbol: "BTC-USDC", tickSize: 1.0)

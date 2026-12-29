@@ -10,16 +10,30 @@ public enum ConnectionStatus: Sendable, Equatable {
 @MainActor
 @Observable
 public final class TradingStore {
-    public var language: AppLanguage = .ja
-    public var isDarkMode: Bool = true
+    public var language: AppLanguage = .ja {
+        didSet { persistPreferences() }
+    }
+    public var isDarkMode: Bool = true {
+        didSet { persistPreferences() }
+    }
     public var connectionStatus: ConnectionStatus = .mock
     public var selectedTickSize: Double = 0.001
-    public var activeTimeframe: String = "1H"
+    public var activeTimeframe: String = "1H" {
+        didSet { persistPreferences() }
+    }
     public var orderBookDisplayMode: OrderBookDisplayMode = .split
-    public var chartStyle: ChartStyleType = .candles
-    public var showMA: Bool = false
-    public var showBB: Bool = false
-    public var settings = SettingsState()
+    public var chartStyle: ChartStyleType = .candles {
+        didSet { persistPreferences() }
+    }
+    public var showMA: Bool = false {
+        didSet { persistPreferences() }
+    }
+    public var showBB: Bool = false {
+        didSet { persistPreferences() }
+    }
+    public var settings = SettingsState() {
+        didSet { persistPreferences() }
+    }
     public var walletProfile: WalletProfile?
     public var statusMessage: String?
     public var errorMessage: String?
@@ -38,6 +52,7 @@ public final class TradingStore {
     public var account: AccountSummary
 
     public let walletStore: WalletProfileStore
+    public let preferencesStore: UserPreferencesStore
     public let infoClient: HyperliquidInfoClient
     public var exchangeSigner: (any HyperliquidExchangeSigning)?
 
@@ -48,6 +63,9 @@ public final class TradingStore {
     private var pollTask: Task<Void, Never>?
     private var candleTask: Task<Void, Never>?
     private var cachedHasPrivateKey: Bool = false
+    private var isLoadingPreferences: Bool = false
+    private var savedFavoriteSymbols: [String]?
+    private var savedLastSelectedSymbol: String?
 
     public var isRealMode: Bool {
         walletProfile != nil && cachedHasPrivateKey
@@ -56,16 +74,31 @@ public final class TradingStore {
     public init(
         engine: TradingEngineActor = TradingEngineActor(),
         walletStore: WalletProfileStore = WalletProfileStore(),
+        preferencesStore: UserPreferencesStore = UserPreferencesStore(),
         infoClient: HyperliquidInfoClient = HyperliquidInfoClient(),
         exchangeSigner: (any HyperliquidExchangeSigning)? = HyperliquidExchangeSigner()
     ) {
         self.engine = engine
         self.walletStore = walletStore
+        self.preferencesStore = preferencesStore
         self.infoClient = infoClient
         self.exchangeSigner = exchangeSigner
         let loaded = walletStore.loadProfile()
         self.walletProfile = loaded
         self.cachedHasPrivateKey = loaded.map { walletStore.hasPrivateKey(for: $0) } ?? false
+
+        let prefs = preferencesStore.load()
+        self.isLoadingPreferences = true
+        self.language = prefs.language
+        self.isDarkMode = prefs.isDarkMode
+        self.settings = prefs.settings
+        self.activeTimeframe = prefs.activeTimeframe
+        self.chartStyle = prefs.chartStyle
+        self.showMA = prefs.showMA
+        self.showBB = prefs.showBB
+        self.savedFavoriteSymbols = prefs.favoriteSymbols
+        self.savedLastSelectedSymbol = prefs.lastSelectedSymbol
+        self.isLoadingPreferences = false
 
         let first = TradingEngineActor.seedMarkets()[0]
         self.activeTicker = first
@@ -107,8 +140,14 @@ public final class TradingStore {
         stop()
         streamTask = Task { [weak self] in
             guard let self else { return }
-            let initial = await self.engine.currentSnapshot()
+            let initial = await self.engine.applyPreferences(
+                favoriteSymbols: self.savedFavoriteSymbols,
+                activeSymbol: self.savedLastSelectedSymbol,
+                activeTimeframe: self.activeTimeframe
+            )
+            self.isLoadingPreferences = true
             self.apply(initial)
+            self.isLoadingPreferences = false
 
             if self.isRealMode {
                 await self.refreshLiveData()
@@ -199,6 +238,8 @@ public final class TradingStore {
     }
 
     public func selectMarket(symbol: String) {
+        savedLastSelectedSymbol = symbol
+        persistPreferences()
         let targetDecimals = markets.first(where: { $0.symbol == symbol })?.priceDecimals ?? 2
         let defaultTick = pow(10.0, -Double(min(targetDecimals, 5)))
         selectedTickSize = max(0.00001, defaultTick)
@@ -231,7 +272,26 @@ public final class TradingStore {
         Task {
             let snap = await engine.toggleFavorite(symbol: symbol)
             apply(snap)
+            savedFavoriteSymbols = await engine.currentFavoriteSymbols()
+            persistPreferences()
         }
+    }
+
+    private func persistPreferences() {
+        guard !isLoadingPreferences else { return }
+        preferencesStore.save(
+            UserPreferences(
+                favoriteSymbols: savedFavoriteSymbols,
+                language: language,
+                isDarkMode: isDarkMode,
+                settings: settings,
+                activeTimeframe: activeTimeframe,
+                chartStyle: chartStyle,
+                showMA: showMA,
+                showBB: showBB,
+                lastSelectedSymbol: savedLastSelectedSymbol
+            )
+        )
     }
 
     public func updateTickSize(_ newSize: Double) {

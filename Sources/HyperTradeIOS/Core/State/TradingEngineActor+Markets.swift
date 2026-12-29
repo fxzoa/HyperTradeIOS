@@ -70,7 +70,8 @@ extension TradingEngineActor {
                     Self.makeMarketTicker(
                         from: ctx,
                         change24h: daily?.change24h ?? 0,
-                        change24hPercent: daily?.change24hPercent ?? 0
+                        change24hPercent: daily?.change24hPercent ?? 0,
+                        isFavorite: favoriteSymbols.contains("\(base)-USDC")
                     )
                 )
                 existingByBase[base] = markets.count - 1
@@ -82,6 +83,20 @@ extension TradingEngineActor {
                 return $0.volume24hUSDC > $1.volume24hUSDC
             }
             return $0.symbol < $1.symbol
+        }
+
+        if let pending = pendingSelectedSymbol,
+           let match = markets.first(where: { $0.symbol == pending }) {
+            pendingSelectedSymbol = nil
+            activeSymbol = match.symbol
+            let defaultTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
+            orderBook = Self.makeOrderBook(symbol: match.symbol, mid: match.markPrice, tickSize: defaultTick)
+            candleBuffer.clear()
+            for candle in Self.seedCandles(basePrice: match.markPrice, timeframe: activeTimeframe) {
+                candleBuffer.append(candle)
+            }
+            tickBuffer.clear()
+            tickBuffer.append(match.markPrice)
         }
         return currentSnapshot()
     }
@@ -95,7 +110,8 @@ extension TradingEngineActor {
     private static func makeMarketTicker(
         from ctx: MarketContextSnapshot,
         change24h: Double,
-        change24hPercent: Double
+        change24hPercent: Double,
+        isFavorite: Bool
     ) -> MarketTicker {
         MarketTicker(
             symbol: "\(ctx.coin)-USDC",
@@ -110,7 +126,7 @@ extension TradingEngineActor {
             change24h: change24h,
             change24hPercent: change24hPercent,
             priceDecimals: HyperliquidExchangeSigner.priceDecimals(for: ctx.markPx, szDecimals: ctx.szDecimals ?? 2),
-            isFavorite: false
+            isFavorite: isFavorite
         )
     }
 
@@ -161,9 +177,48 @@ extension TradingEngineActor {
         return currentSnapshot()
     }
 
+    public func applyPreferences(
+        favoriteSymbols savedFavorites: [String]?,
+        activeSymbol savedSymbol: String?,
+        activeTimeframe savedTimeframe: String
+    ) -> TradingSnapshot {
+        if let savedFavorites {
+            self.favoriteSymbols = Set(savedFavorites)
+            for i in markets.indices {
+                markets[i].isFavorite = self.favoriteSymbols.contains(markets[i].symbol)
+            }
+        }
+        self.activeTimeframe = savedTimeframe
+        if let savedSymbol {
+            if let match = markets.first(where: { $0.symbol == savedSymbol }) {
+                self.activeSymbol = match.symbol
+                let defaultTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
+                self.orderBook = Self.makeOrderBook(symbol: match.symbol, mid: match.markPrice, tickSize: defaultTick)
+                self.pendingSelectedSymbol = nil
+            } else {
+                self.pendingSelectedSymbol = savedSymbol
+            }
+        }
+        let selected = activeTicker
+        candleBuffer.clear()
+        for candle in Self.seedCandles(basePrice: selected.markPrice, timeframe: activeTimeframe) {
+            candleBuffer.append(candle)
+        }
+        return currentSnapshot()
+    }
+
+    public func currentFavoriteSymbols() -> [String] {
+        favoriteSymbols.sorted()
+    }
+
     public func toggleFavorite(symbol: String) -> TradingSnapshot {
+        if favoriteSymbols.contains(symbol) {
+            favoriteSymbols.remove(symbol)
+        } else {
+            favoriteSymbols.insert(symbol)
+        }
         if let idx = markets.firstIndex(where: { $0.symbol == symbol }) {
-            markets[idx].isFavorite.toggle()
+            markets[idx].isFavorite = favoriteSymbols.contains(symbol)
         }
         return currentSnapshot()
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
+public enum AppLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
     case en = "en"
     case ja = "ja"
     case zhHans = "zh-Hans"

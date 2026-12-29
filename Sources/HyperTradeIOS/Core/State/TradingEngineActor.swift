@@ -33,10 +33,13 @@ public actor TradingEngineActor {
     var balances: [AssetBalance]
     var availableUSDC: Double
     var prevDayPrices: [String: Double] = [:]
+    var favoriteSymbols: Set<String>
+    var pendingSelectedSymbol: String?
 
     public init() {
         let seededMarkets = Self.seedMarkets()
         self.markets = seededMarkets
+        self.favoriteSymbols = Set(seededMarkets.filter(\.isFavorite).map(\.symbol))
         let first = seededMarkets[0]
         self.activeSymbol = first.symbol
         self.orderBook = Self.makeOrderBook(symbol: first.symbol, mid: first.markPrice, tickSize: 0.001)
