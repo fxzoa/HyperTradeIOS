@@ -56,7 +56,7 @@ public final class TradingStore {
         walletStore: WalletProfileStore = WalletProfileStore(),
         authService: any AuthServiceProtocol = LocalTwoStepAuthService(),
         infoClient: HyperliquidInfoClient = HyperliquidInfoClient(),
-        exchangeSigner: (any HyperliquidExchangeSigning)? = nil
+        exchangeSigner: (any HyperliquidExchangeSigning)? = HyperliquidExchangeSigner()
     ) {
         self.engine = engine
         self.walletStore = walletStore

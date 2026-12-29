@@ -155,4 +155,43 @@ final class TradingCoreTests: XCTestCase {
         let ok = try await auth.verifyTotpCode(email: "trader@example.com", emailToken: token, code: "654321")
         XCTAssertTrue(ok)
     }
+
+    func testKeccak256KnownVectors() {
+        XCTAssertEqual(
+            Keccak256.hash("").hexString,
+            "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"
+        )
+        XCTAssertEqual(
+            Keccak256.hash("abc").hexString,
+            "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45"
+        )
+    }
+
+    func testHyperliquidPriceAndSizeFormatting() throws {
+        XCTAssertEqual(try HyperliquidExchangeSigner.formatHLPrice(94281.8, szDecimals: 5), "94282")
+        XCTAssertEqual(try HyperliquidExchangeSigner.formatHLPrice(0.228436, szDecimals: 0), "0.22844")
+        XCTAssertEqual(try HyperliquidExchangeSigner.formatHLSize(1.23000, szDecimals: 3), "1.23")
+        XCTAssertEqual(try HyperliquidExchangeSigner.formatHLSize(10.0, szDecimals: 2), "10")
+    }
+
+    func testSignL1OrderActionProducesValidSignatureWire() throws {
+        let keyHex = "0x" + String(repeating: "1", count: 64)
+        let msgpack = HyperliquidExchangeSigner.encodeOrderAction(
+            assetId: 0,
+            isBuy: true,
+            limitPx: "90000",
+            sz: "0.1",
+            reduceOnly: false,
+            tif: "Gtc"
+        )
+        let sig = try HyperliquidExchangeSigner.signL1Action(
+            msgpackAction: msgpack,
+            nonce: 1_700_000_000_000,
+            network: .testnet,
+            privateKeyHex: keyHex
+        )
+        XCTAssertTrue(sig.r.hasPrefix("0x") && sig.r.count == 66)
+        XCTAssertTrue(sig.s.hasPrefix("0x") && sig.s.count == 66)
+        XCTAssertTrue(sig.v == 27 || sig.v == 28)
+    }
 }

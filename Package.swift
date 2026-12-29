@@ -13,9 +13,15 @@ let package = Package(
             targets: ["HyperTradeCore"]
         )
     ],
+    dependencies: [
+        .package(url: "https://github.com/21-DOT-DEV/swift-secp256k1", .upToNextMinor(from: "0.21.1"))
+    ],
     targets: [
         .target(
             name: "HyperTradeCore",
+            dependencies: [
+                .product(name: "P256K", package: "swift-secp256k1")
+            ],
             path: "Sources/HyperTradeIOS/Core"
         ),
         .testTarget(

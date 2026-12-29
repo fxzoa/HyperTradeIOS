@@ -7,12 +7,19 @@ settings:
   base:
     SWIFT_VERSION: "5.10"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+packages:
+  swift-secp256k1:
+    url: https://github.com/21-DOT-DEV/swift-secp256k1
+    minorVersion: 0.21.1
 targets:
   HyperTradeIOS:
     type: application
     platform: iOS
     sources:
       - path: Sources/HyperTradeIOS
+    dependencies:
+      - package: swift-secp256k1
+        product: P256K
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hypertrade.ios
