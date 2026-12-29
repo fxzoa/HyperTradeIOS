@@ -332,16 +332,11 @@ public final class HyperliquidExchangeSigner: HyperliquidExchangeSigning, @unche
         lock.unlock()
         if let cached { return cached }
 
-        var req = URLRequest(url: network.infoURL)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: ["type": "meta"])
-        req.timeoutInterval = 15
-
-        let (data, response) = try await session.data(for: req)
-        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw HyperliquidAPIError.badHTTPStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
-        }
+        let data = try await HyperliquidInfoClient.postJSON(
+            url: network.infoURL,
+            body: ["type": "meta"],
+            session: session
+        )
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let universe = obj["universe"] as? [[String: Any]] else {
             throw HyperliquidAPIError.decodingFailed("Expected meta.universe array")
@@ -384,17 +379,12 @@ public final class HyperliquidExchangeSigner: HyperliquidExchangeSigning, @unche
             "signature": signature.jsonDictionary
         ]
 
-        var req = URLRequest(url: network.exchangeURL)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: payload)
-        req.timeoutInterval = 15
-
-        let (data, response) = try await session.data(for: req)
+        let data = try await HyperliquidInfoClient.postJSON(
+            url: network.exchangeURL,
+            body: payload,
+            session: session
+        )
         let text = String(data: data, encoding: .utf8) ?? ""
-        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw HyperliquidAPIError.badHTTPStatus(http.statusCode, text)
-        }
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw HyperliquidAPIError.decodingFailed("Invalid JSON from /exchange")
         }

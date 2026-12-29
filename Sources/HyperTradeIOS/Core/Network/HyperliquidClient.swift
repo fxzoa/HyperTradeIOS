@@ -305,7 +305,7 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         )
     }
 
-    private func postJSON(url: URL, body: [String: Any]) async throws -> Data {
+    static func postJSON(url: URL, body: [String: Any], session: URLSession = .shared) async throws -> Data {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -318,6 +318,10 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
             throw HyperliquidAPIError.badHTTPStatus(http.statusCode, text)
         }
         return data
+    }
+
+    private func postJSON(url: URL, body: [String: Any]) async throws -> Data {
+        try await Self.postJSON(url: url, body: body, session: session)
     }
 
     public static func intervalMilliseconds(_ interval: String) -> Int64 {

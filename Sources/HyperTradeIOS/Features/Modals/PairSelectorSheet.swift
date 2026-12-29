@@ -119,11 +119,11 @@ struct PairSelectorSheet: View {
                                     Spacer()
 
                                     VStack(alignment: .trailing, spacing: 2) {
-                                        Text(formatCompactUSD(market.volume24hUSDC))
+                                        Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC))
                                             .font(.system(size: 11))
                                             .tabularNumber()
                                             .foregroundStyle(DesignTokens.textPrimary)
-                                        Text(formatCompactUSD(market.openInterestUSDC))
+                                        Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC))
                                             .font(.system(size: 10))
                                             .tabularNumber()
                                             .foregroundStyle(DesignTokens.textSecondary)
@@ -165,11 +165,5 @@ struct PairSelectorSheet: View {
                 }
             }
         }
-    }
-
-    private func formatCompactUSD(_ value: Double) -> String {
-        if value >= 1_000_000_000 { return String(format: "$%.2fB", value / 1_000_000_000) }
-        if value >= 1_000_000 { return String(format: "$%.1fM", value / 1_000_000) }
-        return String(format: "$%.0f", value)
     }
 }

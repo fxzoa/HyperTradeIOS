@@ -1,0 +1,213 @@
+import Foundation
+
+extension TradingEngineActor {
+    // MARK: - Markets, Candles & Order Book
+
+    public func selectMarket(symbol: String, tickSize: Double) -> TradingSnapshot {
+        guard let idx = markets.firstIndex(where: { $0.symbol == symbol }) else {
+            return currentSnapshot()
+        }
+        activeSymbol = symbol
+        let selected = markets[idx]
+        orderBook = Self.makeOrderBook(symbol: selected.symbol, mid: selected.markPrice, tickSize: tickSize)
+        candleBuffer.clear()
+        for candle in Self.seedCandles(basePrice: selected.markPrice, timeframe: activeTimeframe) {
+            candleBuffer.append(candle)
+        }
+        tickBuffer.clear()
+        tickBuffer.append(selected.markPrice)
+        return currentSnapshot()
+    }
+
+    public func selectTimeframe(_ timeframe: String) -> TradingSnapshot {
+        activeTimeframe = timeframe
+        let selected = activeTicker
+        candleBuffer.clear()
+        for candle in Self.seedCandles(basePrice: selected.markPrice, timeframe: timeframe) {
+            candleBuffer.append(candle)
+        }
+        return currentSnapshot()
+    }
+
+    public func replaceCandles(_ newCandles: [Candle], timeframe: String) -> TradingSnapshot {
+        guard !newCandles.isEmpty, timeframe == activeTimeframe else {
+            return currentSnapshot()
+        }
+        candleBuffer.clear()
+        for candle in newCandles {
+            candleBuffer.append(candle)
+        }
+        return currentSnapshot()
+    }
+
+    public func applyMarketContexts(_ contexts: [String: MarketContextSnapshot]) -> TradingSnapshot {
+        var existingByBase = Dictionary(
+            uniqueKeysWithValues: markets.enumerated().map { ($0.element.baseAsset, $0.offset) }
+        )
+
+        for (base, ctx) in contexts {
+            guard ctx.markPx.isFinite, ctx.markPx > 0 else { continue }
+            if ctx.prevDayPx.isFinite, ctx.prevDayPx > 0 {
+                prevDayPrices[base] = ctx.prevDayPx
+            }
+            let daily = dailyChange(base: base, markPx: ctx.markPx)
+
+            if let i = existingByBase[base] {
+                markets[i].markPrice = ctx.markPx
+                markets[i].oraclePrice = ctx.oraclePx
+                markets[i].volume24hUSDC = ctx.volume24hUSDC
+                markets[i].openInterestUSDC = ctx.openInterestUSDC
+                markets[i].fundingRatePercent = ctx.fundingRatePercent
+                if let maxLev = ctx.maxLeverage, maxLev > 0 {
+                    markets[i].maxLeverage = maxLev
+                }
+                if let daily {
+                    markets[i].change24h = daily.change24h
+                    markets[i].change24hPercent = daily.change24hPercent
+                }
+            } else if !ctx.isDelisted {
+                markets.append(
+                    Self.makeMarketTicker(
+                        from: ctx,
+                        change24h: daily?.change24h ?? 0,
+                        change24hPercent: daily?.change24hPercent ?? 0
+                    )
+                )
+                existingByBase[base] = markets.count - 1
+            }
+        }
+
+        markets.sort {
+            if $0.volume24hUSDC != $1.volume24hUSDC {
+                return $0.volume24hUSDC > $1.volume24hUSDC
+            }
+            return $0.symbol < $1.symbol
+        }
+        return currentSnapshot()
+    }
+
+    private func dailyChange(base: String, markPx: Double) -> (change24h: Double, change24hPercent: Double)? {
+        guard let prev = prevDayPrices[base], prev.isFinite, prev > 0 else { return nil }
+        let diff = markPx - prev
+        return (diff, (diff / prev) * 100.0)
+    }
+
+    private static func makeMarketTicker(
+        from ctx: MarketContextSnapshot,
+        change24h: Double,
+        change24hPercent: Double
+    ) -> MarketTicker {
+        MarketTicker(
+            symbol: "\(ctx.coin)-USDC",
+            baseAsset: ctx.coin,
+            category: "Perp",
+            maxLeverage: max(1, ctx.maxLeverage ?? 1),
+            markPrice: ctx.markPx,
+            oraclePrice: ctx.oraclePx,
+            volume24hUSDC: ctx.volume24hUSDC,
+            openInterestUSDC: ctx.openInterestUSDC,
+            fundingRatePercent: ctx.fundingRatePercent,
+            change24h: change24h,
+            change24hPercent: change24hPercent,
+            priceDecimals: HyperliquidExchangeSigner.priceDecimals(for: ctx.markPx, szDecimals: ctx.szDecimals ?? 2),
+            isFavorite: false
+        )
+    }
+
+    public func applyLiveMids(_ mids: [String: Double], tickSize: Double, updateOrderBook: Bool = true) -> TradingSnapshot {
+        for i in markets.indices {
+            let base = markets[i].baseAsset
+            if let mid = mids[base], mid.isFinite, mid > 0 {
+                markets[i].markPrice = mid
+                markets[i].oraclePrice = mid
+                if let daily = dailyChange(base: base, markPx: mid) {
+                    markets[i].change24h = daily.change24h
+                    markets[i].change24hPercent = daily.change24hPercent
+                }
+            }
+        }
+        let ticker = activeTicker
+        if updateOrderBook {
+            orderBook = Self.makeOrderBook(symbol: ticker.symbol, mid: ticker.markPrice, tickSize: tickSize)
+        }
+        for i in positions.indices {
+            if let mid = mids[positions[i].baseAsset], mid.isFinite, mid > 0 {
+                positions[i].markPrice = mid
+            }
+        }
+        // Update active chart's latest candle in real time
+        if let mid = mids[ticker.baseAsset], mid.isFinite, mid > 0 {
+            var currentCandles = candleBuffer.snapshot()
+            if let last = currentCandles.popLast() {
+                let updated = Candle(
+                    time: last.time,
+                    open: last.open,
+                    high: max(last.high, mid),
+                    low: min(last.low, mid),
+                    close: mid,
+                    volume: last.volume
+                )
+                candleBuffer.append(updated)
+            }
+        }
+        return currentSnapshot()
+    }
+
+    public func applyLiveOrderBook(_ snapshot: OrderBookSnapshot) -> TradingSnapshot {
+        guard snapshot.symbol == activeSymbol else {
+            return currentSnapshot()
+        }
+        orderBook = snapshot
+        return currentSnapshot()
+    }
+
+    public func toggleFavorite(symbol: String) -> TradingSnapshot {
+        if let idx = markets.firstIndex(where: { $0.symbol == symbol }) {
+            markets[idx].isFavorite.toggle()
+        }
+        return currentSnapshot()
+    }
+
+    public func applyMarketTick(markPrice: Double, tickSize: Double = 0.001) -> TradingSnapshot {
+        guard markPrice.isFinite, markPrice > 0 else { return currentSnapshot() }
+
+        if let idx = markets.firstIndex(where: { $0.symbol == activeSymbol }) {
+            let oldPrice = markets[idx].markPrice
+            let delta = markPrice - oldPrice
+            markets[idx].markPrice = markPrice
+            markets[idx].oraclePrice = markPrice * 1.0002
+            if let prev = prevDayPrices[markets[idx].baseAsset], prev.isFinite, prev > 0 {
+                let diff = markPrice - prev
+                markets[idx].change24h = diff
+                markets[idx].change24hPercent = (diff / prev) * 100.0
+            } else {
+                markets[idx].change24h += delta
+                let base = max(markPrice - markets[idx].change24h, 0.0001)
+                markets[idx].change24hPercent = (markets[idx].change24h / base) * 100.0
+            }
+        }
+
+        let ticker = activeTicker
+        tickBuffer.append(markPrice)
+        orderBook = Self.makeOrderBook(symbol: ticker.symbol, mid: markPrice, tickSize: tickSize)
+
+        for i in positions.indices where positions[i].symbol == ticker.symbol {
+            positions[i].markPrice = markPrice
+        }
+
+        var currentCandles = candleBuffer.snapshot()
+        if let last = currentCandles.popLast() {
+            let updated = Candle(
+                time: last.time,
+                open: last.open,
+                high: max(last.high, markPrice),
+                low: min(last.low, markPrice),
+                close: markPrice,
+                volume: last.volume + Double.random(in: 2500...18000)
+            )
+            candleBuffer.append(updated)
+        }
+
+        return currentSnapshot()
+    }
+}
