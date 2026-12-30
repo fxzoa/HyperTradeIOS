@@ -111,6 +111,9 @@ struct CandlestickChartCard: View {
                     if store.showBB {
                         drawBollingerBands(in: &context, layout: layout, candles: displayCandles)
                     }
+                    if store.settings.showChartTrades {
+                        drawTradeMarkers(in: &context, layout: layout, candles: displayCandles)
+                    }
                 }
 
                 // Right Y-axis price labels aligned exactly with grid and dashed mark-price line
@@ -255,6 +258,48 @@ struct CandlestickChartCard: View {
         context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
         context.stroke(middlePath, with: .color(DesignTokens.accentBlue.opacity(0.95)), style: StrokeStyle(lineWidth: 1.3, dash: [4, 2]))
         context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+    }
+
+    private func drawTradeMarkers(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
+        guard let firstTime = candles.first?.time, let lastTime = candles.last?.time else { return }
+        let intervalSec = TimeInterval(HyperliquidInfoClient.intervalMilliseconds(store.activeTimeframe)) / 1000.0
+        let windowStart = firstTime.addingTimeInterval(-intervalSec)
+        let windowEnd = lastTime.addingTimeInterval(intervalSec)
+
+        let relevantFills = store.tradeHistory.filter {
+            $0.symbol == store.activeTicker.symbol
+                && $0.timestamp >= windowStart
+                && $0.timestamp <= windowEnd
+        }
+
+        for fill in relevantFills {
+            var nearestIdx = 0
+            var minDiff = TimeInterval.greatestFiniteMagnitude
+            for (idx, candle) in candles.enumerated() {
+                let diff = abs(candle.time.timeIntervalSince(fill.timestamp))
+                if diff < minDiff {
+                    minDiff = diff
+                    nearestIdx = idx
+                }
+            }
+            let x = layout.x(for: nearestIdx)
+            let y = min(max(6, layout.y(for: fill.price)), max(6, layout.chartHeight - 6))
+            let size: CGFloat = 4.5
+            var marker = Path()
+            if fill.side.isLong {
+                marker.move(to: CGPoint(x: x, y: y - size))
+                marker.addLine(to: CGPoint(x: x - size, y: y + size))
+                marker.addLine(to: CGPoint(x: x + size, y: y + size))
+            } else {
+                marker.move(to: CGPoint(x: x, y: y + size))
+                marker.addLine(to: CGPoint(x: x - size, y: y - size))
+                marker.addLine(to: CGPoint(x: x + size, y: y - size))
+            }
+            marker.closeSubpath()
+            let color = fill.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral
+            context.fill(marker, with: .color(color))
+            context.stroke(marker, with: .color(DesignTokens.background), lineWidth: 1)
+        }
     }
 }
 

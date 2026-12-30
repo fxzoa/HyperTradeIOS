@@ -106,7 +106,36 @@ extension TradingStore {
 
     public func closePosition(id: UUID) {
         clearBanner()
-        if rejectUnsupportedRealAction("Market Close") { return }
+        if isRealMode {
+            guard let pos = positions.first(where: { $0.id == id }) else { return }
+            let marketMark = markets.first(where: { $0.baseAsset == pos.baseAsset })?.markPrice
+            let refPrice: Double = {
+                if let m = marketMark, m.isFinite, m > 0 { return m }
+                return pos.markPrice
+            }()
+            guard refPrice.isFinite, refPrice > 0 else {
+                errorMessage = "Missing mark price for \(pos.baseAsset)."
+                return
+            }
+            let closeSize = abs(pos.size)
+            guard closeSize.isFinite, closeSize > 0 else { return }
+            let isBuy = !pos.side.isLong
+            performSignedAction(successMessage: "Market close submitted") { signer, profile, pk in
+                let slippage = min(0.05, Double(max(10, profile.slippageBps)) / 10_000.0)
+                let limitPx = isBuy ? refPrice * (1.0 + slippage) : refPrice * (1.0 - slippage)
+                try await signer.placeOrder(
+                    profile: profile,
+                    privateKey: pk,
+                    coin: pos.baseAsset,
+                    isBuy: isBuy,
+                    limitPx: limitPx,
+                    sz: closeSize,
+                    reduceOnly: true,
+                    tif: .ioc
+                )
+            }
+            return
+        }
         Task {
             let snap = await engine.closePosition(id: id)
             apply(snap)

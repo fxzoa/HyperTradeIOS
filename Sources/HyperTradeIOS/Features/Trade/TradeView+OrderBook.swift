@@ -95,6 +95,7 @@ extension TradeView {
                         .fill(level.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
                         .frame(width: barWidth)
                         .frame(maxWidth: .infinity, alignment: .trailing)
+                        .animation(store.settings.animateBook ? .easeOut(duration: 0.25) : nil, value: level.depthRatio)
                 }
                 HStack {
                     Text(TrimNumberFormatter.formatPriceGrouped(level.price, decimals: decimals))

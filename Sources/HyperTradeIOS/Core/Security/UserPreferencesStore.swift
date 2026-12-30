@@ -20,6 +20,7 @@ public struct UserPreferences: Codable, Sendable, Equatable {
     public var lastSelectedSymbol: String?
     public var marketSortColumn: MarketSortColumn?
     public var marketSortAscending: Bool?
+    public var marketSelectedCategory: String?
 
     public init(
         favoriteSymbols: [String]? = nil,
@@ -32,7 +33,8 @@ public struct UserPreferences: Codable, Sendable, Equatable {
         showBB: Bool = false,
         lastSelectedSymbol: String? = nil,
         marketSortColumn: MarketSortColumn? = nil,
-        marketSortAscending: Bool? = nil
+        marketSortAscending: Bool? = nil,
+        marketSelectedCategory: String? = nil
     ) {
         self.favoriteSymbols = favoriteSymbols
         self.language = language
@@ -45,6 +47,7 @@ public struct UserPreferences: Codable, Sendable, Equatable {
         self.lastSelectedSymbol = lastSelectedSymbol
         self.marketSortColumn = marketSortColumn
         self.marketSortAscending = marketSortAscending
+        self.marketSelectedCategory = marketSelectedCategory
     }
 }
 

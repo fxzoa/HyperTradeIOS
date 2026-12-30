@@ -37,6 +37,9 @@ public final class TradingStore {
     public var marketSortAscending: Bool = false {
         didSet { persistPreferences() }
     }
+    public var marketSelectedCategory: String = "All" {
+        didSet { persistPreferences() }
+    }
     public var settings = SettingsState() {
         didSet { persistPreferences() }
     }
@@ -106,6 +109,7 @@ public final class TradingStore {
         self.showBB = prefs.showBB
         self.marketSortColumn = prefs.marketSortColumn ?? .volume
         self.marketSortAscending = prefs.marketSortAscending ?? false
+        self.marketSelectedCategory = prefs.marketSelectedCategory ?? "All"
         self.savedFavoriteSymbols = prefs.favoriteSymbols
         self.savedLastSelectedSymbol = prefs.lastSelectedSymbol
         self.isLoadingPreferences = false
@@ -254,7 +258,8 @@ public final class TradingStore {
                 showBB: showBB,
                 lastSelectedSymbol: savedLastSelectedSymbol,
                 marketSortColumn: marketSortColumn,
-                marketSortAscending: marketSortAscending
+                marketSortAscending: marketSortAscending,
+                marketSelectedCategory: marketSelectedCategory
             )
         )
     }

@@ -4,7 +4,6 @@ struct PairSelectorSheet: View {
     @Bindable var store: TradingStore
     @Environment(\.dismiss) private var dismiss
     @State private var query: String = ""
-    @State private var selectedCategory: String = "All"
 
     private enum Layout {
         static let favoriteColumnWidth: CGFloat = 24
@@ -24,10 +23,11 @@ struct PairSelectorSheet: View {
                 || market.symbol.localizedCaseInsensitiveContains(query)
                 || market.baseAsset.localizedCaseInsensitiveContains(query)
             let matchesCategory: Bool
-            switch selectedCategory {
+            let activeCategory = categories.contains(store.marketSelectedCategory) ? store.marketSelectedCategory : Layout.allCategory
+            switch activeCategory {
             case Layout.favoritesCategory: matchesCategory = market.isFavorite
             case Layout.allCategory: matchesCategory = true
-            default: matchesCategory = market.category == selectedCategory
+            default: matchesCategory = market.category == activeCategory
             }
             return matchesQuery && matchesCategory
         }
@@ -141,18 +141,19 @@ struct PairSelectorSheet: View {
     }
 
     private var categoryTabs: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        let activeCategory = categories.contains(store.marketSelectedCategory) ? store.marketSelectedCategory : Layout.allCategory
+        return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
                 ForEach(categories, id: \.self) { cat in
                     Button {
-                        selectedCategory = cat
+                        store.marketSelectedCategory = cat
                     } label: {
                         VStack(spacing: 4) {
                             Text(categoryLabel(cat))
-                                .font(.system(size: 16, weight: selectedCategory == cat ? .semibold : .regular))
-                                .foregroundStyle(selectedCategory == cat ? DesignTokens.textPrimary : DesignTokens.textSecondary)
+                                .font(.system(size: 16, weight: activeCategory == cat ? .semibold : .regular))
+                                .foregroundStyle(activeCategory == cat ? DesignTokens.textPrimary : DesignTokens.textSecondary)
                             Rectangle()
-                                .fill(selectedCategory == cat ? DesignTokens.accentTeal : .clear)
+                                .fill(activeCategory == cat ? DesignTokens.accentTeal : .clear)
                                 .frame(height: 2)
                         }
                     }
