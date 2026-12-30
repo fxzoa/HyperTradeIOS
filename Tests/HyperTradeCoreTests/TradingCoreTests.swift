@@ -444,6 +444,10 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(fills[1].role, "Taker")
         XCTAssertEqual(fills[1].closedPnLUSDC ?? 0, -0.12, accuracy: 0.001)
         XCTAssertEqual(fills[1].feeUSDC, 0.12, accuracy: 0.001)
+
+        let capped = HyperliquidInfoClient.parseUserFills(from: json, maxCount: 1)
+        XCTAssertEqual(capped.count, 1)
+        XCTAssertEqual(capped[0].baseAsset, "ETH")
     }
 
 }

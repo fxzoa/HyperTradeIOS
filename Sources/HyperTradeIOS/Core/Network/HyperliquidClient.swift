@@ -220,16 +220,17 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
 
     public func fetchUserFills(
         userAddress: String,
-        network: HyperliquidNetwork
+        network: HyperliquidNetwork,
+        maxCount: Int = 100
     ) async throws -> [TradeFill] {
         let data = try await postJSON(
             url: network.infoURL,
             body: ["type": "userFills", "user": userAddress]
         )
-        return Self.parseUserFills(from: data)
+        return Self.parseUserFills(from: data, maxCount: maxCount)
     }
 
-    static func parseUserFills(from rawFills: Data) -> [TradeFill] {
+    static func parseUserFills(from rawFills: Data, maxCount: Int = 100) -> [TradeFill] {
         guard let fillsArr = (try? JSONSerialization.jsonObject(with: rawFills)) as? [[String: Any]] else {
             return []
         }
@@ -276,7 +277,8 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
                 )
             )
         }
-        return parsed.sorted { $0.timestamp > $1.timestamp }
+        let sorted = parsed.sorted { $0.timestamp > $1.timestamp }
+        return maxCount > 0 ? Array(sorted.prefix(maxCount)) : sorted
     }
 
     static func postJSON(url: URL, body: [String: Any], session: URLSession = .shared) async throws -> Data {

@@ -5,7 +5,7 @@ extension SharedLedgerView {
         let totalPnL = store.positions.reduce(0.0) { $0 + $1.unrealizedPnL }
         let totalMargin = store.positions.reduce(0.0) { $0 + $1.marginUSDC }
 
-        return VStack(spacing: 1) {
+        return VStack(spacing: 6) {
             positionsSummaryStrip(totalPnL: totalPnL, totalMargin: totalMargin)
             ForEach(store.positions) { pos in
                 positionCard(pos)

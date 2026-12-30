@@ -88,6 +88,7 @@ extension TradingStore {
         guard let profile = walletProfile, cachedHasPrivateKey else { return }
         marketContextPollTick += 1
         let shouldRefreshContexts = (marketContextPollTick % 3 == 0)
+        let shouldRefreshFills = (marketContextPollTick % 12 == 0)
         do {
             async let accountTask = infoClient.fetchLiveAccount(
                 userAddress: profile.walletAddress,
@@ -97,7 +98,7 @@ extension TradingStore {
             let contexts: [String: MarketContextSnapshot]? = shouldRefreshContexts
                 ? (try? await infoClient.fetchMarketContexts(network: profile.network))
                 : nil
-            let liveFills: [TradeFill]? = shouldRefreshContexts
+            let liveFills: [TradeFill]? = shouldRefreshFills
                 ? (try? await infoClient.fetchUserFills(userAddress: profile.walletAddress, network: profile.network))
                 : nil
             let liveAccount = try await accountTask
