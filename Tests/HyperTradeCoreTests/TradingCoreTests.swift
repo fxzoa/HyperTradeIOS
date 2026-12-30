@@ -471,6 +471,33 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(points[1].cumulativePercent, 0.001, accuracy: 1e-6)
     }
 
+    func testFreshFillsReturnsOnlyUnknownRecentFillsOldestFirst() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func fill(tid: Int64?, ageSeconds: TimeInterval) -> TradeFill {
+            TradeFill(
+                symbol: "ETH-USDC",
+                baseAsset: "ETH",
+                side: .long,
+                actionLabel: "Open Long",
+                price: 2000,
+                size: 1,
+                feeUSDC: 0.1,
+                role: "Taker",
+                timestamp: now.addingTimeInterval(-ageSeconds),
+                exchangeTid: tid
+            )
+        }
+        let fills = [
+            fill(tid: 1, ageSeconds: 10),
+            fill(tid: 2, ageSeconds: 20),
+            fill(tid: 3, ageSeconds: 4000),
+            fill(tid: nil, ageSeconds: 5)
+        ]
+
+        let fresh = TradingStore.freshFills(from: fills, known: [1], now: now, window: 300)
+        XCTAssertEqual(fresh.compactMap(\.exchangeTid), [2])
+    }
+
     func testParseUserFundingMapsFieldsAndSortsNewestFirst() {
         let json = """
         [

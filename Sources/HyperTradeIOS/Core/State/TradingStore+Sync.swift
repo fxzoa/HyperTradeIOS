@@ -6,6 +6,7 @@ private enum LiveSyncConfig {
     static let userFillsPollIntervalTicks: Int = 12
     static let userFundingPollIntervalTicks: Int = 12
     static let pollErrorAlertThreshold: Int = 3
+    static let freshFillWindowSeconds: TimeInterval = 300
 }
 
 extension TradingStore {
@@ -69,6 +70,7 @@ extension TradingStore {
         )
         walletProfile = saved
         cachedHasPrivateKey = true
+        knownFillTids = nil
         connectionStatus = .reconnecting(attempt: 1)
         statusMessage = "Wallet saved to Keychain (\(saved.shortAddress))"
         streamTask?.cancel()
@@ -85,10 +87,39 @@ extension TradingStore {
             try walletStore.deleteProfile()
             walletProfile = nil
             cachedHasPrivateKey = false
+            knownFillTids = nil
             connectionStatus = .mock
             statusMessage = "Wallet removed from Keychain"
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func handleLiveFills(_ fills: [TradeFill]) {
+        if settings.bgFillNotify {
+            fillAlerts.requestAuthorizationIfNeeded()
+        }
+        let currentTids = Set(fills.compactMap(\.exchangeTid))
+        let previous = knownFillTids
+        knownFillTids = (previous ?? []).union(currentTids)
+        guard let previous else { return }
+
+        let fresh = Self.freshFills(
+            from: fills,
+            known: previous,
+            now: Date(),
+            window: LiveSyncConfig.freshFillWindowSeconds
+        )
+        guard !fresh.isEmpty else { return }
+
+        if isSceneActive {
+            if settings.playSoundOnFill { fillAlerts.playFillSound() }
+        } else if settings.bgFillNotify {
+            for fill in fresh.suffix(5) {
+                fillAlerts.postFillNotification(for: fill, withSound: settings.playSoundOnFill)
+            }
+        } else if settings.playSoundOnFill {
+            fillAlerts.playFillSound()
         }
     }
 
@@ -104,6 +135,7 @@ extension TradingStore {
         }
         if let liveFills {
             snap = await engine.applyLiveTradeHistory(liveFills)
+            handleLiveFills(liveFills)
         }
         if let liveFunding {
             snap = await engine.applyLiveFundingHistory(liveFunding)

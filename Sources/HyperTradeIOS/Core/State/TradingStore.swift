@@ -77,6 +77,9 @@ public final class TradingStore {
     private var isLoadingPreferences: Bool = false
     private var savedFavoriteSymbols: [String]?
     private var savedLastSelectedSymbol: String?
+    @ObservationIgnored let fillAlerts = FillAlertService()
+    @ObservationIgnored var knownFillTids: Set<Int64>?
+    @ObservationIgnored var isSceneActive: Bool = true
 
     public var isRealMode: Bool {
         walletProfile != nil && cachedHasPrivateKey
@@ -195,13 +198,29 @@ public final class TradingStore {
     }
 
     public func setSceneActive(_ active: Bool) {
+        isSceneActive = active
         guard isRealMode else { return }
         if active {
             startLiveSync()
             Task { await refreshLiveData() }
-        } else {
+        } else if !settings.bgFillNotify {
             stopLiveSync()
         }
+    }
+
+    nonisolated static func freshFills(
+        from fills: [TradeFill],
+        known: Set<Int64>,
+        now: Date,
+        window: TimeInterval
+    ) -> [TradeFill] {
+        let cutoff = now.addingTimeInterval(-window)
+        return fills
+            .filter { fill in
+                guard let tid = fill.exchangeTid else { return false }
+                return !known.contains(tid) && fill.timestamp >= cutoff
+            }
+            .sorted { $0.timestamp < $1.timestamp }
     }
 
     public func selectMarket(symbol: String) {
