@@ -156,6 +156,51 @@ public final class HyperliquidExchangeSigner: HyperliquidExchangeSigning, @unche
         _ = try await postSigned(actionJSON: actionJSON, msgpackAction: msgpack, network: profile.network, privateKey: privateKey)
     }
 
+    public func placeTriggerStopOrder(
+        profile: WalletProfile,
+        privateKey: String,
+        coin: String,
+        isBuy: Bool,
+        triggerPx: Double,
+        sz: Double,
+        reduceOnly: Bool
+    ) async throws {
+        let meta = try await resolveAssetMeta(coin: coin, network: profile.network)
+        let tPx = try Self.formatHLPrice(triggerPx, szDecimals: meta.szDecimals)
+        let slippage = min(0.05, Double(max(10, profile.slippageBps)) / 10_000.0)
+        let execPx = isBuy ? triggerPx * (1.0 + slippage) : triggerPx * (1.0 - slippage)
+        let p = try Self.formatHLPrice(execPx, szDecimals: meta.szDecimals)
+        let s = try Self.formatHLSize(sz, szDecimals: meta.szDecimals)
+
+        let msgpack = Self.encodeTriggerOrderAction(
+            assetId: meta.assetId,
+            isBuy: isBuy,
+            limitPx: p,
+            sz: s,
+            reduceOnly: reduceOnly,
+            triggerPx: tPx
+        )
+        let actionJSON: [String: Any] = [
+            "type": "order",
+            "orders": [[
+                "a": meta.assetId,
+                "b": isBuy,
+                "p": p,
+                "s": s,
+                "r": reduceOnly,
+                "t": [
+                    "trigger": [
+                        "isMarket": true,
+                        "triggerPx": tPx,
+                        "tpsl": "sl"
+                    ]
+                ]
+            ]],
+            "grouping": "na"
+        ]
+        _ = try await postSigned(actionJSON: actionJSON, msgpackAction: msgpack, network: profile.network, privateKey: privateKey)
+    }
+
     // MARK: - Networking
 
     private func resolveAssetMeta(coin: String, network: HyperliquidNetwork) async throws -> AssetMetaInfo {

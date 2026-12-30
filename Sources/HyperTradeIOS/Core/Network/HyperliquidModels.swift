@@ -50,6 +50,16 @@ public protocol HyperliquidExchangeSigning: Sendable {
         reduceOnly: Bool,
         tif: TimeInForce
     ) async throws
+
+    func placeTriggerStopOrder(
+        profile: WalletProfile,
+        privateKey: String,
+        coin: String,
+        isBuy: Bool,
+        triggerPx: Double,
+        sz: Double,
+        reduceOnly: Bool
+    ) async throws
 }
 
 public struct LiveAccountSnapshot: Sendable {

@@ -166,5 +166,37 @@ extension HyperliquidExchangeSigner {
         return enc.buffer
     }
 
+    public static func encodeTriggerOrderAction(
+        assetId: UInt32,
+        isBuy: Bool,
+        limitPx: String,
+        sz: String,
+        reduceOnly: Bool,
+        triggerPx: String,
+        isMarket: Bool = true,
+        tpsl: String = "sl"
+    ) -> Data {
+        var enc = MsgPackEncoder()
+        enc.writeMapHeader(count: 3)
+        enc.writeString("type"); enc.writeString("order")
+        enc.writeString("orders")
+        enc.writeArrayHeader(count: 1)
+        enc.writeMapHeader(count: 6)
+        enc.writeString("a"); enc.writeUInt(UInt64(assetId))
+        enc.writeString("b"); enc.writeBool(isBuy)
+        enc.writeString("p"); enc.writeString(limitPx)
+        enc.writeString("s"); enc.writeString(sz)
+        enc.writeString("r"); enc.writeBool(reduceOnly)
+        enc.writeString("t")
+        enc.writeMapHeader(count: 1)
+        enc.writeString("trigger")
+        enc.writeMapHeader(count: 3)
+        enc.writeString("isMarket"); enc.writeBool(isMarket)
+        enc.writeString("triggerPx"); enc.writeString(triggerPx)
+        enc.writeString("tpsl"); enc.writeString(tpsl)
+        enc.writeString("grouping"); enc.writeString("na")
+        return enc.buffer
+    }
+
     // MARK: - HyperliquidExchangeSigning
 }

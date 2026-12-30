@@ -12,6 +12,7 @@ struct TradeView: View {
     @FocusState private var isSizeFocused: Bool
     @State private var reduceOnly: Bool = false
     @State private var tif: TimeInForce = .gtc
+    @State private var pendingOrder: PendingOrderConfirmation?
 
     private var maxOrderUSDC: Double {
         let leverage = Double(max(store.activeTicker.maxLeverage, 1))
@@ -76,6 +77,37 @@ struct TradeView: View {
             if priceText.isEmpty && newPrice > 0 {
                 priceText = TrimNumberFormatter.formatPrice(newPrice, decimals: store.activeTicker.priceDecimals)
             }
+        }
+        .alert(
+            store.t(.orderConfirm),
+            isPresented: Binding(
+                get: { pendingOrder != nil },
+                set: { if !$0 { pendingOrder = nil } }
+            ),
+            presenting: pendingOrder
+        ) { order in
+            Button(store.t(.placeOrder)) {
+                pendingOrder = nil
+                store.submitOrder(
+                    side: order.side,
+                    type: order.type,
+                    price: order.price,
+                    size: order.coinSize,
+                    reduceOnly: order.reduceOnly,
+                    tif: order.tif
+                )
+            }
+            Button(store.t(.cancel), role: .cancel) {
+                pendingOrder = nil
+            }
+        } message: { order in
+            let sideLabel = order.side.isLong ? store.t(.buyLong) : store.t(.sellShort)
+            let typeLabel = order.type == .limit ? store.t(.limitOrder) : store.t(.marketOrder)
+            let baseAsset = order.symbol.replacingOccurrences(of: "-USDC", with: "")
+            let sizeLabel = "\(TrimNumberFormatter.formatSize(order.coinSize, maxDecimals: 5)) \(baseAsset)"
+            let priceLabel = TrimNumberFormatter.formatPrice(order.price, decimals: store.activeTicker.priceDecimals)
+            let valueLabel = TrimNumberFormatter.formatIntegerUSDC(order.orderValueUSDC)
+            Text("\(order.symbol)\n\(sideLabel) (\(typeLabel))\n\(store.t(.quantity)): \(sizeLabel)\n\(store.t(.obPrice)): \(priceLabel)\n\(store.t(.orderValue)): \(valueLabel)")
         }
     }
 
@@ -253,14 +285,27 @@ struct TradeView: View {
 
     private func placeOrderButton(_ estimate: OrderEntryEstimate) -> some View {
         Button {
-            store.submitOrder(
-                side: selectedSide,
-                type: orderType,
-                price: estimate.price,
-                size: estimate.coinSize,
-                reduceOnly: reduceOnly,
-                tif: tif
-            )
+            if store.settings.orderConfirm {
+                pendingOrder = PendingOrderConfirmation(
+                    symbol: store.activeTicker.symbol,
+                    side: selectedSide,
+                    type: orderType,
+                    price: estimate.price,
+                    coinSize: estimate.coinSize,
+                    orderValueUSDC: estimate.orderValueUSDC,
+                    reduceOnly: reduceOnly,
+                    tif: tif
+                )
+            } else {
+                store.submitOrder(
+                    side: selectedSide,
+                    type: orderType,
+                    price: estimate.price,
+                    size: estimate.coinSize,
+                    reduceOnly: reduceOnly,
+                    tif: tif
+                )
+            }
         } label: {
             Text(store.t(.placeOrder))
                 .font(.system(size: 14, weight: .semibold))
@@ -297,4 +342,15 @@ private struct OrderEntryEstimate {
         self.requiredMarginUSDC = resolvedUSDC / Double(max(maxLeverage, 1))
         self.liquidationPrice = Position.estimatedLiquidationPrice(entryPrice: resolvedPrice, side: side)
     }
+}
+
+private struct PendingOrderConfirmation {
+    let symbol: String
+    let side: TradeSide
+    let type: OrderType
+    let price: Double
+    let coinSize: Double
+    let orderValueUSDC: Double
+    let reduceOnly: Bool
+    let tif: TimeInForce
 }
