@@ -6,19 +6,10 @@ on:
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
-    inputs:
-      runner:
-        description: "GitHub-hosted macOS runner"
-        required: false
-        default: macos-latest
-        type: choice
-        options:
-          - macos-latest
-          - macos-15-intel
 
 jobs:
   build-and-test:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: macos-latest
     timeout-minutes: 25
 
     steps:
