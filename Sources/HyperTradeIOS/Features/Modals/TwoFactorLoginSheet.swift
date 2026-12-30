@@ -10,6 +10,7 @@ struct TwoFactorLoginSheet: View {
     @State private var network: HyperliquidNetwork = .mainnet
     @State private var localError: String?
     @State private var localInfo: String?
+    @State private var showLogoutConfirm: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -41,9 +42,7 @@ struct TwoFactorLoginSheet: View {
                                 .foregroundStyle(DesignTokens.textSecondary)
 
                             Button {
-                                store.unregisterWallet()
-                                localError = nil
-                                localInfo = store.t(.walletRemovedFromKeychain)
+                                showLogoutConfirm = true
                             } label: {
                                 Text(store.t(.logout))
                                     .font(.system(size: 14, weight: .semibold))
@@ -131,6 +130,18 @@ struct TwoFactorLoginSheet: View {
                     profileName = existing.name
                     walletAddress = existing.walletAddress
                     network = existing.network
+                }
+            }
+            .alert(store.t(.logout), isPresented: $showLogoutConfirm) {
+                Button(store.t(.logout), role: .destructive) {
+                    store.unregisterWallet()
+                    localError = nil
+                    localInfo = store.t(.walletRemovedFromKeychain)
+                }
+                Button(store.t(.cancel), role: .cancel) {}
+            } message: {
+                if let profile = store.walletProfile {
+                    Text("\(profile.name) (\(profile.shortAddress))")
                 }
             }
         }

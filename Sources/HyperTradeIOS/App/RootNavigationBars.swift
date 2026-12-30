@@ -145,7 +145,7 @@ struct PairHeaderView<TrailingContent: View>: View {
                 .fixedSize(horizontal: true, vertical: false)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
+                    Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: Self.headerPriceDecimals(for: store.activeTicker.markPrice)))
                         .font(.system(size: 14, weight: .semibold))
                         .tabularNumber()
                         .lineLimit(1)
@@ -198,6 +198,13 @@ struct PairHeaderView<TrailingContent: View>: View {
                 .lineLimit(1)
                 .foregroundStyle(valueColor)
         }
+    }
+
+    private static func headerPriceDecimals(for price: Double) -> Int {
+        let absPrice = abs(price)
+        guard absPrice.isFinite, absPrice >= 1 else { return 4 }
+        let integerDigits = Int(floor(log10(absPrice))) + 1
+        return max(0, min(4, 5 - integerDigits))
     }
 }
 

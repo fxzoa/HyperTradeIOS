@@ -199,7 +199,7 @@ struct PairSelectorSheet: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(market.symbol)
+                        Text(market.baseAsset)
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(DesignTokens.textPrimary)
                         Text("\(market.maxLeverage)x")
@@ -218,11 +218,11 @@ struct PairSelectorSheet: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC, maxDecimals: 1))
+                    Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC, maxDecimals: 0))
                         .font(.system(size: 14))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
-                    Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC, maxDecimals: 1))
+                    Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC, maxDecimals: 0))
                         .font(.system(size: 12))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textSecondary)

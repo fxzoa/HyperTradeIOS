@@ -77,7 +77,7 @@ extension SharedLedgerView {
 
     var tradeHistorySection: some View {
         let fills = filteredTradeHistory
-        return VStack(spacing: 6) {
+        return VStack(spacing: 2) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     tradeFilterMenu(title: store.t(.filterType), selection: $tradeTypeFilter, options: ["All", "Open", "Close"])

@@ -2,7 +2,7 @@ import SwiftUI
 
 extension SharedLedgerView {
     var openOrdersSection: some View {
-        VStack(spacing: 1) {
+        VStack(spacing: 2) {
             HStack {
                 Text("\(store.t(.filterType)) · \(store.t(.filterSide))")
                     .font(.system(size: 11))
@@ -134,7 +134,7 @@ extension SharedLedgerView {
     }
 
     var fundingHistorySection: some View {
-        VStack(spacing: 1) {
+        VStack(spacing: 2) {
             expandAllHeader(expanded: $expandedFunding, allIDs: store.fundingHistory.map(\.id))
 
             ForEach(store.fundingHistory) { item in

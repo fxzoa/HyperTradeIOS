@@ -32,7 +32,6 @@ struct SharedLedgerView: View {
                     subTab(.openOrders, "\(store.t(.ledgerOpenOrders)) (\(store.openOrders.count))")
                     subTab(.tradeHistory, store.t(.ledgerTradeHistory))
                     subTab(.fundingHistory, store.t(.ledgerFundingHistory))
-                    subTab(.orderHistory, store.t(.ledgerOrderHistory))
                     subTab(.balances, "\(store.t(.ledgerBalances)) (\(store.balances.count))")
                 }
                 .padding(.horizontal, 8)

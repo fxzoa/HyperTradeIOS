@@ -14,7 +14,7 @@ struct AccountView: View {
 
                     SummaryRow(
                         label: store.t(.unifiedAccountRatio),
-                        value: TrimNumberFormatter.formatPercent(store.account.unifiedAccountRatioPercent),
+                        value: TrimNumberFormatter.formatPercent(store.account.unifiedAccountRatioPercent, maxDecimals: 0),
                         valueColor: DesignTokens.accentTeal,
                         fontSize: 14,
                         valueFontSize: 15,
@@ -22,7 +22,7 @@ struct AccountView: View {
                     )
                     SummaryRow(
                         label: store.t(.portfolioValue),
-                        value: TrimNumberFormatter.formatUSDC(store.account.portfolioValueUSDC),
+                        value: TrimNumberFormatter.formatIntegerUSDC(store.account.portfolioValueUSDC),
                         fontSize: 14,
                         valueFontSize: 15,
                         valueWeight: .semibold
@@ -37,14 +37,14 @@ struct AccountView: View {
                     )
                     SummaryRow(
                         label: store.t(.maintMargin),
-                        value: TrimNumberFormatter.formatUSDC(store.account.maintMarginUSDC),
+                        value: TrimNumberFormatter.formatIntegerUSDC(store.account.maintMarginUSDC),
                         fontSize: 14,
                         valueFontSize: 15,
                         valueWeight: .semibold
                     )
                     SummaryRow(
                         label: store.t(.unifiedLeverage),
-                        value: "\(TrimNumberFormatter.format(store.account.unifiedLeverage, maxDecimals: 2))x",
+                        value: "\(TrimNumberFormatter.format(store.account.unifiedLeverage, maxDecimals: 0))x",
                         fontSize: 14,
                         valueFontSize: 15,
                         valueWeight: .semibold
