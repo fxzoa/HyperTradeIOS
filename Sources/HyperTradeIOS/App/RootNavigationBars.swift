@@ -158,28 +158,25 @@ struct PairHeaderView<TrailingContent: View>: View {
 
                 Spacer(minLength: 2)
 
+                if showStatsButton {
+                    HStack(spacing: 8) {
+                        inlineStatCell("Vol", TrimNumberFormatter.formatCompactUSD(store.activeTicker.volume24hUSDC, maxDecimals: 0))
+                        inlineStatCell("OI", TrimNumberFormatter.formatCompactUSD(store.activeTicker.openInterestUSDC, maxDecimals: 0))
+                        inlineStatCell(
+                            "Funding",
+                            TrimNumberFormatter.formatPercent(store.activeTicker.fundingRatePercent, maxDecimals: 2),
+                            valueColor: store.activeTicker.fundingRatePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
+                        )
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+
                 trailingContent()
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-
-            if showStatsButton {
-                Divider().background(DesignTokens.border)
-                HStack(spacing: 10) {
-                    inlineStatCell("Vol", TrimNumberFormatter.formatCompactUSD(store.activeTicker.volume24hUSDC))
-                    inlineStatCell("OI", TrimNumberFormatter.formatCompactUSD(store.activeTicker.openInterestUSDC))
-                    inlineStatCell(
-                        "Funding",
-                        TrimNumberFormatter.formatPercent(store.activeTicker.fundingRatePercent, maxDecimals: 4),
-                        valueColor: store.activeTicker.fundingRatePercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
-                    )
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-            }
         }
         .background(DesignTokens.surfaceElevated)
         .overlay(alignment: .bottom) {
@@ -188,10 +185,11 @@ struct PairHeaderView<TrailingContent: View>: View {
     }
 
     private func inlineStatCell(_ title: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
-        HStack(spacing: 3) {
+        VStack(alignment: .trailing, spacing: 1) {
             Text(title)
-                .font(.system(size: 9))
+                .font(.system(size: 8))
                 .foregroundStyle(DesignTokens.textSecondary)
+                .lineLimit(1)
             Text(value)
                 .font(.system(size: 10, weight: .semibold))
                 .tabularNumber()

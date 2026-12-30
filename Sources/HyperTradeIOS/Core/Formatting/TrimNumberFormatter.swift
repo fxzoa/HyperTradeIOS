@@ -118,20 +118,20 @@ public enum TrimNumberFormatter {
         return signed ? "+\(num)%" : "\(num)%"
     }
 
-    public static func formatCompactUSD(_ value: Double) -> String {
+    public static func formatCompactUSD(_ value: Double, maxDecimals: Int = 2) -> String {
         guard value.isFinite else { return "$0" }
         let absVal = abs(value)
         let sign = value < 0 ? "-" : ""
         if absVal >= 1_000_000_000 {
-            return "\(sign)$\(format(absVal / 1_000_000_000, maxDecimals: 2))B"
+            return "\(sign)$\(format(absVal / 1_000_000_000, maxDecimals: maxDecimals))B"
         }
         if absVal >= 1_000_000 {
-            return "\(sign)$\(format(absVal / 1_000_000, maxDecimals: 2))M"
+            return "\(sign)$\(format(absVal / 1_000_000, maxDecimals: maxDecimals))M"
         }
         if absVal >= 1_000 {
-            return "\(sign)$\(format(absVal / 1_000, maxDecimals: 2))K"
+            return "\(sign)$\(format(absVal / 1_000, maxDecimals: maxDecimals))K"
         }
-        return "\(sign)$\(format(absVal, maxDecimals: 2))"
+        return "\(sign)$\(format(absVal, maxDecimals: maxDecimals))"
     }
 
     public static func parseGrouped(_ text: String) -> Double {

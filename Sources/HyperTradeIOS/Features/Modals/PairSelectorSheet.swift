@@ -84,135 +84,16 @@ struct PairSelectorSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 10) {
-                // Search bar
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(DesignTokens.textSecondary)
-                    TextField(store.t(.searchPair), text: $query)
-                        .foregroundStyle(DesignTokens.textPrimary)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(DesignTokens.surfaceInput)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .padding(.horizontal, 12)
-
-                // Category tabs
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 14) {
-                        ForEach(categories, id: \.self) { cat in
-                            let label: String = {
-                                if cat == "All" { return store.t(.allMarkets) }
-                                if cat == "Favorites" { return store.t(.favorites) }
-                                return cat
-                            }()
-                            Button {
-                                selectedCategory = cat
-                            } label: {
-                                VStack(spacing: 4) {
-                                    Text(label)
-                                        .font(.system(size: 13, weight: selectedCategory == cat ? .semibold : .regular))
-                                        .foregroundStyle(selectedCategory == cat ? DesignTokens.textPrimary : DesignTokens.textSecondary)
-                                    Rectangle()
-                                        .fill(selectedCategory == cat ? DesignTokens.accentTeal : .clear)
-                                        .frame(height: 2)
-                                }
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 12)
-                }
-
-                // Column header
-                HStack(spacing: 6) {
-                    sortHeaderButton(store.t(.market), column: .market)
-                    Spacer()
-                    HStack(spacing: 3) {
-                        sortHeaderButton("Vol", column: .volume)
-                        Text("/")
-                            .foregroundStyle(DesignTokens.textTertiary)
-                        sortHeaderButton("OI", column: .openInterest)
-                    }
-                    HStack(spacing: 3) {
-                        sortHeaderButton("Last", column: .lastPrice)
-                        Text("/")
-                            .foregroundStyle(DesignTokens.textTertiary)
-                        sortHeaderButton("24h", column: .change24h)
-                    }
-                    .frame(width: 96, alignment: .trailing)
-                }
-                .font(.system(size: 11))
-                .foregroundStyle(DesignTokens.textSecondary)
-                .padding(.horizontal, 14)
+                searchBar
+                categoryTabs
+                sortHeader
 
                 Divider().background(DesignTokens.border)
 
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(filteredMarkets) { market in
-                            Button {
-                                store.selectMarket(symbol: market.symbol)
-                                dismiss()
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Button {
-                                        store.toggleFavorite(symbol: market.symbol)
-                                    } label: {
-                                        Image(systemName: market.isFavorite ? "star.fill" : "star")
-                                            .font(.system(size: 13))
-                                            .foregroundStyle(market.isFavorite ? DesignTokens.accentAmber : DesignTokens.textTertiary)
-                                    }
-                                    .buttonStyle(.plain)
-
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        HStack(spacing: 6) {
-                                            Text(market.symbol)
-                                                .font(.system(size: 14, weight: .semibold))
-                                                .foregroundStyle(DesignTokens.textPrimary)
-                                            Text("\(market.maxLeverage)x")
-                                                .font(.system(size: 10, weight: .semibold))
-                                                .foregroundStyle(DesignTokens.accentTeal)
-                                                .padding(.horizontal, 5)
-                                                .padding(.vertical, 2)
-                                                .background(DesignTokens.accentTealMuted)
-                                                .clipShape(RoundedRectangle(cornerRadius: 4))
-                                        }
-                                        Text(market.category)
-                                            .font(.system(size: 10))
-                                            .foregroundStyle(DesignTokens.textSecondary)
-                                    }
-
-                                    Spacer()
-
-                                    VStack(alignment: .trailing, spacing: 2) {
-                                        Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC))
-                                            .font(.system(size: 11))
-                                            .tabularNumber()
-                                            .foregroundStyle(DesignTokens.textPrimary)
-                                        Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC))
-                                            .font(.system(size: 10))
-                                            .tabularNumber()
-                                            .foregroundStyle(DesignTokens.textSecondary)
-                                    }
-
-                                    VStack(alignment: .trailing, spacing: 2) {
-                                        Text(TrimNumberFormatter.formatPrice(market.markPrice, decimals: market.priceDecimals))
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .tabularNumber()
-                                            .foregroundStyle(DesignTokens.textPrimary)
-                                        Text(TrimNumberFormatter.formatPercent(market.change24hPercent, maxDecimals: 2, signed: true))
-                                            .font(.system(size: 10, weight: .medium))
-                                            .tabularNumber()
-                                            .foregroundStyle(market.change24hPercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                                    }
-                                    .frame(width: 78, alignment: .trailing)
-                                }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 10)
-                                .background(market.symbol == store.activeTicker.symbol ? DesignTokens.surfaceElevated : .clear)
-                            }
+                            marketRow(market)
                             Divider().background(DesignTokens.border)
                         }
                     }
@@ -232,6 +113,136 @@ struct PairSelectorSheet: View {
                     }
                 }
             }
+        }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(DesignTokens.textSecondary)
+            TextField(store.t(.searchPair), text: $query)
+                .foregroundStyle(DesignTokens.textPrimary)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(DesignTokens.surfaceInput)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 12)
+    }
+
+    private var categoryTabs: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 14) {
+                ForEach(categories, id: \.self) { cat in
+                    let label: String = {
+                        if cat == "All" { return store.t(.allMarkets) }
+                        if cat == "Favorites" { return store.t(.favorites) }
+                        return cat
+                    }()
+                    Button {
+                        selectedCategory = cat
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text(label)
+                                .font(.system(size: 15, weight: selectedCategory == cat ? .semibold : .regular))
+                                .foregroundStyle(selectedCategory == cat ? DesignTokens.textPrimary : DesignTokens.textSecondary)
+                            Rectangle()
+                                .fill(selectedCategory == cat ? DesignTokens.accentTeal : .clear)
+                                .frame(height: 2)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+        }
+    }
+
+    private var sortHeader: some View {
+        HStack(spacing: 6) {
+            sortHeaderButton(store.t(.market), column: .market)
+            Spacer()
+            HStack(spacing: 3) {
+                sortHeaderButton("Vol", column: .volume)
+                Text("/")
+                    .foregroundStyle(DesignTokens.textTertiary)
+                sortHeaderButton("OI", column: .openInterest)
+            }
+            HStack(spacing: 3) {
+                sortHeaderButton("Last", column: .lastPrice)
+                Text("/")
+                    .foregroundStyle(DesignTokens.textTertiary)
+                sortHeaderButton("24h", column: .change24h)
+            }
+            .frame(width: 102, alignment: .trailing)
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(DesignTokens.textSecondary)
+        .padding(.horizontal, 14)
+    }
+
+    private func marketRow(_ market: MarketTicker) -> some View {
+        Button {
+            store.selectMarket(symbol: market.symbol)
+            dismiss()
+        } label: {
+            HStack(spacing: 10) {
+                Button {
+                    store.toggleFavorite(symbol: market.symbol)
+                } label: {
+                    Image(systemName: market.isFavorite ? "star.fill" : "star")
+                        .font(.system(size: 15))
+                        .foregroundStyle(market.isFavorite ? DesignTokens.accentAmber : DesignTokens.textTertiary)
+                }
+                .buttonStyle(.plain)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(market.symbol)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(DesignTokens.textPrimary)
+                        Text("\(market.maxLeverage)x")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(DesignTokens.accentTeal)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(DesignTokens.accentTealMuted)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                    Text(market.category)
+                        .font(.system(size: 11))
+                        .foregroundStyle(DesignTokens.textSecondary)
+                }
+
+                Spacer()
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC))
+                        .font(.system(size: 13))
+                        .tabularNumber()
+                        .foregroundStyle(DesignTokens.textPrimary)
+                    Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC))
+                        .font(.system(size: 11))
+                        .tabularNumber()
+                        .foregroundStyle(DesignTokens.textSecondary)
+                }
+
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(TrimNumberFormatter.formatPrice(market.markPrice, decimals: market.priceDecimals))
+                        .font(.system(size: 15, weight: .semibold))
+                        .tabularNumber()
+                        .foregroundStyle(DesignTokens.textPrimary)
+                    Text(TrimNumberFormatter.formatPercent(market.change24hPercent, maxDecimals: 2, signed: true))
+                        .font(.system(size: 12, weight: .medium))
+                        .tabularNumber()
+                        .foregroundStyle(market.change24hPercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                }
+                .frame(width: 86, alignment: .trailing)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(market.symbol == store.activeTicker.symbol ? DesignTokens.surfaceElevated : .clear)
         }
     }
 }
