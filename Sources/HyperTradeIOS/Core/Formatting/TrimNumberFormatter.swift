@@ -135,7 +135,10 @@ public enum TrimNumberFormatter {
     }
 
     public static func parseGrouped(_ text: String) -> Double {
-        Double(text.replacingOccurrences(of: ",", with: "")) ?? 0
+        let cleaned = text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: "")
+        return Double(cleaned) ?? 0
     }
 
     private static let jstTimeZone = TimeZone(identifier: "Asia/Tokyo")
