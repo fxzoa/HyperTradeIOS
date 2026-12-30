@@ -318,4 +318,12 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(L10n.text(.filterMarket, lang: .zhHans), "市场")
     }
 
+    func testParseGroupedHandlesCommaAndInvalidInputs() {
+        XCTAssertEqual(TrimNumberFormatter.parseGrouped("1,200.50"), 1200.5, accuracy: 0.0001)
+        XCTAssertEqual(TrimNumberFormatter.parseGrouped("48,156"), 48156, accuracy: 0.0001)
+        XCTAssertEqual(TrimNumberFormatter.parseGrouped(" 99.25 "), 99.25, accuracy: 0.0001)
+        XCTAssertEqual(TrimNumberFormatter.parseGrouped(""), 0)
+        XCTAssertEqual(TrimNumberFormatter.parseGrouped("abc"), 0)
+    }
+
 }

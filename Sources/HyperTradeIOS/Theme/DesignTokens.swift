@@ -75,4 +75,20 @@ extension View {
                     .stroke(DesignTokens.border, lineWidth: 1)
             )
     }
+
+    func tradingInputFieldStyle(
+        horizontalPadding: CGFloat = 8,
+        verticalPadding: CGFloat = 6,
+        cornerRadius: CGFloat = DesignTokens.controlRadius
+    ) -> some View {
+        self
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
+            .background(DesignTokens.surfaceInput)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(DesignTokens.border, lineWidth: 1)
+            )
+    }
 }

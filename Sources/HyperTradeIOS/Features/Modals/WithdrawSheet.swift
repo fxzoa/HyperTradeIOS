@@ -86,7 +86,7 @@ struct WithdrawSheet: View {
     }
 
     private var parsedAmount: Double {
-        Double(amountText) ?? 0
+        TrimNumberFormatter.parseGrouped(amountText)
     }
 
     private var isFormValid: Bool {
@@ -112,102 +112,10 @@ struct WithdrawSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    // Asset + Network selectors (only USDC/Arbitrum and SOL/Solana)
-                    HStack(spacing: 10) {
-                        Menu {
-                            ForEach(WithdrawAsset.allCases) { asset in
-                                Button {
-                                    selectedAsset = asset
-                                    amountText = ""
-                                    addressText = ""
-                                    submittedMessage = nil
-                                } label: {
-                                    HStack {
-                                        Text("\(asset.rawValue) (\(asset.networkName))")
-                                        if selectedAsset == asset {
-                                            Image(systemName: "checkmark")
-                                        }
-                                    }
-                                }
-                            }
-                        } label: {
-                            selectorBox(title: selectedAsset.rawValue, showChevron: true)
-                        }
-                        .frame(maxWidth: .infinity)
-
-                        Text("·")
-                            .foregroundStyle(DesignTokens.textSecondary)
-
-                        selectorBox(title: selectedAsset.networkName, showChevron: false)
-                            .frame(maxWidth: .infinity)
-                    }
-
-                    // Amount header + input + MAX
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(store.t(.quantity))
-                                .font(.system(size: 12))
-                                .foregroundStyle(DesignTokens.textSecondary)
-                            Spacer()
-                            Text(selectedAsset.minAmountLabel)
-                                .font(.system(size: 11))
-                                .foregroundStyle(DesignTokens.textSecondary)
-                        }
-
-                        HStack {
-                            TextField(store.t(.quantity), text: $amountText)
-                                .keyboardType(.decimalPad)
-                                .font(.system(size: 14))
-                                .tabularNumber()
-                                .foregroundStyle(DesignTokens.textPrimary)
-
-                            Button {
-                                amountText = selectedAsset.formatAmount(availableBalance)
-                            } label: {
-                                Text("MAX: \(selectedAsset.formatAmount(availableBalance)) \(selectedAsset.rawValue)")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(DesignTokens.accentTeal)
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(DesignTokens.surfaceInput)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(DesignTokens.border, lineWidth: 1))
-                    }
-
-                    // Address input
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(store.t(.recipientAddress))
-                            .font(.system(size: 12))
-                            .foregroundStyle(DesignTokens.textSecondary)
-
-                        TextField(selectedAsset.addressPlaceholder, text: $addressText)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .font(.system(size: 13))
-                            .foregroundStyle(DesignTokens.textPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background(DesignTokens.surfaceInput)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(DesignTokens.border, lineWidth: 1))
-                    }
-
-                    // Summary card
-                    VStack(spacing: 10) {
-                        summaryRow(
-                            store.t(.youReceive),
-                            "\(parsedAmount > 0 ? amountText : "-") \(selectedAsset.rawValue) (\(selectedAsset.networkName))"
-                        )
-                        summaryRow(store.t(.fee), selectedAsset.feeLabel)
-                        summaryRow(
-                            store.t(.estimatedTime),
-                            selectedAsset.etaLabel
-                        )
-                    }
-                    .padding(12)
-                    .tradingCardStyle()
+                    assetSelectorRow
+                    amountInputSection
+                    addressInputSection
+                    summaryCard
 
                     if let msg = submittedMessage {
                         Text(msg)
@@ -216,20 +124,7 @@ struct WithdrawSheet: View {
                             .padding(.horizontal, 4)
                     }
 
-                    // Primary CTA
-                    Button {
-                        guard isFormValid else { return }
-                        submittedMessage = "\(parsedAmount) \(selectedAsset.rawValue) → \(selectedAsset.networkName) queued (demo)"
-                    } label: {
-                        Text(ctaTitle)
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(isFormValid ? Color.white : DesignTokens.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(isFormValid ? DesignTokens.accentTeal : DesignTokens.disabledCTA)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                    .disabled(!isFormValid)
+                    submitButton
 
                     Text(selectedAsset.providerNotice)
                         .font(.system(size: 11))
@@ -254,6 +149,112 @@ struct WithdrawSheet: View {
         }
     }
 
+    private var assetSelectorRow: some View {
+        HStack(spacing: 10) {
+            Menu {
+                ForEach(WithdrawAsset.allCases) { asset in
+                    Button {
+                        selectedAsset = asset
+                        amountText = ""
+                        addressText = ""
+                        submittedMessage = nil
+                    } label: {
+                        HStack {
+                            Text("\(asset.rawValue) (\(asset.networkName))")
+                            if selectedAsset == asset {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } label: {
+                selectorBox(title: selectedAsset.rawValue, showChevron: true)
+            }
+            .frame(maxWidth: .infinity)
+
+            Text("·")
+                .foregroundStyle(DesignTokens.textSecondary)
+
+            selectorBox(title: selectedAsset.networkName, showChevron: false)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var amountInputSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(store.t(.quantity))
+                    .font(.system(size: 12))
+                    .foregroundStyle(DesignTokens.textSecondary)
+                Spacer()
+                Text(selectedAsset.minAmountLabel)
+                    .font(.system(size: 11))
+                    .foregroundStyle(DesignTokens.textSecondary)
+            }
+
+            HStack {
+                TextField(store.t(.quantity), text: $amountText)
+                    .keyboardType(.decimalPad)
+                    .font(.system(size: 14))
+                    .tabularNumber()
+                    .foregroundStyle(DesignTokens.textPrimary)
+
+                Button {
+                    amountText = selectedAsset.formatAmount(availableBalance)
+                } label: {
+                    Text("MAX: \(selectedAsset.formatAmount(availableBalance)) \(selectedAsset.rawValue)")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(DesignTokens.accentTeal)
+                }
+            }
+            .tradingInputFieldStyle(horizontalPadding: 12, verticalPadding: 10, cornerRadius: 8)
+        }
+    }
+
+    private var addressInputSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(store.t(.recipientAddress))
+                .font(.system(size: 12))
+                .foregroundStyle(DesignTokens.textSecondary)
+
+            TextField(selectedAsset.addressPlaceholder, text: $addressText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(.system(size: 13))
+                .foregroundStyle(DesignTokens.textPrimary)
+                .tradingInputFieldStyle(horizontalPadding: 12, verticalPadding: 10, cornerRadius: 8)
+        }
+    }
+
+    private var summaryCard: some View {
+        VStack(spacing: 10) {
+            summaryRow(
+                store.t(.youReceive),
+                "\(parsedAmount > 0 ? amountText : "-") \(selectedAsset.rawValue) (\(selectedAsset.networkName))"
+            )
+            summaryRow(store.t(.fee), selectedAsset.feeLabel)
+            summaryRow(store.t(.estimatedTime), selectedAsset.etaLabel)
+        }
+        .padding(12)
+        .tradingCardStyle()
+    }
+
+    private var submitButton: some View {
+        Button {
+            guard isFormValid else { return }
+            submittedMessage = "\(parsedAmount) \(selectedAsset.rawValue) → \(selectedAsset.networkName) queued (demo)"
+        } label: {
+            Text(ctaTitle)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isFormValid ? Color.white : DesignTokens.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(isFormValid ? DesignTokens.accentTeal : DesignTokens.disabledCTA)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .disabled(!isFormValid)
+    }
+
     private func selectorBox(title: String, showChevron: Bool) -> some View {
         HStack {
             Text(title)
@@ -266,11 +267,7 @@ struct WithdrawSheet: View {
                     .foregroundStyle(DesignTokens.textSecondary)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 11)
-        .background(DesignTokens.surfaceInput)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(DesignTokens.border, lineWidth: 1))
+        .tradingInputFieldStyle(horizontalPadding: 12, verticalPadding: 11, cornerRadius: 8)
     }
 
     private func summaryRow(_ label: String, _ value: String) -> some View {

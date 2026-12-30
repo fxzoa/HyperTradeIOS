@@ -82,87 +82,106 @@ struct TradeView: View {
     }
 
     private var orderEntryColumn: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 0) {
-                sideSegment(.long, store.t(.buyLong))
-                sideSegment(.short, store.t(.sellShort))
-            }
-            .background(DesignTokens.surfaceInput)
-            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
+        let estimate = OrderEntryEstimate(
+            priceText: priceText,
+            sizeText: sizeText,
+            fallbackPrice: store.activeTicker.markPrice,
+            maxLeverage: store.activeTicker.maxLeverage,
+            side: selectedSide
+        )
 
-            HStack {
-                Text(store.t(.available))
-                    .font(.system(size: 10))
-                    .foregroundStyle(DesignTokens.textSecondary)
-                Spacer()
-                Text("\(TrimNumberFormatter.formatUSDC(store.account.availableUSDC, maxDecimals: 2, withSymbol: false)) USDC")
-                    .font(.system(size: 10, weight: .medium))
-                    .tabularNumber()
-                    .foregroundStyle(store.account.availableUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.accentCoral)
-            }
-
+        return VStack(alignment: .leading, spacing: 5) {
+            sideToggleRow
+            availableBalanceRow
             if orderType == .limit {
-                HStack {
-                    TextField(store.t(.priceUSDC), text: $priceText)
-                        .keyboardType(.decimalPad)
-                        .font(.system(size: 12))
-                        .tabularNumber()
-                        .foregroundStyle(DesignTokens.textPrimary)
-                    Button(store.t(.mid)) {
-                        priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
-                    }
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(DesignTokens.accentTeal)
+                priceInputField
+            }
+            sizeInputField
+            sizeSliderRow
+            orderOptionsSection
+            orderSummarySection(estimate)
+            placeOrderButton(estimate)
+        }
+    }
+
+    private var sideToggleRow: some View {
+        HStack(spacing: 0) {
+            sideSegment(.long, store.t(.buyLong))
+            sideSegment(.short, store.t(.sellShort))
+        }
+        .background(DesignTokens.surfaceInput)
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
+    }
+
+    private var availableBalanceRow: some View {
+        HStack {
+            Text(store.t(.available))
+                .font(.system(size: 10))
+                .foregroundStyle(DesignTokens.textSecondary)
+            Spacer()
+            Text("\(TrimNumberFormatter.formatUSDC(store.account.availableUSDC, maxDecimals: 2, withSymbol: false)) USDC")
+                .font(.system(size: 10, weight: .medium))
+                .tabularNumber()
+                .foregroundStyle(store.account.availableUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.accentCoral)
+        }
+    }
+
+    private var priceInputField: some View {
+        HStack {
+            TextField(store.t(.priceUSDC), text: $priceText)
+                .keyboardType(.decimalPad)
+                .font(.system(size: 12))
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.textPrimary)
+            Button(store.t(.mid)) {
+                priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
+            }
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(DesignTokens.accentTeal)
+        }
+        .tradingInputFieldStyle()
+    }
+
+    private var sizeInputField: some View {
+        HStack {
+            TextField(store.t(.size), text: $sizeText)
+                .keyboardType(.decimalPad)
+                .focused($isSizeFocused)
+                .font(.system(size: 12))
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.textPrimary)
+                .onChange(of: sizeText) { _, newValue in
+                    guard isSizeFocused else { return }
+                    let val = TrimNumberFormatter.parseGrouped(newValue)
+                    sliderPercent = maxOrderUSDC > 0 ? min(100, max(0, (val / maxOrderUSDC) * 100.0)) : 0
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(DesignTokens.surfaceInput)
-                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
-                .overlay(RoundedRectangle(cornerRadius: DesignTokens.controlRadius).stroke(DesignTokens.border, lineWidth: 1))
-            }
+            Text("USDC")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(DesignTokens.textSecondary)
+        }
+        .tradingInputFieldStyle()
+    }
 
-            HStack {
-                TextField(store.t(.size), text: $sizeText)
-                    .keyboardType(.decimalPad)
-                    .focused($isSizeFocused)
-                    .font(.system(size: 12))
-                    .tabularNumber()
-                    .foregroundStyle(DesignTokens.textPrimary)
-                    .onChange(of: sizeText) { _, newValue in
-                        guard isSizeFocused else { return }
-                        let val = TrimNumberFormatter.parseGrouped(newValue)
-                        if maxOrderUSDC > 0 {
-                            sliderPercent = min(100, max(0, (val / maxOrderUSDC) * 100.0))
-                        } else {
-                            sliderPercent = 0
-                        }
+    private var sizeSliderRow: some View {
+        HStack(spacing: 6) {
+            Slider(value: sliderBinding, in: 0...100, step: 1)
+                .tint(selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                .disabled(maxOrderUSDC <= 0)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0).onChanged { _ in
+                        isSizeFocused = false
                     }
-                Text("USDC")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(DesignTokens.textSecondary)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(DesignTokens.surfaceInput)
-            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
-            .overlay(RoundedRectangle(cornerRadius: DesignTokens.controlRadius).stroke(DesignTokens.border, lineWidth: 1))
+                )
+            Text("\(Int(sliderPercent))%")
+                .font(.system(size: 10))
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.textPrimary)
+                .frame(width: 32, alignment: .trailing)
+        }
+    }
 
-            HStack(spacing: 6) {
-                Slider(value: sliderBinding, in: 0...100, step: 1)
-                    .tint(selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                    .disabled(maxOrderUSDC <= 0)
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 0).onChanged { _ in
-                            isSizeFocused = false
-                        }
-                    )
-                Text("\(Int(sliderPercent))%")
-                    .font(.system(size: 10))
-                    .tabularNumber()
-                    .foregroundStyle(DesignTokens.textPrimary)
-                    .frame(width: 32, alignment: .trailing)
-            }
-
+    private var orderOptionsSection: some View {
+        VStack(spacing: 5) {
             Toggle(store.t(.reduceOnly), isOn: $reduceOnly)
                 .font(.system(size: 11))
                 .foregroundStyle(DesignTokens.textSecondary)
@@ -181,46 +200,42 @@ struct TradeView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(DesignTokens.textPrimary)
             }
-
-            let estimate = OrderEntryEstimate(
-                priceText: priceText,
-                sizeText: sizeText,
-                fallbackPrice: store.activeTicker.markPrice,
-                maxLeverage: store.activeTicker.maxLeverage,
-                side: selectedSide
-            )
-
-            VStack(spacing: 4) {
-                summaryRow("Size", "\(TrimNumberFormatter.formatSize(estimate.coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
-                summaryRow(store.t(.liqPrice), TrimNumberFormatter.formatPrice(estimate.liquidationPrice, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
-                summaryRow(store.t(.orderValue), TrimNumberFormatter.formatUSDC(estimate.orderValueUSDC))
-                summaryRow(store.t(.marginRequired), TrimNumberFormatter.formatUSDC(estimate.requiredMarginUSDC))
-            }
-
-            Button {
-                store.submitOrder(
-                    side: selectedSide,
-                    type: orderType,
-                    price: estimate.price,
-                    size: estimate.coinSize,
-                    reduceOnly: reduceOnly,
-                    tif: tif
-                )
-            } label: {
-                Text(store.t(.placeOrder))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(estimate.hasSize ? Color.white : DesignTokens.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(
-                        estimate.hasSize
-                            ? (selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                            : DesignTokens.disabledCTA
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
-            }
-            .disabled(!estimate.hasSize)
         }
+    }
+
+    private func orderSummarySection(_ estimate: OrderEntryEstimate) -> some View {
+        VStack(spacing: 4) {
+            summaryRow(store.t(.size), "\(TrimNumberFormatter.formatSize(estimate.coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
+            summaryRow(store.t(.liqPrice), TrimNumberFormatter.formatPrice(estimate.liquidationPrice, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
+            summaryRow(store.t(.orderValue), TrimNumberFormatter.formatUSDC(estimate.orderValueUSDC))
+            summaryRow(store.t(.marginRequired), TrimNumberFormatter.formatUSDC(estimate.requiredMarginUSDC))
+        }
+    }
+
+    private func placeOrderButton(_ estimate: OrderEntryEstimate) -> some View {
+        Button {
+            store.submitOrder(
+                side: selectedSide,
+                type: orderType,
+                price: estimate.price,
+                size: estimate.coinSize,
+                reduceOnly: reduceOnly,
+                tif: tif
+            )
+        } label: {
+            Text(store.t(.placeOrder))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(estimate.hasSize ? Color.white : DesignTokens.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(
+                    estimate.hasSize
+                        ? (selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                        : DesignTokens.disabledCTA
+                )
+                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
+        }
+        .disabled(!estimate.hasSize)
     }
 }
 
@@ -234,8 +249,9 @@ private struct OrderEntryEstimate {
     var hasSize: Bool { orderValueUSDC > 0 }
 
     init(priceText: String, sizeText: String, fallbackPrice: Double, maxLeverage: Int, side: TradeSide) {
-        let resolvedPrice = Double(priceText) ?? fallbackPrice
-        let resolvedUSDC = Double(sizeText) ?? 0
+        let parsedPrice = TrimNumberFormatter.parseGrouped(priceText)
+        let resolvedPrice = parsedPrice > 0 ? parsedPrice : fallbackPrice
+        let resolvedUSDC = max(0, TrimNumberFormatter.parseGrouped(sizeText))
         self.price = resolvedPrice
         self.orderValueUSDC = resolvedUSDC
         self.coinSize = resolvedPrice > 0 ? resolvedUSDC / resolvedPrice : 0
