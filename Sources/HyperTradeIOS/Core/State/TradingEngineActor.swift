@@ -39,22 +39,6 @@ public actor TradingEngineActor {
     var favoriteSymbols: Set<String>
     var pendingSelectedSymbol: String?
 
-    private static let placeholderTicker = MarketTicker(
-        symbol: "BTC-USDC",
-        baseAsset: "BTC",
-        category: "Perp",
-        maxLeverage: 1,
-        markPrice: 0,
-        oraclePrice: 0,
-        volume24hUSDC: 0,
-        openInterestUSDC: 0,
-        fundingRatePercent: 0,
-        change24h: 0,
-        change24hPercent: 0,
-        priceDecimals: 2,
-        isFavorite: false
-    )
-
     public init(
         markets: [MarketTicker] = [],
         activeSymbol: String? = nil,
@@ -71,7 +55,7 @@ public actor TradingEngineActor {
     ) {
         self.markets = markets
         self.favoriteSymbols = Set(markets.filter(\.isFavorite).map(\.symbol))
-        let resolvedActive = activeSymbol ?? markets.first?.symbol ?? Self.placeholderTicker.symbol
+        let resolvedActive = activeSymbol ?? markets.first?.symbol ?? MarketTicker.placeholder.symbol
         self.activeSymbol = resolvedActive
         let initialMid = markets.first(where: { $0.symbol == resolvedActive })?.markPrice ?? 0
         self.orderBook = orderBook ?? OrderBookSnapshot(symbol: resolvedActive, midPrice: initialMid, asks: [], bids: [])
@@ -93,7 +77,7 @@ public actor TradingEngineActor {
     }
 
     var activeTicker: MarketTicker {
-        markets.first(where: { $0.symbol == activeSymbol }) ?? markets.first ?? Self.placeholderTicker
+        markets.first(where: { $0.symbol == activeSymbol }) ?? markets.first ?? MarketTicker.placeholder
     }
 
     public func currentSnapshot() -> TradingSnapshot {

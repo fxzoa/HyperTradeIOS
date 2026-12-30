@@ -87,23 +87,25 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
             let maxLeverage = (metaEntry["maxLeverage"] as? NSNumber)?.intValue
             let szDecimals = (metaEntry["szDecimals"] as? NSNumber)?.intValue
             let ctx = ctxs[i]
-            let markPx = Double((ctx["markPx"] as? String) ?? "") ?? 0
-            let oraclePx = Double((ctx["oraclePx"] as? String) ?? "") ?? markPx
-            let prevDayPx = Double((ctx["prevDayPx"] as? String) ?? "") ?? 0
-            let dayNtlVlm = Double((ctx["dayNtlVlm"] as? String) ?? "") ?? 0
-            let openInterest = Double((ctx["openInterest"] as? String) ?? "") ?? 0
-            let funding = Double((ctx["funding"] as? String) ?? "") ?? 0
-            guard markPx.isFinite, markPx > 0 else { continue }
+            let markPx = Self.parseFiniteDouble(ctx, key: "markPx")
+            let oraclePx = Self.parseFiniteDouble(ctx, key: "oraclePx", fallback: markPx)
+            let prevDayPx = Self.parseFiniteDouble(ctx, key: "prevDayPx")
+            let dayNtlVlm = Self.parseFiniteDouble(ctx, key: "dayNtlVlm")
+            let openInterest = Self.parseFiniteDouble(ctx, key: "openInterest")
+            let funding = Self.parseFiniteDouble(ctx, key: "funding")
+            guard markPx > 0 else { continue }
 
-            let oiPx = (oraclePx.isFinite && oraclePx > 0) ? oraclePx : markPx
+            let oiPx = oraclePx > 0 ? oraclePx : markPx
+            let openInterestUSDC = openInterest * oiPx
+            let fundingRatePercent = funding * 100.0
             result[coin] = MarketContextSnapshot(
                 coin: coin,
                 markPx: markPx,
                 oraclePx: oiPx,
-                prevDayPx: prevDayPx.isFinite ? prevDayPx : 0,
-                volume24hUSDC: dayNtlVlm.isFinite ? dayNtlVlm : 0,
-                openInterestUSDC: (openInterest * oiPx).isFinite ? (openInterest * oiPx) : 0,
-                fundingRatePercent: (funding * 100.0).isFinite ? (funding * 100.0) : 0,
+                prevDayPx: prevDayPx,
+                volume24hUSDC: dayNtlVlm,
+                openInterestUSDC: openInterestUSDC.isFinite ? openInterestUSDC : 0,
+                fundingRatePercent: fundingRatePercent.isFinite ? fundingRatePercent : 0,
                 maxLeverage: maxLeverage,
                 szDecimals: szDecimals,
                 isDelisted: isDelisted
@@ -132,9 +134,9 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         }
 
         let marginSummary = stateObj["marginSummary"] as? [String: Any]
-        let accountValue = Double((marginSummary?["accountValue"] as? String) ?? "") ?? 0
-        let totalMarginUsed = Double((marginSummary?["totalMarginUsed"] as? String) ?? "") ?? 0
-        let withdrawable = Double((stateObj["withdrawable"] as? String) ?? "") ?? 0
+        let accountValue = Self.parseFiniteDouble(marginSummary, key: "accountValue")
+        let totalMarginUsed = Self.parseFiniteDouble(marginSummary, key: "totalMarginUsed")
+        let withdrawable = Self.parseFiniteDouble(stateObj, key: "withdrawable")
 
         let assetPositions = (stateObj["assetPositions"] as? [[String: Any]]) ?? []
         let parsedPositions = Self.parseLivePositions(from: assetPositions, mids: mids)
@@ -161,9 +163,9 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
             let levObj = pos["leverage"] as? [String: Any]
             let levVal = (levObj?["value"] as? NSNumber)?.intValue ?? 1
             let levType = (levObj?["type"] as? String) ?? "cross"
-            let liqPx = Double((pos["liquidationPx"] as? String) ?? "") ?? 0
+            let liqPx = Self.parseFiniteDouble(pos, key: "liquidationPx")
             let cumFunding = pos["cumFunding"] as? [String: Any]
-            let sinceOpen = Double((cumFunding?["sinceOpen"] as? String) ?? "") ?? 0
+            let sinceOpen = Self.parseFiniteDouble(cumFunding, key: "sinceOpen")
             let markPx = mids[coin] ?? entryPx
             parsedPositions.append(
                 Position(
@@ -221,16 +223,29 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
     public func fetchUserFills(
         userAddress: String,
         network: HyperliquidNetwork,
-        maxCount: Int = 100
+        lookbackSeconds: TimeInterval = 24 * 60 * 60,
+        now: Date = Date()
     ) async throws -> [TradeFill] {
+        let since = now.addingTimeInterval(-max(0, lookbackSeconds))
+        let startMs = Int64(since.timeIntervalSince1970 * 1000)
+        let endMs = Int64(now.timeIntervalSince1970 * 1000)
         let data = try await postJSON(
             url: network.infoURL,
-            body: ["type": "userFills", "user": userAddress]
+            body: [
+                "type": "userFillsByTime",
+                "user": userAddress,
+                "startTime": startMs,
+                "endTime": endMs
+            ]
         )
-        return Self.parseUserFills(from: data, maxCount: maxCount)
+        return Self.parseUserFills(from: data, since: since)
     }
 
-    static func parseUserFills(from rawFills: Data, maxCount: Int = 100) -> [TradeFill] {
+    static func parseUserFills(
+        from rawFills: Data,
+        maxCount: Int = 0,
+        since: Date? = nil
+    ) -> [TradeFill] {
         guard let fillsArr = (try? JSONSerialization.jsonObject(with: rawFills)) as? [[String: Any]] else {
             return []
         }
@@ -252,7 +267,7 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
             } else {
                 isLong = (sideStr == "B")
             }
-            let fee = Double((item["fee"] as? String) ?? "") ?? 0
+            let fee = Self.parseFiniteDouble(item, key: "fee")
             let closedPnL = (item["closedPnl"] as? String).flatMap(Double.init)
             let crossed = (item["crossed"] as? Bool) ?? true
             let tsMs = (item["time"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 * 1000)
@@ -277,7 +292,8 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
                 )
             )
         }
-        let sorted = parsed.sorted { $0.timestamp > $1.timestamp }
+        let filtered = since.map { cutoff in parsed.filter { $0.timestamp >= cutoff } } ?? parsed
+        let sorted = filtered.sorted { $0.timestamp > $1.timestamp }
         return maxCount > 0 ? Array(sorted.prefix(maxCount)) : sorted
     }
 
@@ -300,32 +316,21 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         try await Self.postJSON(url: url, body: body, session: session)
     }
 
+    private static func parseFiniteDouble(_ dict: [String: Any]?, key: String, fallback: Double = 0) -> Double {
+        guard let str = dict?[key] as? String, let value = Double(str), value.isFinite else {
+            return fallback
+        }
+        return value
+    }
+
     public static func intervalMilliseconds(_ interval: String) -> Int64 {
-        if interval == "1M" {
-            return 30 * 24 * 60 * 60_000
+        if interval == "1m" {
+            return 60_000
         }
-        switch interval.lowercased() {
-        case "1m": return 60_000
-        case "5m": return 5 * 60_000
-        case "15m": return 15 * 60_000
-        case "1h": return 60 * 60_000
-        case "4h": return 4 * 60 * 60_000
-        case "1d": return 24 * 60 * 60_000
-        case "1w": return 7 * 24 * 60 * 60_000
-        default: return 60 * 60_000
-        }
+        return (ChartTimeframe.from(apiOrLabel: interval) ?? .h1).milliseconds
     }
 
     public static func apiInterval(for uiTimeframe: String) -> String {
-        switch uiTimeframe {
-        case "5m": return "5m"
-        case "15m": return "15m"
-        case "1H": return "1h"
-        case "4H": return "4h"
-        case "1D": return "1d"
-        case "1W": return "1w"
-        case "1M": return "1M"
-        default: return "1h"
-        }
+        (ChartTimeframe(rawValue: uiTimeframe) ?? .h1).apiInterval
     }
 }

@@ -36,6 +36,55 @@ public enum ChartStyleType: String, CaseIterable, Identifiable, Codable, Sendabl
     public var id: String { rawValue }
 }
 
+public enum ChartTimeframe: String, CaseIterable, Identifiable, Codable, Sendable {
+    case m5 = "5m"
+    case m15 = "15m"
+    case h1 = "1H"
+    case h4 = "4H"
+    case d1 = "1D"
+    case w1 = "1W"
+    case mo1 = "1M"
+
+    public var id: String { rawValue }
+
+    public var apiInterval: String {
+        switch self {
+        case .m5: return "5m"
+        case .m15: return "15m"
+        case .h1: return "1h"
+        case .h4: return "4h"
+        case .d1: return "1d"
+        case .w1: return "1w"
+        case .mo1: return "1M"
+        }
+    }
+
+    public var milliseconds: Int64 {
+        switch self {
+        case .m5: return 5 * 60_000
+        case .m15: return 15 * 60_000
+        case .h1: return 60 * 60_000
+        case .h4: return 4 * 60 * 60_000
+        case .d1: return 24 * 60 * 60_000
+        case .w1: return 7 * 24 * 60 * 60_000
+        case .mo1: return 30 * 24 * 60 * 60_000
+        }
+    }
+
+    public var includesTimeInLabel: Bool {
+        switch self {
+        case .d1, .w1, .mo1: return false
+        case .m5, .m15, .h1, .h4: return true
+        }
+    }
+
+    public static func from(apiOrLabel value: String) -> ChartTimeframe? {
+        if value == "1M" { return .mo1 }
+        if value == "1m" { return nil }
+        return allCases.first { $0.apiInterval == value.lowercased() }
+    }
+}
+
 public struct SettingsState: Codable, Sendable, Equatable {
     public var keepAlive: Bool = true
     public var orderConfirm: Bool = true
@@ -96,6 +145,22 @@ public struct MarketTicker: Identifiable, Codable, Sendable, Equatable {
         self.priceDecimals = priceDecimals
         self.isFavorite = isFavorite
     }
+
+    public static let placeholder = MarketTicker(
+        symbol: "BTC-USDC",
+        baseAsset: "BTC",
+        category: "Perp",
+        maxLeverage: 1,
+        markPrice: 0,
+        oraclePrice: 0,
+        volume24hUSDC: 0,
+        openInterestUSDC: 0,
+        fundingRatePercent: 0,
+        change24h: 0,
+        change24hPercent: 0,
+        priceDecimals: 2,
+        isFavorite: false
+    )
 }
 
 public struct OrderBookLevel: Identifiable, Codable, Sendable, Equatable {

@@ -448,6 +448,11 @@ final class TradingCoreTests: XCTestCase {
         let capped = HyperliquidInfoClient.parseUserFills(from: json, maxCount: 1)
         XCTAssertEqual(capped.count, 1)
         XCTAssertEqual(capped[0].baseAsset, "ETH")
+
+        let cutoff = Date(timeIntervalSince1970: 1_798_622_900)
+        let filtered = HyperliquidInfoClient.parseUserFills(from: json, since: cutoff)
+        XCTAssertEqual(filtered.count, 1)
+        XCTAssertEqual(filtered[0].baseAsset, "ETH")
     }
 
 }

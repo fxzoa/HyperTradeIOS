@@ -94,3 +94,23 @@ extension View {
             )
     }
 }
+
+struct SummaryRow: View {
+    let label: String
+    let value: String
+    var valueColor: Color = DesignTokens.textPrimary
+    var fontSize: CGFloat = 10
+
+    var body: some View {
+        HStack {
+            Text(label)
+                .font(.system(size: fontSize))
+                .foregroundStyle(DesignTokens.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: fontSize, weight: .medium))
+                .tabularNumber()
+                .foregroundStyle(valueColor)
+        }
+    }
+}

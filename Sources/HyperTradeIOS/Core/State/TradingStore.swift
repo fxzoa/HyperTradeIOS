@@ -110,21 +110,7 @@ public final class TradingStore {
         self.savedLastSelectedSymbol = prefs.lastSelectedSymbol
         self.isLoadingPreferences = false
 
-        let placeholder = MarketTicker(
-            symbol: "BTC-USDC",
-            baseAsset: "BTC",
-            category: "Perp",
-            maxLeverage: 1,
-            markPrice: 0,
-            oraclePrice: 0,
-            volume24hUSDC: 0,
-            openInterestUSDC: 0,
-            fundingRatePercent: 0,
-            change24h: 0,
-            change24hPercent: 0,
-            priceDecimals: 2,
-            isFavorite: false
-        )
+        let placeholder = MarketTicker.placeholder
         self.activeTicker = placeholder
         self.orderBook = OrderBookSnapshot(symbol: placeholder.symbol, midPrice: 0, asks: [], bids: [])
         self.account = AccountSummary(
@@ -217,8 +203,7 @@ public final class TradingStore {
         savedLastSelectedSymbol = symbol
         persistPreferences()
         let targetDecimals = markets.first(where: { $0.symbol == symbol })?.priceDecimals ?? 2
-        let defaultTick = pow(10.0, -Double(min(targetDecimals, 5)))
-        selectedTickSize = max(0.00001, defaultTick)
+        selectedTickSize = Self.fallbackTickSize(forPriceDecimals: targetDecimals)
         let coin = markets.first(where: { $0.symbol == symbol })?.baseAsset ?? activeTicker.baseAsset
         wsClient?.switchCoin(to: coin)
 
@@ -272,11 +257,14 @@ public final class TradingStore {
         )
     }
 
+    private static func fallbackTickSize(forPriceDecimals decimals: Int) -> Double {
+        max(0.00001, pow(10.0, -Double(min(decimals, 5))))
+    }
+
     public func tickOptions(for ticker: MarketTicker) -> [Double] {
         let price = ticker.markPrice
         guard price.isFinite, price > 0 else {
-            let fallback = pow(10.0, -Double(min(ticker.priceDecimals, 5)))
-            let base = max(0.00001, fallback)
+            let base = Self.fallbackTickSize(forPriceDecimals: ticker.priceDecimals)
             return [base * 100, base * 10, base]
         }
         let maxExp = round(log10(price * 0.01))

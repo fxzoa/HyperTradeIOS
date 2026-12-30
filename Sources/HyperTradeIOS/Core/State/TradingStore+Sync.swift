@@ -1,5 +1,12 @@
 import Foundation
 
+private enum LiveSyncConfig {
+    static let pollIntervalNanoseconds: UInt64 = 5_000_000_000
+    static let marketContextPollIntervalTicks: Int = 3
+    static let userFillsPollIntervalTicks: Int = 12
+    static let pollErrorAlertThreshold: Int = 3
+}
+
 extension TradingStore {
     // MARK: - Live Sync & Wallet (Keychain)
 
@@ -31,7 +38,7 @@ extension TradingStore {
         // Periodic REST sync (every 5s) for live positions, open orders, balances & margin
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                try? await Task.sleep(nanoseconds: LiveSyncConfig.pollIntervalNanoseconds)
                 if Task.isCancelled { break }
                 await self?.refreshAccountOnly()
             }
@@ -84,11 +91,26 @@ extension TradingStore {
         }
     }
 
+    private func applyAccountSnapshots(
+        liveAccount: LiveAccountSnapshot,
+        contexts: [String: MarketContextSnapshot]?,
+        liveFills: [TradeFill]?
+    ) async -> TradingSnapshot {
+        var snap = await engine.applyLiveAccount(liveAccount)
+        if let contexts {
+            snap = await engine.applyMarketContexts(contexts)
+        }
+        if let liveFills {
+            snap = await engine.applyLiveTradeHistory(liveFills)
+        }
+        return snap
+    }
+
     private func refreshAccountOnly() async {
         guard let profile = walletProfile, cachedHasPrivateKey else { return }
         marketContextPollTick += 1
-        let shouldRefreshContexts = (marketContextPollTick % 3 == 0)
-        let shouldRefreshFills = (marketContextPollTick % 12 == 0)
+        let shouldRefreshContexts = (marketContextPollTick % LiveSyncConfig.marketContextPollIntervalTicks == 0)
+        let shouldRefreshFills = (marketContextPollTick % LiveSyncConfig.userFillsPollIntervalTicks == 0)
         do {
             async let accountTask = infoClient.fetchLiveAccount(
                 userAddress: profile.walletAddress,
@@ -102,18 +124,16 @@ extension TradingStore {
                 ? (try? await infoClient.fetchUserFills(userAddress: profile.walletAddress, network: profile.network))
                 : nil
             let liveAccount = try await accountTask
-            var snap = await engine.applyLiveAccount(liveAccount)
-            if let contexts {
-                snap = await engine.applyMarketContexts(contexts)
-            }
-            if let liveFills {
-                snap = await engine.applyLiveTradeHistory(liveFills)
-            }
+            let snap = await applyAccountSnapshots(
+                liveAccount: liveAccount,
+                contexts: contexts,
+                liveFills: liveFills
+            )
             apply(snap)
             consecutivePollErrors = 0
         } catch {
             consecutivePollErrors += 1
-            if consecutivePollErrors >= 3 {
+            if consecutivePollErrors >= LiveSyncConfig.pollErrorAlertThreshold {
                 errorMessage = "Account sync failed (\(consecutivePollErrors)x): \(error.localizedDescription)"
             }
         }
@@ -142,15 +162,13 @@ extension TradingStore {
                 network: profile.network
             )
 
-            var snap = await engine.applyLiveMids(mids, tickSize: selectedTickSize)
-            if let contexts {
-                snap = await engine.applyMarketContexts(contexts)
-            }
-            snap = await engine.replaceCandles(liveCandles, timeframe: activeTimeframe)
-            snap = await engine.applyLiveAccount(liveAccount)
-            if let liveFills {
-                snap = await engine.applyLiveTradeHistory(liveFills)
-            }
+            _ = await engine.applyLiveMids(mids, tickSize: selectedTickSize)
+            _ = await engine.replaceCandles(liveCandles, timeframe: activeTimeframe)
+            let snap = await applyAccountSnapshots(
+                liveAccount: liveAccount,
+                contexts: contexts,
+                liveFills: liveFills
+            )
             apply(snap)
             connectionStatus = .connected
             errorMessage = nil

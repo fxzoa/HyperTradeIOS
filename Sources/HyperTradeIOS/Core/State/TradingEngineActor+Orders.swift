@@ -1,5 +1,11 @@
 import Foundation
 
+private enum SimulatedOrderConfig {
+    static let takerFeeRate: Double = 0.00035
+    static let reverseRoundTripFeeRate: Double = 0.0007
+    static let minimumRemainingPositionSize: Double = 0.00001
+}
+
 extension TradingEngineActor {
     // MARK: - Orders & Positions
 
@@ -37,7 +43,7 @@ extension TradingEngineActor {
                 actionLabel: side == .long ? "Open Long" : "Open Short",
                 price: fillPrice,
                 size: effectiveSize,
-                feeUSDC: fillPrice * effectiveSize * 0.00035,
+                feeUSDC: fillPrice * effectiveSize * SimulatedOrderConfig.takerFeeRate,
                 role: "Taker"
             )
             tradeHistory.insert(fill, at: 0)
@@ -47,7 +53,7 @@ extension TradingEngineActor {
             )
             if reduceOnly, let oppositeIdx = positions.firstIndex(where: { $0.symbol == ticker.symbol && $0.side != side }) {
                 let remaining = positions[oppositeIdx].size - effectiveSize
-                if remaining <= 0.00001 {
+                if remaining <= SimulatedOrderConfig.minimumRemainingPositionSize {
                     positions.remove(at: oppositeIdx)
                 } else {
                     positions[oppositeIdx].size = remaining
@@ -99,11 +105,7 @@ extension TradingEngineActor {
         }
         let pos = positions.remove(at: idx)
         let realised = pos.unrealizedPnL
-        availableUSDC = max(0, availableUSDC + pos.marginUSDC + realised)
-        if let bIdx = balances.firstIndex(where: { $0.asset == "USDC" }) {
-            balances[bIdx].total = max(0, balances[bIdx].total + realised)
-            balances[bIdx].usdcValue = balances[bIdx].total
-        }
+        applyRealisedPnL(realised, marginReturned: pos.marginUSDC)
         tradeHistory.insert(
             TradeFill(
                 symbol: pos.symbol,
@@ -112,7 +114,7 @@ extension TradingEngineActor {
                 actionLabel: pos.side == .long ? "Close Long" : "Close Short",
                 price: pos.markPrice,
                 size: pos.size,
-                feeUSDC: pos.positionValueUSDC * 0.00035,
+                feeUSDC: pos.positionValueUSDC * SimulatedOrderConfig.takerFeeRate,
                 closedPnLUSDC: realised,
                 role: "Taker"
             ),
@@ -170,11 +172,7 @@ extension TradingEngineActor {
         }
         let pos = positions.remove(at: idx)
         let realised = pos.unrealizedPnL
-        availableUSDC = max(0, availableUSDC + realised)
-        if let bIdx = balances.firstIndex(where: { $0.asset == "USDC" }) {
-            balances[bIdx].total = max(0, balances[bIdx].total + realised)
-            balances[bIdx].usdcValue = balances[bIdx].total
-        }
+        applyRealisedPnL(realised)
         let opposite: TradeSide = pos.side == .long ? .short : .long
         let fill = TradeFill(
             symbol: pos.symbol,
@@ -183,7 +181,7 @@ extension TradingEngineActor {
             actionLabel: opposite == .long ? "Reverse Long" : "Reverse Short",
             price: pos.markPrice,
             size: pos.size,
-            feeUSDC: pos.positionValueUSDC * 0.0007,
+            feeUSDC: pos.positionValueUSDC * SimulatedOrderConfig.reverseRoundTripFeeRate,
             closedPnLUSDC: realised,
             role: "Taker"
         )
@@ -245,6 +243,14 @@ extension TradingEngineActor {
                 ),
                 at: 0
             )
+        }
+    }
+
+    private func applyRealisedPnL(_ realised: Double, marginReturned: Double = 0) {
+        availableUSDC = max(0, availableUSDC + marginReturned + realised)
+        if let bIdx = balances.firstIndex(where: { $0.asset == "USDC" }) {
+            balances[bIdx].total = max(0, balances[bIdx].total + realised)
+            balances[bIdx].usdcValue = balances[bIdx].total
         }
     }
 }

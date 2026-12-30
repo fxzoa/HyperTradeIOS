@@ -146,17 +146,4 @@ extension TradeView {
         }
         .fixedSize(horizontal: true, vertical: false)
     }
-
-    func summaryRow(_ label: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
-        HStack {
-            Text(label)
-                .font(.system(size: 10))
-                .foregroundStyle(DesignTokens.textSecondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 10, weight: .medium))
-                .tabularNumber()
-                .foregroundStyle(valueColor)
-        }
-    }
 }

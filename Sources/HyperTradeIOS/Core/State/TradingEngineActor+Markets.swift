@@ -85,7 +85,6 @@ extension TradingEngineActor {
            let match = markets.first(where: { $0.symbol == pending }) {
             pendingSelectedSymbol = nil
             activeSymbol = match.symbol
-            let defaultTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
             orderBook = OrderBookSnapshot(symbol: match.symbol, midPrice: match.markPrice, asks: [], bids: [])
             candleBuffer.clear()
             tickBuffer.clear()
@@ -148,19 +147,22 @@ extension TradingEngineActor {
         }
         // Update active chart's latest candle in real time
         if let mid = mids[ticker.baseAsset], mid.isFinite, mid > 0 {
-            if let last = candleBuffer.snapshot().last {
-                let updated = Candle(
-                    time: last.time,
-                    open: last.open,
-                    high: max(last.high, mid),
-                    low: min(last.low, mid),
-                    close: mid,
-                    volume: last.volume
-                )
-                candleBuffer.replaceLast(updated)
-            }
+            updateLatestCandle(close: mid)
         }
         return currentSnapshot()
+    }
+
+    private func updateLatestCandle(close: Double, volumeDelta: Double = 0) {
+        guard let last = candleBuffer.snapshot().last else { return }
+        let updated = Candle(
+            time: last.time,
+            open: last.open,
+            high: max(last.high, close),
+            low: min(last.low, close),
+            close: close,
+            volume: last.volume + volumeDelta
+        )
+        candleBuffer.replaceLast(updated)
     }
 
     public func applyLiveOrderBook(_ snapshot: OrderBookSnapshot, tickSize: Double = 0) -> TradingSnapshot {
@@ -196,7 +198,6 @@ extension TradingEngineActor {
         if let savedSymbol {
             if let match = markets.first(where: { $0.symbol == savedSymbol }) {
                 self.activeSymbol = match.symbol
-                let defaultTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
                 self.orderBook = OrderBookSnapshot(symbol: match.symbol, midPrice: match.markPrice, asks: [], bids: [])
                 self.pendingSelectedSymbol = nil
             } else {
@@ -250,17 +251,7 @@ extension TradingEngineActor {
             positions[i].markPrice = markPrice
         }
 
-        if let last = candleBuffer.snapshot().last {
-            let updated = Candle(
-                time: last.time,
-                open: last.open,
-                high: max(last.high, markPrice),
-                low: min(last.low, markPrice),
-                close: markPrice,
-                volume: last.volume + Double.random(in: 2500...18000)
-            )
-            candleBuffer.replaceLast(updated)
-        }
+        updateLatestCandle(close: markPrice, volumeDelta: Double.random(in: 2500...18000))
 
         return currentSnapshot()
     }

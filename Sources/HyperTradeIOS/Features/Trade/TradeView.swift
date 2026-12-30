@@ -3,7 +3,7 @@ import SwiftUI
 struct TradeView: View {
     @Bindable var store: TradingStore
     var onTapPair: () -> Void = {}
-    @State var selectedSide: TradeSide = .long
+    @State var selectedSide: TradeSide = .short
     @State var orderType: OrderType = .limit
     @State private var marginMode: MarginMode = .cross
     @State var priceText: String = ""
@@ -124,14 +124,14 @@ struct TradeView: View {
         }
     }
 
-    private var priceStep: Double {
-        store.selectedTickSize > 0 ? store.selectedTickSize : pow(10.0, -Double(store.activeTicker.priceDecimals))
-    }
+    private static let priceStepRatio: Double = 0.002
+    private static let sizeStepUSDC: Double = 200
 
     private func stepPrice(by direction: Double) {
         let parsed = TrimNumberFormatter.parseGrouped(priceText)
         let base = parsed > 0 ? parsed : (store.orderBook.midPrice > 0 ? store.orderBook.midPrice : store.activeTicker.markPrice)
-        let step = priceStep
+        guard base.isFinite, base > 0 else { return }
+        let step = base * Self.priceStepRatio
         let next = max(0, base + (step * direction))
         let decimals = max(store.activeTicker.priceDecimals, store.tickDecimals(for: step))
         priceText = TrimNumberFormatter.formatPrice(next, decimals: decimals)
@@ -140,8 +140,7 @@ struct TradeView: View {
     private func stepSize(by direction: Double) {
         isSizeFocused = false
         let current = max(0, TrimNumberFormatter.parseGrouped(sizeText))
-        let step: Double = 10
-        let next = max(0, current + (step * direction))
+        let next = max(0, current + (Self.sizeStepUSDC * direction))
         sizeText = TrimNumberFormatter.format(next, maxDecimals: 2)
         sliderPercent = maxOrderUSDC > 0 ? min(100, max(0, (next / maxOrderUSDC) * 100.0)) : 0
     }
@@ -246,10 +245,9 @@ struct TradeView: View {
 
     private func orderSummarySection(_ estimate: OrderEntryEstimate) -> some View {
         VStack(spacing: 4) {
-            summaryRow(store.t(.size), "\(TrimNumberFormatter.formatSize(estimate.coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
-            summaryRow(store.t(.liqPrice), TrimNumberFormatter.formatPrice(estimate.liquidationPrice, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
-            summaryRow(store.t(.orderValue), TrimNumberFormatter.formatUSDC(estimate.orderValueUSDC))
-            summaryRow(store.t(.marginRequired), TrimNumberFormatter.formatUSDC(estimate.requiredMarginUSDC))
+            SummaryRow(label: store.t(.liqPrice), value: TrimNumberFormatter.formatPrice(estimate.liquidationPrice, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
+            SummaryRow(label: store.t(.orderValue), value: TrimNumberFormatter.formatUSDC(estimate.orderValueUSDC))
+            SummaryRow(label: store.t(.marginRequired), value: TrimNumberFormatter.formatUSDC(estimate.requiredMarginUSDC))
         }
     }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CandlestickChartCard: View {
     @Bindable var store: TradingStore
-    private let timeframes = ["5m", "15m", "1H", "4H", "1D", "1W", "1M"]
+    private let timeframes = ChartTimeframe.allCases.map(\.rawValue)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -88,7 +88,7 @@ struct CandlestickChartCard: View {
                 }
             }
 
-            let displayCandles = store.chartStyle == .heikinAshi ? makeHeikinAshi(store.candles) : store.candles
+            let displayCandles = store.chartStyle == .heikinAshi ? ChartIndicators.heikinAshi(candles: store.candles) : store.candles
             let minLow = displayCandles.map(\.low).min() ?? 0
             let maxHigh = displayCandles.map(\.high).max() ?? 1
             let span = max(maxHigh - minLow, 0.0001)
@@ -96,89 +96,20 @@ struct CandlestickChartCard: View {
             HStack(spacing: 4) {
                 Canvas { context, size in
                     guard displayCandles.count > 1 else { return }
-                    let chartHeight = size.height * 0.78
-                    let volHeight = size.height * 0.16
-                    let maxVol = max(displayCandles.map(\.volume).max() ?? 1, 1)
-                    let stepX = size.width / CGFloat(displayCandles.count)
-
-                    // Subtle horizontal grid lines
-                    for i in 0...3 {
-                        let y = chartHeight * (CGFloat(i) / 3.0)
-                        var grid = Path()
-                        grid.move(to: CGPoint(x: 0, y: y))
-                        grid.addLine(to: CGPoint(x: size.width, y: y))
-                        context.stroke(grid, with: .color(DesignTokens.border.opacity(0.45)), style: StrokeStyle(lineWidth: 0.6, dash: [3, 3]))
-                    }
-
-                    // Current mark price dashed line
-                    let markY = chartHeight * (1 - CGFloat((store.activeTicker.markPrice - minLow) / span))
-                    if markY >= 0 && markY <= chartHeight {
-                        var markLine = Path()
-                        markLine.move(to: CGPoint(x: 0, y: markY))
-                        markLine.addLine(to: CGPoint(x: size.width, y: markY))
-                        context.stroke(markLine, with: .color(DesignTokens.accentTeal.opacity(0.75)), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
-                    }
-
-                    for (i, c) in displayCandles.enumerated() {
-                        let x = CGFloat(i) * stepX + stepX / 2
-                        let yHigh = chartHeight * (1 - CGFloat((c.high - minLow) / span))
-                        let yLow = chartHeight * (1 - CGFloat((c.low - minLow) / span))
-                        let yOpen = chartHeight * (1 - CGFloat((c.open - minLow) / span))
-                        let yClose = chartHeight * (1 - CGFloat((c.close - minLow) / span))
-                        let isBull = c.close >= c.open
-                        let color = isBull ? DesignTokens.accentTeal : DesignTokens.accentCoral
-
-                        var wick = Path()
-                        wick.move(to: CGPoint(x: x, y: yHigh))
-                        wick.addLine(to: CGPoint(x: x, y: yLow))
-                        context.stroke(wick, with: .color(color), lineWidth: 1)
-
-                        let top = min(yOpen, yClose)
-                        let bodyH = max(2, abs(yClose - yOpen))
-                        let rect = CGRect(x: x - stepX * 0.3, y: top, width: stepX * 0.6, height: bodyH)
-                        context.fill(Path(rect), with: .color(color))
-
-                        let vh = volHeight * CGFloat(c.volume / maxVol)
-                        let vRect = CGRect(x: x - stepX * 0.28, y: size.height - vh, width: stepX * 0.56, height: vh)
-                        context.fill(Path(vRect), with: .color(color.opacity(0.35)))
-                    }
-
-                    // Simple MA(7) overlay
+                    let layout = ChartCanvasLayout(
+                        size: size,
+                        candleCount: displayCandles.count,
+                        minLow: minLow,
+                        span: span
+                    )
+                    drawGrid(in: &context, layout: layout)
+                    drawMarkLine(in: &context, layout: layout, markPrice: store.activeTicker.markPrice)
+                    drawCandlesAndVolume(in: &context, layout: layout, candles: displayCandles)
                     if store.showMA {
-                        let maPoints = ChartIndicators.movingAverage(candles: displayCandles, period: 7)
-                        if let first = maPoints.first {
-                            var maPath = Path()
-                            maPath.move(to: CGPoint(x: CGFloat(first.index) * stepX + stepX / 2, y: chartHeight * (1 - CGFloat((first.value - minLow) / span))))
-                            for pt in maPoints.dropFirst() {
-                                let x = CGFloat(pt.index) * stepX + stepX / 2
-                                let y = chartHeight * (1 - CGFloat((pt.value - minLow) / span))
-                                maPath.addLine(to: CGPoint(x: x, y: y))
-                            }
-                            context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
-                        }
+                        drawMovingAverage(in: &context, layout: layout, candles: displayCandles)
                     }
-
-                    // Simple Bollinger Bands (20, 2σ) overlay with middle (20SMA) center line
                     if store.showBB {
-                        let bands = ChartIndicators.bollingerBands(candles: displayCandles, period: 20, multiplier: 2.0)
-                        if let first = bands.first {
-                            var upperPath = Path()
-                            var middlePath = Path()
-                            var lowerPath = Path()
-                            let firstX = CGFloat(first.index) * stepX + stepX / 2
-                            upperPath.move(to: CGPoint(x: firstX, y: chartHeight * (1 - CGFloat((first.upper - minLow) / span))))
-                            middlePath.move(to: CGPoint(x: firstX, y: chartHeight * (1 - CGFloat((first.middle - minLow) / span))))
-                            lowerPath.move(to: CGPoint(x: firstX, y: chartHeight * (1 - CGFloat((first.lower - minLow) / span))))
-                            for b in bands.dropFirst() {
-                                let x = CGFloat(b.index) * stepX + stepX / 2
-                                upperPath.addLine(to: CGPoint(x: x, y: chartHeight * (1 - CGFloat((b.upper - minLow) / span))))
-                                middlePath.addLine(to: CGPoint(x: x, y: chartHeight * (1 - CGFloat((b.middle - minLow) / span))))
-                                lowerPath.addLine(to: CGPoint(x: x, y: chartHeight * (1 - CGFloat((b.lower - minLow) / span))))
-                            }
-                            context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
-                            context.stroke(middlePath, with: .color(DesignTokens.accentBlue.opacity(0.95)), style: StrokeStyle(lineWidth: 1.3, dash: [4, 2]))
-                            context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
-                        }
+                        drawBollingerBands(in: &context, layout: layout, candles: displayCandles)
                     }
                 }
 
@@ -238,21 +169,8 @@ struct CandlestickChartCard: View {
     private func formatJST(_ date: Date) -> String {
         TrimNumberFormatter.formatJST(
             date,
-            includeTime: store.activeTimeframe != "1D" && store.activeTimeframe != "1W" && store.activeTimeframe != "1M"
+            includeTime: (ChartTimeframe(rawValue: store.activeTimeframe) ?? .h1).includesTimeInLabel
         )
-    }
-
-    private func makeHeikinAshi(_ candles: [Candle]) -> [Candle] {
-        var result: [Candle] = []
-        result.reserveCapacity(candles.count)
-        for (i, c) in candles.enumerated() {
-            let haClose = (c.open + c.high + c.low + c.close) / 4.0
-            let haOpen = i == 0 ? (c.open + c.close) / 2.0 : (result[i - 1].open + result[i - 1].close) / 2.0
-            let haHigh = max(c.high, max(haOpen, haClose))
-            let haLow = min(c.low, min(haOpen, haClose))
-            result.append(Candle(time: c.time, open: haOpen, high: haHigh, low: haLow, close: haClose, volume: c.volume))
-        }
-        return result
     }
 
     private func chartStyleLabel(_ style: ChartStyleType) -> String {
@@ -260,5 +178,108 @@ struct CandlestickChartCard: View {
         case .candles: return store.t(.chartCandles)
         case .heikinAshi: return store.t(.chartHeikinAshi)
         }
+    }
+
+    private func drawGrid(in context: inout GraphicsContext, layout: ChartCanvasLayout) {
+        for i in 0...3 {
+            let y = layout.chartHeight * (CGFloat(i) / 3.0)
+            var grid = Path()
+            grid.move(to: CGPoint(x: 0, y: y))
+            grid.addLine(to: CGPoint(x: layout.size.width, y: y))
+            context.stroke(grid, with: .color(DesignTokens.border.opacity(0.45)), style: StrokeStyle(lineWidth: 0.6, dash: [3, 3]))
+        }
+    }
+
+    private func drawMarkLine(in context: inout GraphicsContext, layout: ChartCanvasLayout, markPrice: Double) {
+        let markY = layout.y(for: markPrice)
+        guard markY >= 0 && markY <= layout.chartHeight else { return }
+        var markLine = Path()
+        markLine.move(to: CGPoint(x: 0, y: markY))
+        markLine.addLine(to: CGPoint(x: layout.size.width, y: markY))
+        context.stroke(markLine, with: .color(DesignTokens.accentTeal.opacity(0.75)), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
+    }
+
+    private func drawCandlesAndVolume(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
+        let maxVol = max(candles.map(\.volume).max() ?? 1, 1)
+        for (i, c) in candles.enumerated() {
+            let x = layout.x(for: i)
+            let yHigh = layout.y(for: c.high)
+            let yLow = layout.y(for: c.low)
+            let yOpen = layout.y(for: c.open)
+            let yClose = layout.y(for: c.close)
+            let color = c.close >= c.open ? DesignTokens.accentTeal : DesignTokens.accentCoral
+
+            var wick = Path()
+            wick.move(to: CGPoint(x: x, y: yHigh))
+            wick.addLine(to: CGPoint(x: x, y: yLow))
+            context.stroke(wick, with: .color(color), lineWidth: 1)
+
+            let top = min(yOpen, yClose)
+            let bodyH = max(2, abs(yClose - yOpen))
+            let rect = CGRect(x: x - layout.stepX * 0.3, y: top, width: layout.stepX * 0.6, height: bodyH)
+            context.fill(Path(rect), with: .color(color))
+
+            let vh = layout.volHeight * CGFloat(c.volume / maxVol)
+            let vRect = CGRect(x: x - layout.stepX * 0.28, y: layout.size.height - vh, width: layout.stepX * 0.56, height: vh)
+            context.fill(Path(vRect), with: .color(color.opacity(0.35)))
+        }
+    }
+
+    private func drawMovingAverage(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
+        let maPoints = ChartIndicators.movingAverage(candles: candles, period: 7)
+        guard let first = maPoints.first else { return }
+        var maPath = Path()
+        maPath.move(to: CGPoint(x: layout.x(for: first.index), y: layout.y(for: first.value)))
+        for pt in maPoints.dropFirst() {
+            maPath.addLine(to: CGPoint(x: layout.x(for: pt.index), y: layout.y(for: pt.value)))
+        }
+        context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
+    }
+
+    private func drawBollingerBands(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
+        let bands = ChartIndicators.bollingerBands(candles: candles, period: 20, multiplier: 2.0)
+        guard let first = bands.first else { return }
+        var upperPath = Path()
+        var middlePath = Path()
+        var lowerPath = Path()
+        let firstX = layout.x(for: first.index)
+        upperPath.move(to: CGPoint(x: firstX, y: layout.y(for: first.upper)))
+        middlePath.move(to: CGPoint(x: firstX, y: layout.y(for: first.middle)))
+        lowerPath.move(to: CGPoint(x: firstX, y: layout.y(for: first.lower)))
+        for b in bands.dropFirst() {
+            let x = layout.x(for: b.index)
+            upperPath.addLine(to: CGPoint(x: x, y: layout.y(for: b.upper)))
+            middlePath.addLine(to: CGPoint(x: x, y: layout.y(for: b.middle)))
+            lowerPath.addLine(to: CGPoint(x: x, y: layout.y(for: b.lower)))
+        }
+        context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+        context.stroke(middlePath, with: .color(DesignTokens.accentBlue.opacity(0.95)), style: StrokeStyle(lineWidth: 1.3, dash: [4, 2]))
+        context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+    }
+}
+
+private struct ChartCanvasLayout {
+    let size: CGSize
+    let chartHeight: CGFloat
+    let volHeight: CGFloat
+    let stepX: CGFloat
+    let minLow: Double
+    let span: Double
+
+    init(size: CGSize, candleCount: Int, minLow: Double, span: Double) {
+        self.size = size
+        self.chartHeight = size.height * 0.78
+        self.volHeight = size.height * 0.16
+        self.stepX = size.width / CGFloat(candleCount)
+        self.minLow = minLow
+        self.span = span
+    }
+
+    func x(for index: Int) -> CGFloat {
+        CGFloat(index) * stepX + stepX / 2
+    }
+
+    func y(for price: Double) -> CGFloat {
+        chartHeight * (1 - CGFloat((price - minLow) / span))
     }
 }

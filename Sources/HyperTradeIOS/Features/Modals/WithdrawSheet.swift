@@ -228,12 +228,13 @@ struct WithdrawSheet: View {
 
     private var summaryCard: some View {
         VStack(spacing: 10) {
-            summaryRow(
-                store.t(.youReceive),
-                "\(parsedAmount > 0 ? amountText : "-") \(selectedAsset.rawValue) (\(selectedAsset.networkName))"
+            SummaryRow(
+                label: store.t(.youReceive),
+                value: "\(parsedAmount > 0 ? amountText : "-") \(selectedAsset.rawValue) (\(selectedAsset.networkName))",
+                fontSize: 12
             )
-            summaryRow(store.t(.fee), selectedAsset.feeLabel)
-            summaryRow(store.t(.estimatedTime), selectedAsset.etaLabel)
+            SummaryRow(label: store.t(.fee), value: selectedAsset.feeLabel, fontSize: 12)
+            SummaryRow(label: store.t(.estimatedTime), value: selectedAsset.etaLabel, fontSize: 12)
         }
         .padding(12)
         .tradingCardStyle()
@@ -268,18 +269,5 @@ struct WithdrawSheet: View {
             }
         }
         .tradingInputFieldStyle(horizontalPadding: 12, verticalPadding: 11, cornerRadius: 8)
-    }
-
-    private func summaryRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.system(size: 12))
-                .foregroundStyle(DesignTokens.textSecondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 12, weight: .medium))
-                .tabularNumber()
-                .foregroundStyle(DesignTokens.textPrimary)
-        }
     }
 }
