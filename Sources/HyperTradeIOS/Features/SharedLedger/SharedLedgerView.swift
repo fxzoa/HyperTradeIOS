@@ -19,6 +19,10 @@ struct SharedLedgerView: View {
     @State var modifyOrderTarget: OpenOrder?
     @State var confirmMarketCloseTarget: Position?
     @State var confirmReverseTarget: Position?
+    @State var tradeTypeFilter: String = "All"
+    @State var tradeSideFilter: String = "All"
+    @State var tradeRoleFilter: String = "All"
+    @State var tradeMarketFilter: String = "All"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {

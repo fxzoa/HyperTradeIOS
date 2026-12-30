@@ -398,4 +398,52 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(store.tickDecimals(for: 0.000001), 6)
     }
 
+    func testParseUserFillsMapsFieldsAndSortsNewestFirst() {
+        let json = """
+        [
+          {
+            "coin": "STRK",
+            "px": "0.06530",
+            "sz": "12311.1",
+            "side": "A",
+            "time": 1798622677000,
+            "dir": "Open Short",
+            "closedPnl": "-0.12",
+            "fee": "0.12",
+            "crossed": true,
+            "hash": "0xabc123",
+            "tid": 1001
+          },
+          {
+            "coin": "ETH",
+            "px": "2000.0",
+            "sz": "0.5",
+            "side": "B",
+            "time": 1798623000000,
+            "dir": "Open Long",
+            "closedPnl": "0.0",
+            "fee": "0.05",
+            "crossed": false,
+            "hash": "0xdef456",
+            "tid": 1002
+          }
+        ]
+        """.data(using: .utf8)!
+
+        let fills = HyperliquidInfoClient.parseUserFills(from: json)
+        XCTAssertEqual(fills.count, 2)
+        XCTAssertEqual(fills[0].baseAsset, "ETH")
+        XCTAssertEqual(fills[0].side, .long)
+        XCTAssertEqual(fills[0].role, "Maker")
+        XCTAssertEqual(fills[0].txHash, "0xdef456")
+        XCTAssertEqual(fills[0].exchangeTid, 1002)
+
+        XCTAssertEqual(fills[1].baseAsset, "STRK")
+        XCTAssertEqual(fills[1].side, .short)
+        XCTAssertEqual(fills[1].actionLabel, "Open Short")
+        XCTAssertEqual(fills[1].role, "Taker")
+        XCTAssertEqual(fills[1].closedPnLUSDC ?? 0, -0.12, accuracy: 0.001)
+        XCTAssertEqual(fills[1].feeUSDC, 0.12, accuracy: 0.001)
+    }
+
 }

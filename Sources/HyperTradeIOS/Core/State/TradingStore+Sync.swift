@@ -97,10 +97,16 @@ extension TradingStore {
             let contexts: [String: MarketContextSnapshot]? = shouldRefreshContexts
                 ? (try? await infoClient.fetchMarketContexts(network: profile.network))
                 : nil
+            let liveFills: [TradeFill]? = shouldRefreshContexts
+                ? (try? await infoClient.fetchUserFills(userAddress: profile.walletAddress, network: profile.network))
+                : nil
             let liveAccount = try await accountTask
             var snap = await engine.applyLiveAccount(liveAccount)
             if let contexts {
                 snap = await engine.applyMarketContexts(contexts)
+            }
+            if let liveFills {
+                snap = await engine.applyLiveTradeHistory(liveFills)
             }
             apply(snap)
             consecutivePollErrors = 0
@@ -130,6 +136,10 @@ extension TradingStore {
                 network: profile.network,
                 mids: mids
             )
+            let liveFills = try? await infoClient.fetchUserFills(
+                userAddress: profile.walletAddress,
+                network: profile.network
+            )
 
             var snap = await engine.applyLiveMids(mids, tickSize: selectedTickSize)
             if let contexts {
@@ -137,6 +147,9 @@ extension TradingStore {
             }
             snap = await engine.replaceCandles(liveCandles, timeframe: activeTimeframe)
             snap = await engine.applyLiveAccount(liveAccount)
+            if let liveFills {
+                snap = await engine.applyLiveTradeHistory(liveFills)
+            }
             apply(snap)
             connectionStatus = .connected
             errorMessage = nil

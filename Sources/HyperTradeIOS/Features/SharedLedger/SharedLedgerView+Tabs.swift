@@ -133,40 +133,6 @@ extension SharedLedgerView {
         }
     }
 
-    var tradeHistorySection: some View {
-        VStack(spacing: 1) {
-            expandAllHeader(expanded: $expandedFills, allIDs: store.tradeHistory.map(\.id))
-
-            ForEach(store.tradeHistory) { fill in
-                let color = sideColor(isLong: fill.side.isLong)
-                let timeText = ledgerTimeText(fill.timestamp)
-                let sizeText = "\(TrimNumberFormatter.formatSizeGrouped(fill.size, maxDecimals: 5)) \(fill.baseAsset)"
-                let closedPnLText = fill.closedPnLUSDC.map { usdcText($0) } ?? "--"
-                let closedPnLColor: Color = (fill.closedPnLUSDC ?? 0) >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
-
-                collapsibleLedgerCard(
-                    isExpanded: expandedFills.contains(fill.id),
-                    onToggle: { toggleExpanded(&expandedFills, id: fill.id) },
-                    collapsed: {
-                        collapsedMetric(store.t(.market), fill.baseAsset, valueColor: color)
-                        collapsedMetric(store.t(.time), timeText)
-                        collapsedMetric(store.t(.quantity), sizeText)
-                    },
-                    expanded: {
-                        metricCell(store.t(.market), fill.baseAsset, valueColor: color)
-                        metricCell(store.t(.direction), fill.actionLabel, valueColor: color)
-                        metricCell(store.t(.obPrice), TrimNumberFormatter.formatPriceGrouped(fill.price, decimals: 5))
-                        metricCell(store.t(.time), timeText)
-                        metricCell(store.t(.quantity), sizeText)
-                        metricCell(store.t(.tradeValue), usdcText(fill.price * fill.size))
-                        metricCell(store.t(.closedPnl), closedPnLText, valueColor: fill.closedPnLUSDC == nil ? DesignTokens.textSecondary : closedPnLColor)
-                        metricCell(store.t(.fee), usdcText(fill.feeUSDC))
-                    }
-                )
-            }
-        }
-    }
-
     var fundingHistorySection: some View {
         VStack(spacing: 1) {
             expandAllHeader(expanded: $expandedFunding, allIDs: store.fundingHistory.map(\.id))

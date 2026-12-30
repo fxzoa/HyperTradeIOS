@@ -149,6 +149,8 @@ public struct TradeFill: Identifiable, Codable, Sendable, Equatable {
     public let closedPnLUSDC: Double?
     public let role: String
     public let timestamp: Date
+    public let txHash: String?
+    public let exchangeTid: Int64?
 
     public init(
         id: UUID = UUID(),
@@ -161,7 +163,9 @@ public struct TradeFill: Identifiable, Codable, Sendable, Equatable {
         feeUSDC: Double,
         closedPnLUSDC: Double? = nil,
         role: String,
-        timestamp: Date = .now
+        timestamp: Date = .now,
+        txHash: String? = nil,
+        exchangeTid: Int64? = nil
     ) {
         self.id = id
         self.symbol = symbol
@@ -174,6 +178,8 @@ public struct TradeFill: Identifiable, Codable, Sendable, Equatable {
         self.closedPnLUSDC = closedPnLUSDC
         self.role = role
         self.timestamp = timestamp
+        self.txHash = txHash
+        self.exchangeTid = exchangeTid
     }
 }
 

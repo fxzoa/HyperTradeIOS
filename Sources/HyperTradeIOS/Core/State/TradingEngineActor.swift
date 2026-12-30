@@ -188,6 +188,37 @@ public actor TradingEngineActor {
         return currentSnapshot()
     }
 
+    public func applyLiveTradeHistory(_ incoming: [TradeFill]) -> TradingSnapshot {
+        let existingByTid = Dictionary(
+            self.tradeHistory.compactMap { fill -> (Int64, UUID)? in
+                guard let tid = fill.exchangeTid else { return nil }
+                return (tid, fill.id)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        self.tradeHistory = incoming.map { fill in
+            guard let tid = fill.exchangeTid, let stableId = existingByTid[tid] else {
+                return fill
+            }
+            return TradeFill(
+                id: stableId,
+                symbol: fill.symbol,
+                baseAsset: fill.baseAsset,
+                side: fill.side,
+                actionLabel: fill.actionLabel,
+                price: fill.price,
+                size: fill.size,
+                feeUSDC: fill.feeUSDC,
+                closedPnLUSDC: fill.closedPnLUSDC,
+                role: fill.role,
+                timestamp: fill.timestamp,
+                txHash: fill.txHash,
+                exchangeTid: fill.exchangeTid
+            )
+        }
+        return currentSnapshot()
+    }
+
     private func computeAccountSummary() -> AccountSummary {
         let totalUnrealized = positions.reduce(0.0) { $0 + $1.unrealizedPnL }
         let totalMaint = positions.reduce(0.0) { $0 + ($1.marginUSDC * 0.5) }
