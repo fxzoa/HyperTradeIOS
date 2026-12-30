@@ -71,7 +71,7 @@ struct PairSelectorSheet: View {
                     .fontWeight(isActive ? .semibold : .regular)
                     .foregroundStyle(isActive ? DesignTokens.textPrimary : DesignTokens.textSecondary)
                 Image(systemName: iconName)
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textTertiary)
             }
         }
@@ -146,7 +146,7 @@ struct PairSelectorSheet: View {
                     } label: {
                         VStack(spacing: 4) {
                             Text(categoryLabel(cat))
-                                .font(.system(size: 15, weight: selectedCategory == cat ? .semibold : .regular))
+                                .font(.system(size: 16, weight: selectedCategory == cat ? .semibold : .regular))
                                 .foregroundStyle(selectedCategory == cat ? DesignTokens.textPrimary : DesignTokens.textSecondary)
                             Rectangle()
                                 .fill(selectedCategory == cat ? DesignTokens.accentTeal : .clear)
@@ -177,7 +177,7 @@ struct PairSelectorSheet: View {
             }
             .frame(width: Layout.priceHeaderWidth, alignment: .trailing)
         }
-        .font(.system(size: 12))
+        .font(.system(size: 13))
         .foregroundStyle(DesignTokens.textSecondary)
         .padding(.horizontal, 14)
     }
@@ -192,7 +192,7 @@ struct PairSelectorSheet: View {
                     store.toggleFavorite(symbol: market.symbol)
                 } label: {
                     Image(systemName: market.isFavorite ? "star.fill" : "star")
-                        .font(.system(size: 15))
+                        .font(.system(size: 16))
                         .foregroundStyle(market.isFavorite ? DesignTokens.accentAmber : DesignTokens.textTertiary)
                 }
                 .buttonStyle(.plain)
@@ -200,10 +200,10 @@ struct PairSelectorSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(market.symbol)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(DesignTokens.textPrimary)
                         Text("\(market.maxLeverage)x")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(DesignTokens.accentTeal)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
@@ -211,7 +211,7 @@ struct PairSelectorSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 4))
                     }
                     Text(market.category)
-                        .font(.system(size: 11))
+                        .font(.system(size: 12))
                         .foregroundStyle(DesignTokens.textSecondary)
                 }
 
@@ -219,23 +219,23 @@ struct PairSelectorSheet: View {
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC, maxDecimals: 1))
-                        .font(.system(size: 13))
+                        .font(.system(size: 14))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                     Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC, maxDecimals: 1))
-                        .font(.system(size: 11))
+                        .font(.system(size: 12))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textSecondary)
                 }
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(TrimNumberFormatter.formatPrice(market.markPrice, decimals: market.priceDecimals))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                         .priceFlash(market.markPrice, identity: market.symbol)
                     Text(TrimNumberFormatter.formatPercent(market.change24hPercent, maxDecimals: 2, signed: true))
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .tabularNumber()
                         .foregroundStyle(market.change24hPercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                 }

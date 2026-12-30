@@ -32,10 +32,10 @@ struct SettingsDrawerView: View {
                 Section {
                     HStack(spacing: 20) {
                         Text(store.t(.termsOfUse))
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(DesignTokens.accentTeal)
                         Text(store.t(.privacyPolicy))
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(DesignTokens.accentTeal)
                     }
                     .listRowBackground(Color.clear)

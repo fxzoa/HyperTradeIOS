@@ -4,6 +4,7 @@ private enum LiveSyncConfig {
     static let pollIntervalNanoseconds: UInt64 = 5_000_000_000
     static let marketContextPollIntervalTicks: Int = 3
     static let userFillsPollIntervalTicks: Int = 12
+    static let userFundingPollIntervalTicks: Int = 12
     static let pollErrorAlertThreshold: Int = 3
 }
 
@@ -94,7 +95,8 @@ extension TradingStore {
     private func applyAccountSnapshots(
         liveAccount: LiveAccountSnapshot,
         contexts: [String: MarketContextSnapshot]?,
-        liveFills: [TradeFill]?
+        liveFills: [TradeFill]?,
+        liveFunding: [FundingPayment]? = nil
     ) async -> TradingSnapshot {
         var snap = await engine.applyLiveAccount(liveAccount)
         if let contexts {
@@ -102,6 +104,9 @@ extension TradingStore {
         }
         if let liveFills {
             snap = await engine.applyLiveTradeHistory(liveFills)
+        }
+        if let liveFunding {
+            snap = await engine.applyLiveFundingHistory(liveFunding)
         }
         return snap
     }
@@ -111,6 +116,7 @@ extension TradingStore {
         marketContextPollTick += 1
         let shouldRefreshContexts = (marketContextPollTick % LiveSyncConfig.marketContextPollIntervalTicks == 0)
         let shouldRefreshFills = (marketContextPollTick % LiveSyncConfig.userFillsPollIntervalTicks == 0)
+        let shouldRefreshFunding = (marketContextPollTick % LiveSyncConfig.userFundingPollIntervalTicks == 0)
         do {
             async let accountTask = infoClient.fetchLiveAccount(
                 userAddress: profile.walletAddress,
@@ -123,11 +129,15 @@ extension TradingStore {
             let liveFills: [TradeFill]? = shouldRefreshFills
                 ? (try? await infoClient.fetchUserFills(userAddress: profile.walletAddress, network: profile.network))
                 : nil
+            let liveFunding: [FundingPayment]? = shouldRefreshFunding
+                ? (try? await infoClient.fetchUserFunding(userAddress: profile.walletAddress, network: profile.network))
+                : nil
             let liveAccount = try await accountTask
             let snap = await applyAccountSnapshots(
                 liveAccount: liveAccount,
                 contexts: contexts,
-                liveFills: liveFills
+                liveFills: liveFills,
+                liveFunding: liveFunding
             )
             apply(snap)
             consecutivePollErrors = 0
@@ -149,9 +159,14 @@ extension TradingStore {
                 interval: HyperliquidInfoClient.apiInterval(for: activeTimeframe),
                 network: profile.network
             )
+            async let fundingPointsTask = infoClient.fetchFundingHistory(
+                coin: activeTicker.baseAsset,
+                network: profile.network
+            )
             let mids = try await midsTask
             let contexts = try? await contextsTask
             let liveCandles = try await candlesTask
+            let liveFundingPoints = try? await fundingPointsTask
             let liveAccount = try await infoClient.fetchLiveAccount(
                 userAddress: profile.walletAddress,
                 network: profile.network,
@@ -161,13 +176,21 @@ extension TradingStore {
                 userAddress: profile.walletAddress,
                 network: profile.network
             )
+            let liveFunding = try? await infoClient.fetchUserFunding(
+                userAddress: profile.walletAddress,
+                network: profile.network
+            )
 
             _ = await engine.applyLiveMids(mids, tickSize: selectedTickSize, updateOrderBook: false)
             _ = await engine.replaceCandles(liveCandles, timeframe: activeTimeframe)
+            if let liveFundingPoints {
+                _ = await engine.applyFundingPoints(liveFundingPoints)
+            }
             let snap = await applyAccountSnapshots(
                 liveAccount: liveAccount,
                 contexts: contexts,
-                liveFills: liveFills
+                liveFills: liveFills,
+                liveFunding: liveFunding
             )
             apply(snap)
             connectionStatus = .connected
@@ -176,6 +199,16 @@ extension TradingStore {
             connectionStatus = .reconnecting(attempt: 1)
             errorMessage = error.localizedDescription
         }
+    }
+
+    func refreshFundingPointsFromAPI(coin: String? = nil) async {
+        let network = walletProfile?.network ?? .mainnet
+        let targetCoin = coin ?? activeTicker.baseAsset
+        guard let points = try? await infoClient.fetchFundingHistory(coin: targetCoin, network: network) else {
+            return
+        }
+        let snap = await engine.applyFundingPoints(points)
+        apply(snap)
     }
 
     func refreshCandlesFromAPI(timeframe: String) async {

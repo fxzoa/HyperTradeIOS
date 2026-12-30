@@ -33,12 +33,12 @@ struct StepperInputCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
                 if let quickActionTitle, let onQuickAction {
                     Button(quickActionTitle, action: onQuickAction)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(DesignTokens.accentTeal)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
@@ -52,7 +52,7 @@ struct StepperInputCard: View {
                     adjust(by: -step)
                 } label: {
                     Image(systemName: "minus")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(DesignTokens.textPrimary)
                         .frame(width: 40, height: 40)
                         .background(DesignTokens.surfaceElevated)
@@ -65,12 +65,12 @@ struct StepperInputCard: View {
                     TextField("0", text: $text)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.center)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
                     if !unit.isEmpty {
                         Text(unit)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(DesignTokens.textSecondary)
                     }
                 }
@@ -85,7 +85,7 @@ struct StepperInputCard: View {
                     adjust(by: step)
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(DesignTokens.textPrimary)
                         .frame(width: 40, height: 40)
                         .background(DesignTokens.surfaceElevated)
@@ -115,7 +115,7 @@ struct SheetPrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(isEnabled ? DesignTokens.background : DesignTokens.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)

@@ -27,16 +27,16 @@ struct TwoFactorLoginSheet: View {
                                 Image(systemName: "lock.shield.fill")
                                     .foregroundStyle(DesignTokens.accentTeal)
                                 Text("\(profile.name) · \(profile.network.label)")
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(DesignTokens.textPrimary)
                                 Spacer()
                                 Text(profile.shortAddress)
-                                    .font(.system(size: 11))
+                                    .font(.system(size: 12))
                                     .tabularNumber()
                                     .foregroundStyle(DesignTokens.textSecondary)
                             }
                             Text(profile.walletAddress)
-                                .font(.system(size: 11))
+                                .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textSecondary)
 
@@ -46,7 +46,7 @@ struct TwoFactorLoginSheet: View {
                                 localInfo = store.t(.walletRemovedFromKeychain)
                             } label: {
                                 Text(store.t(.logout))
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.system(size: 14, weight: .semibold))
                                     .foregroundStyle(DesignTokens.accentCoral)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)
@@ -59,7 +59,7 @@ struct TwoFactorLoginSheet: View {
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
                         Text(store.t(.profileName))
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(DesignTokens.textSecondary)
                         TextField("Main", text: $profileName)
                             .textInputAutocapitalization(.never)
@@ -67,7 +67,7 @@ struct TwoFactorLoginSheet: View {
                             .inputBoxStyle()
 
                         Text(store.t(.masterWalletAddress))
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(DesignTokens.textSecondary)
                         TextField("0x...", text: $walletAddress)
                             .textInputAutocapitalization(.never)
@@ -75,7 +75,7 @@ struct TwoFactorLoginSheet: View {
                             .inputBoxStyle()
 
                         Text(store.t(.apiAgentPrivateKey))
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(DesignTokens.textSecondary)
                         SecureField("0x... (64 hex chars)", text: $privateKey)
                             .textInputAutocapitalization(.never)
@@ -90,14 +90,14 @@ struct TwoFactorLoginSheet: View {
                         .pickerStyle(.segmented)
 
                         Text(store.t(.apiAgentKeyNotice))
-                            .font(.system(size: 11))
+                            .font(.system(size: 12))
                             .foregroundStyle(DesignTokens.textSecondary)
 
                         Button {
                             saveWallet()
                         } label: {
                             Text(store.t(.saveToKeychainAndConnect))
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.system(size: 15, weight: .bold))
                                 .foregroundStyle(DesignTokens.background)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
@@ -138,7 +138,7 @@ struct TwoFactorLoginSheet: View {
 
     private func banner(_ text: String, color: Color, bg: Color) -> some View {
         Text(text)
-            .font(.system(size: 12, weight: .medium))
+            .font(.system(size: 13, weight: .medium))
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(10)
@@ -167,12 +167,8 @@ struct TwoFactorLoginSheet: View {
 private extension View {
     func inputBoxStyle() -> some View {
         self
-            .font(.system(size: 13))
+            .font(.system(size: 14))
             .foregroundStyle(DesignTokens.textPrimary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(DesignTokens.surfaceInput)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(DesignTokens.border, lineWidth: 1))
+            .tradingInputFieldStyle(horizontalPadding: 12, verticalPadding: 10, cornerRadius: 8)
     }
 }

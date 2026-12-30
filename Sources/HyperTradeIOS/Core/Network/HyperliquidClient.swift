@@ -297,6 +297,103 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         return maxCount > 0 ? Array(sorted.prefix(maxCount)) : sorted
     }
 
+    public func fetchFundingHistory(
+        coin: String,
+        network: HyperliquidNetwork,
+        lookbackSeconds: TimeInterval = 7 * 24 * 60 * 60,
+        now: Date = Date()
+    ) async throws -> [FundingPoint] {
+        let since = now.addingTimeInterval(-max(0, lookbackSeconds))
+        let data = try await postJSON(
+            url: network.infoURL,
+            body: [
+                "type": "fundingHistory",
+                "coin": coin,
+                "startTime": Int64(since.timeIntervalSince1970 * 1000),
+                "endTime": Int64(now.timeIntervalSince1970 * 1000)
+            ]
+        )
+        return Self.parseFundingPoints(from: data)
+    }
+
+    static func parseFundingPoints(from rawData: Data) -> [FundingPoint] {
+        guard let arr = (try? JSONSerialization.jsonObject(with: rawData)) as? [[String: Any]] else {
+            return []
+        }
+        var items: [(timeMs: Double, ratePercent: Double)] = []
+        items.reserveCapacity(arr.count)
+        for entry in arr {
+            guard let tsMs = (entry["time"] as? NSNumber)?.doubleValue,
+                  tsMs.isFinite else {
+                continue
+            }
+            let rate = Self.parseFiniteDouble(entry, key: "fundingRate") * 100.0
+            items.append((tsMs, rate.isFinite ? rate : 0))
+        }
+        items.sort { $0.timeMs < $1.timeMs }
+        var cumulative = 0.0
+        return items.map { item in
+            cumulative += item.ratePercent
+            return FundingPoint(
+                time: Date(timeIntervalSince1970: item.timeMs / 1000.0),
+                ratePercent: item.ratePercent,
+                cumulativePercent: cumulative
+            )
+        }
+    }
+
+    public func fetchUserFunding(
+        userAddress: String,
+        network: HyperliquidNetwork,
+        lookbackSeconds: TimeInterval = 7 * 24 * 60 * 60,
+        now: Date = Date()
+    ) async throws -> [FundingPayment] {
+        let since = now.addingTimeInterval(-max(0, lookbackSeconds))
+        let data = try await postJSON(
+            url: network.infoURL,
+            body: [
+                "type": "userFunding",
+                "user": userAddress,
+                "startTime": Int64(since.timeIntervalSince1970 * 1000),
+                "endTime": Int64(now.timeIntervalSince1970 * 1000)
+            ]
+        )
+        return Self.parseUserFunding(from: data)
+    }
+
+    static func parseUserFunding(from rawData: Data) -> [FundingPayment] {
+        guard let arr = (try? JSONSerialization.jsonObject(with: rawData)) as? [[String: Any]] else {
+            return []
+        }
+        var parsed: [FundingPayment] = []
+        parsed.reserveCapacity(arr.count)
+        for entry in arr {
+            guard let tsMs = (entry["time"] as? NSNumber)?.doubleValue,
+                  tsMs.isFinite,
+                  let delta = entry["delta"] as? [String: Any],
+                  let coin = delta["coin"] as? String else {
+                continue
+            }
+            if let type = delta["type"] as? String, type != "funding" {
+                continue
+            }
+            let szi = Self.parseFiniteDouble(delta, key: "szi")
+            let payment = Self.parseFiniteDouble(delta, key: "usdc")
+            let ratePercent = Self.parseFiniteDouble(delta, key: "fundingRate") * 100.0
+            parsed.append(
+                FundingPayment(
+                    baseAsset: coin,
+                    side: szi < 0 ? .short : .long,
+                    ratePercent: ratePercent.isFinite ? ratePercent : 0,
+                    paymentUSDC: payment,
+                    positionSize: abs(szi),
+                    timestamp: Date(timeIntervalSince1970: tsMs / 1000.0)
+                )
+            )
+        }
+        return parsed.sorted { $0.timestamp > $1.timestamp }
+    }
+
     static func postJSON(url: URL, body: [String: Any], session: URLSession = .shared) async throws -> Data {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"

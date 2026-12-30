@@ -24,28 +24,28 @@ struct LimitCloseSheet: View {
                     HStack {
                         HStack(spacing: 6) {
                             Text(position.baseAsset)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.system(size: 17, weight: .bold))
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Text(position.side.isLong ? "LONG" : "SHORT")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(position.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(position.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
                                 .clipShape(RoundedRectangle(cornerRadius: 4))
                             Text("\(position.leverage)x")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(DesignTokens.textSecondary)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("\(store.t(.markPrice)) \(TrimNumberFormatter.formatPriceGrouped(position.markPrice, decimals: 5))")
-                                .font(.system(size: 11))
+                                .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textSecondary)
                                 .priceFlash(position.markPrice, identity: position.id.uuidString)
                             Text("\(store.t(.quantity)) \(TrimNumberFormatter.formatSizeGrouped(position.size)) \(position.baseAsset)")
-                                .font(.system(size: 11))
+                                .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textPrimary)
                         }
@@ -88,7 +88,7 @@ struct LimitCloseSheet: View {
                                     sizeText = TrimNumberFormatter.formatSize(val, maxDecimals: 5)
                                 } label: {
                                     Text("\(pct)%")
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(DesignTokens.textPrimary)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 6)
@@ -121,7 +121,7 @@ struct LimitCloseSheet: View {
                                 .foregroundStyle(estPnL >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         }
                     }
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .tabularNumber()
                     .padding(12)
                     .tradingCardStyle()

@@ -130,7 +130,7 @@ struct SharedLedgerView: View {
         } label: {
             VStack(spacing: 5) {
                 Text(title)
-                    .font(.system(size: 12, weight: activeTab == tab ? .semibold : .regular))
+                    .font(.system(size: 13, weight: activeTab == tab ? .semibold : .regular))
                     .foregroundStyle(activeTab == tab ? DesignTokens.textPrimary : DesignTokens.textSecondary)
                 Rectangle()
                     .fill(activeTab == tab ? DesignTokens.accentTeal : .clear)
@@ -142,10 +142,10 @@ struct SharedLedgerView: View {
     func metricCell(_ title: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .foregroundStyle(DesignTokens.textSecondary)
             Text(value)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .tabularNumber()
                 .foregroundStyle(valueColor)
         }
@@ -165,7 +165,7 @@ struct SharedLedgerView: View {
     func pillActionButton(_ title: String, style: PillButtonStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(style.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

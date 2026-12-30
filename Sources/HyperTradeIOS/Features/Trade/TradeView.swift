@@ -114,11 +114,11 @@ struct TradeView: View {
     private var availableBalanceRow: some View {
         HStack {
             Text(store.t(.available))
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .foregroundStyle(DesignTokens.textSecondary)
             Spacer()
             Text("\(TrimNumberFormatter.formatUSDC(store.account.availableUSDC, maxDecimals: 2, withSymbol: false)) USDC")
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 11, weight: .medium))
                 .tabularNumber()
                 .foregroundStyle(store.account.availableUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.accentCoral)
         }
@@ -148,7 +148,7 @@ struct TradeView: View {
     private func stepButton(systemName: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(DesignTokens.textPrimary)
                 .frame(width: 22, height: 22)
                 .background(DesignTokens.surfaceElevated)
@@ -163,7 +163,7 @@ struct TradeView: View {
             stepButton(systemName: "minus") { stepPrice(by: -1) }
             TextField(store.t(.priceUSDC), text: $priceText)
                 .keyboardType(.decimalPad)
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
                 .multilineTextAlignment(.center)
@@ -171,7 +171,7 @@ struct TradeView: View {
             Button(store.t(.mid)) {
                 priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
             }
-            .font(.system(size: 9.5, weight: .semibold))
+            .font(.system(size: 10.5, weight: .semibold))
             .foregroundStyle(DesignTokens.accentTeal)
             stepButton(systemName: "plus") { stepPrice(by: 1) }
         }
@@ -184,7 +184,7 @@ struct TradeView: View {
             TextField(store.t(.size), text: $sizeText)
                 .keyboardType(.decimalPad)
                 .focused($isSizeFocused)
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
                 .multilineTextAlignment(.center)
@@ -195,7 +195,7 @@ struct TradeView: View {
                     sliderPercent = maxOrderUSDC > 0 ? min(100, max(0, (val / maxOrderUSDC) * 100.0)) : 0
                 }
             Text("USDC")
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(DesignTokens.textSecondary)
             stepButton(systemName: "plus") { stepSize(by: 1) }
         }
@@ -213,7 +213,7 @@ struct TradeView: View {
                     }
                 )
             Text("\(Int(sliderPercent))%")
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
                 .frame(width: 32, alignment: .trailing)
@@ -223,13 +223,13 @@ struct TradeView: View {
     private var orderOptionsSection: some View {
         VStack(spacing: 5) {
             Toggle(store.t(.reduceOnly), isOn: $reduceOnly)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(DesignTokens.textSecondary)
                 .tint(DesignTokens.accentTeal)
 
             HStack {
                 Text(store.t(.tif))
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
                 Menu(tif.rawValue) {
@@ -237,7 +237,7 @@ struct TradeView: View {
                         Button(item.rawValue) { tif = item }
                     }
                 }
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(DesignTokens.textPrimary)
             }
         }
@@ -263,7 +263,7 @@ struct TradeView: View {
             )
         } label: {
             Text(store.t(.placeOrder))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(estimate.hasSize ? Color.white : DesignTokens.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)

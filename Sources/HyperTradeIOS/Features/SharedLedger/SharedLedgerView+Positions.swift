@@ -18,10 +18,10 @@ extension SharedLedgerView {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(store.t(.totalUnrealizedPnl))
-                    .font(.system(size: 9))
+                    .font(.system(size: 10))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Text(TrimNumberFormatter.formatSignedIntegerUSDC(totalPnL))
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(totalPnL >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
             }
@@ -30,10 +30,10 @@ extension SharedLedgerView {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(store.t(.margin))
-                    .font(.system(size: 9))
+                    .font(.system(size: 10))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Text(TrimNumberFormatter.formatIntegerUSDC(totalMargin))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
             }
@@ -44,12 +44,12 @@ extension SharedLedgerView {
                 Button(store.t(.expandAll)) {
                     expandedPositions = Set(store.positions.map(\.id))
                 }
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(DesignTokens.accentTeal)
                 Button(store.t(.collapseAll)) {
                     expandedPositions.removeAll()
                 }
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(DesignTokens.textSecondary)
             }
         }
@@ -79,17 +79,17 @@ extension SharedLedgerView {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 4) {
                                 Text(pos.baseAsset)
-                                    .font(.system(size: 13, weight: .bold))
+                                    .font(.system(size: 14, weight: .bold))
                                     .foregroundStyle(DesignTokens.textPrimary)
                                 Text(pos.side.isLong ? "LONG" : "SHORT")
-                                    .font(.system(size: 8.5, weight: .bold))
+                                    .font(.system(size: 9.5, weight: .bold))
                                     .foregroundStyle(sideColor)
                                     .padding(.horizontal, 4)
                                     .padding(.vertical, 1.5)
                                     .background(sideBg)
                                     .clipShape(RoundedRectangle(cornerRadius: 3))
                                 Text("\(pos.leverage)x")
-                                    .font(.system(size: 9.5, weight: .semibold))
+                                    .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(DesignTokens.textSecondary)
                                     .padding(.horizontal, 4)
                                     .padding(.vertical, 1.5)
@@ -97,7 +97,7 @@ extension SharedLedgerView {
                                     .clipShape(RoundedRectangle(cornerRadius: 3))
                             }
                             Text("\(TrimNumberFormatter.formatSizeGrouped(pos.size)) \(pos.baseAsset)")
-                                .font(.system(size: 10.5))
+                                .font(.system(size: 11.5))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textSecondary)
                         }
@@ -106,11 +106,11 @@ extension SharedLedgerView {
 
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(TrimNumberFormatter.formatSignedIntegerUSDC(pos.unrealizedPnL))
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.system(size: 15, weight: .bold))
                                 .tabularNumber()
                                 .foregroundStyle(pnlColor)
                             Text(TrimNumberFormatter.formatPercent(pos.roePercent, maxDecimals: 1, signed: true))
-                                .font(.system(size: 9.5, weight: .semibold))
+                                .font(.system(size: 10.5, weight: .semibold))
                                 .tabularNumber()
                                 .foregroundStyle(pnlColor)
                                 .padding(.horizontal, 5)
@@ -120,7 +120,7 @@ extension SharedLedgerView {
                         }
 
                         Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(DesignTokens.textTertiary)
                     }
                 }

@@ -24,13 +24,13 @@ struct RootTabView: View {
             if let err = store.errorMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                     Text(err)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .lineLimit(2)
                     Spacer()
                     Button { store.clearBanner() } label: {
-                        Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
                     }
                 }
                 .foregroundStyle(DesignTokens.accentCoral)
@@ -40,13 +40,13 @@ struct RootTabView: View {
             } else if let msg = store.statusMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                     Text(msg)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .lineLimit(2)
                     Spacer()
                     Button { store.clearBanner() } label: {
-                        Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
                     }
                 }
                 .foregroundStyle(DesignTokens.accentTeal)

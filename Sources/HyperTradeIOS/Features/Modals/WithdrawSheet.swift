@@ -119,7 +119,7 @@ struct WithdrawSheet: View {
 
                     if let msg = submittedMessage {
                         Text(msg)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(DesignTokens.accentTeal)
                             .padding(.horizontal, 4)
                     }
@@ -127,7 +127,7 @@ struct WithdrawSheet: View {
                     submitButton
 
                     Text(selectedAsset.providerNotice)
-                        .font(.system(size: 11))
+                        .font(.system(size: 12))
                         .foregroundStyle(DesignTokens.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -184,18 +184,18 @@ struct WithdrawSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(store.t(.quantity))
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
                 Text(selectedAsset.minAmountLabel)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(DesignTokens.textSecondary)
             }
 
             HStack {
                 TextField(store.t(.quantity), text: $amountText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
 
@@ -203,7 +203,7 @@ struct WithdrawSheet: View {
                     amountText = selectedAsset.formatAmount(availableBalance)
                 } label: {
                     Text("MAX: \(selectedAsset.formatAmount(availableBalance)) \(selectedAsset.rawValue)")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(DesignTokens.accentTeal)
                 }
             }
@@ -214,13 +214,13 @@ struct WithdrawSheet: View {
     private var addressInputSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(store.t(.recipientAddress))
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(DesignTokens.textSecondary)
 
             TextField(selectedAsset.addressPlaceholder, text: $addressText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .font(.system(size: 13))
+                .font(.system(size: 14))
                 .foregroundStyle(DesignTokens.textPrimary)
                 .tradingInputFieldStyle(horizontalPadding: 12, verticalPadding: 10, cornerRadius: 8)
         }
@@ -231,10 +231,10 @@ struct WithdrawSheet: View {
             SummaryRow(
                 label: store.t(.youReceive),
                 value: "\(parsedAmount > 0 ? amountText : "-") \(selectedAsset.rawValue) (\(selectedAsset.networkName))",
-                fontSize: 12
+                fontSize: 13
             )
-            SummaryRow(label: store.t(.fee), value: selectedAsset.feeLabel, fontSize: 12)
-            SummaryRow(label: store.t(.estimatedTime), value: selectedAsset.etaLabel, fontSize: 12)
+            SummaryRow(label: store.t(.fee), value: selectedAsset.feeLabel, fontSize: 13)
+            SummaryRow(label: store.t(.estimatedTime), value: selectedAsset.etaLabel, fontSize: 13)
         }
         .padding(12)
         .tradingCardStyle()
@@ -246,7 +246,7 @@ struct WithdrawSheet: View {
             submittedMessage = "\(parsedAmount) \(selectedAsset.rawValue) → \(selectedAsset.networkName) queued (demo)"
         } label: {
             Text(ctaTitle)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(isFormValid ? Color.white : DesignTokens.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -259,12 +259,12 @@ struct WithdrawSheet: View {
     private func selectorBox(title: String, showChevron: Bool) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(DesignTokens.textPrimary)
             Spacer()
             if showChevron {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(DesignTokens.textSecondary)
             }
         }

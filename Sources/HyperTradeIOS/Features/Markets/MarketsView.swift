@@ -49,7 +49,7 @@ struct MarketsView: View {
         } label: {
             VStack(spacing: 3) {
                 Text(title)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? DesignTokens.accentTeal : DesignTokens.textSecondary)
                     .padding(.horizontal, 10)
                     .padding(.top, 6)

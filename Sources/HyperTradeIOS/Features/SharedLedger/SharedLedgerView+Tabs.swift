@@ -5,11 +5,11 @@ extension SharedLedgerView {
         VStack(spacing: 1) {
             HStack {
                 Text("\(store.t(.filterType)) · \(store.t(.filterSide))")
-                    .font(.system(size: 10))
+                    .font(.system(size: 11))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
                 Button(store.t(.cancelAll)) { store.cancelAllOrders() }
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DesignTokens.accentCoral)
             }
             .padding(.horizontal, LedgerLayout.cardHorizontalPadding + 2)
@@ -45,13 +45,13 @@ extension SharedLedgerView {
                         Button(store.t(.modifyOrder)) {
                             modifyOrderTarget = order
                         }
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(DesignTokens.accentTeal)
 
                         Button(store.t(.cancel)) {
                             store.cancelOrder(id: order.id)
                         }
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(DesignTokens.accentCoral)
                     }
                 )
@@ -96,7 +96,7 @@ extension SharedLedgerView {
         VStack(spacing: 1) {
             HStack {
                 Toggle(store.t(.hideSmallBalances), isOn: $hideSmallBalances)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(DesignTokens.textSecondary)
                     .tint(DesignTokens.accentTeal)
                 ledgerExpandToggleButton(isExpandedEmpty: expandedBalances.isEmpty) {
@@ -115,11 +115,11 @@ extension SharedLedgerView {
                     onToggle: { toggleExpanded(&expandedBalances, id: b.asset) },
                     collapsed: {
                         Text(b.asset)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(DesignTokens.textPrimary)
                         Spacer()
                         Text(TrimNumberFormatter.formatUSDC(b.usdcValue))
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .tabularNumber()
                             .foregroundStyle(DesignTokens.textPrimary)
                     },

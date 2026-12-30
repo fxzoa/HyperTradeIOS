@@ -455,4 +455,46 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(filtered[0].baseAsset, "ETH")
     }
 
+    func testParseFundingPointsSortsAscendingAndComputesCumulative() {
+        let json = """
+        [
+          { "coin": "STRK", "fundingRate": "0.00002", "time": 1798632000000 },
+          { "coin": "STRK", "fundingRate": "-0.00001", "time": 1798628400000 }
+        ]
+        """.data(using: .utf8)!
+
+        let points = HyperliquidInfoClient.parseFundingPoints(from: json)
+        XCTAssertEqual(points.count, 2)
+        XCTAssertEqual(points[0].ratePercent, -0.001, accuracy: 1e-6)
+        XCTAssertEqual(points[0].cumulativePercent, -0.001, accuracy: 1e-6)
+        XCTAssertEqual(points[1].ratePercent, 0.002, accuracy: 1e-6)
+        XCTAssertEqual(points[1].cumulativePercent, 0.001, accuracy: 1e-6)
+    }
+
+    func testParseUserFundingMapsFieldsAndSortsNewestFirst() {
+        let json = """
+        [
+          {
+            "time": 1798628400000,
+            "hash": "0x111",
+            "delta": { "type": "funding", "coin": "ALGO", "usdc": "0.05", "szi": "-8197.0", "fundingRate": "0.0000125" }
+          },
+          {
+            "time": 1798632000000,
+            "hash": "0x222",
+            "delta": { "type": "funding", "coin": "ZEC", "usdc": "0.1908", "szi": "-15.15", "fundingRate": "0.000013" }
+          }
+        ]
+        """.data(using: .utf8)!
+
+        let payments = HyperliquidInfoClient.parseUserFunding(from: json)
+        XCTAssertEqual(payments.count, 2)
+        XCTAssertEqual(payments[0].baseAsset, "ZEC")
+        XCTAssertEqual(payments[0].side, .short)
+        XCTAssertEqual(payments[0].positionSize, 15.15, accuracy: 1e-6)
+        XCTAssertEqual(payments[0].paymentUSDC, 0.1908, accuracy: 1e-6)
+        XCTAssertEqual(payments[0].ratePercent, 0.0013, accuracy: 1e-6)
+        XCTAssertEqual(payments[1].baseAsset, "ALGO")
+    }
+
 }

@@ -44,9 +44,9 @@ extension SharedLedgerView {
             HStack(spacing: 2) {
                 Text(selection.wrappedValue == "All" ? title : selection.wrappedValue)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8))
+                    .font(.system(size: 9))
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(selection.wrappedValue == "All" ? DesignTokens.accentTeal : DesignTokens.textPrimary)
         }
     }
@@ -55,11 +55,11 @@ extension SharedLedgerView {
         let timeText = ledgerTimeText(fill.timestamp)
         return VStack(alignment: .leading, spacing: 2) {
             Text(store.t(.time))
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .foregroundStyle(DesignTokens.textSecondary)
             HStack(spacing: 4) {
                 Text(timeText)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.textPrimary)
                 if let hash = fill.txHash,
@@ -67,7 +67,7 @@ extension SharedLedgerView {
                    let url = URL(string: "https://app.hyperliquid.xyz/explorer/tx/\(hash)") {
                     Link(destination: url) {
                         Image(systemName: "arrow.up.right.square")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11))
                             .foregroundStyle(DesignTokens.accentTeal)
                     }
                 }
@@ -99,7 +99,7 @@ extension SharedLedgerView {
 
             if fills.isEmpty {
                 Text("—")
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(DesignTokens.textTertiary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)

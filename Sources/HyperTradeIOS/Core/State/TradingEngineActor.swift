@@ -203,6 +203,32 @@ public actor TradingEngineActor {
         return currentSnapshot()
     }
 
+    public func applyFundingPoints(_ points: [FundingPoint]) -> TradingSnapshot {
+        self.fundingPoints = points
+        return currentSnapshot()
+    }
+
+    public func applyLiveFundingHistory(_ incoming: [FundingPayment]) -> TradingSnapshot {
+        let existingByKey = Dictionary(
+            self.fundingHistory.map { ("\($0.baseAsset)-\(Int64($0.timestamp.timeIntervalSince1970 * 1000))", $0.id) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        self.fundingHistory = incoming.map { item in
+            let key = "\(item.baseAsset)-\(Int64(item.timestamp.timeIntervalSince1970 * 1000))"
+            guard let stableId = existingByKey[key] else { return item }
+            return FundingPayment(
+                id: stableId,
+                baseAsset: item.baseAsset,
+                side: item.side,
+                ratePercent: item.ratePercent,
+                paymentUSDC: item.paymentUSDC,
+                positionSize: item.positionSize,
+                timestamp: item.timestamp
+            )
+        }
+        return currentSnapshot()
+    }
+
     private func computeAccountSummary() -> AccountSummary {
         let totalUnrealized = positions.reduce(0.0) { $0 + $1.unrealizedPnL }
         let totalMaint = positions.reduce(0.0) { $0 + ($1.marginUSDC * 0.5) }

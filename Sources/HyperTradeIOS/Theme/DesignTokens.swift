@@ -99,7 +99,9 @@ struct SummaryRow: View {
     let label: String
     let value: String
     var valueColor: Color = DesignTokens.textPrimary
-    var fontSize: CGFloat = 10
+    var fontSize: CGFloat = 11
+    var valueFontSize: CGFloat? = nil
+    var valueWeight: Font.Weight = .medium
 
     var body: some View {
         HStack {
@@ -108,7 +110,7 @@ struct SummaryRow: View {
                 .foregroundStyle(DesignTokens.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: fontSize, weight: .medium))
+                .font(.system(size: valueFontSize ?? fontSize, weight: valueWeight))
                 .tabularNumber()
                 .foregroundStyle(valueColor)
         }

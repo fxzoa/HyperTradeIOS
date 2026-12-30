@@ -166,6 +166,7 @@ public final class TradingStore {
                 let snap = await self.engine.applyMarketContexts(contexts)
                 self.apply(snap)
             }
+            await self.refreshFundingPointsFromAPI()
 
             guard let stream else { return }
             for await event in stream.events() {
@@ -214,6 +215,7 @@ public final class TradingStore {
             if isRealMode {
                 await refreshCandlesFromAPI(timeframe: activeTimeframe)
             }
+            await refreshFundingPointsFromAPI(coin: coin)
         }
     }
 

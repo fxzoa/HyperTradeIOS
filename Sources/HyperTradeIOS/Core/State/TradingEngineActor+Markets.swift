@@ -85,7 +85,8 @@ extension TradingEngineActor {
            let match = markets.first(where: { $0.symbol == pending }) {
             pendingSelectedSymbol = nil
             activeSymbol = match.symbol
-            orderBook = OrderBookSnapshot(symbol: match.symbol, midPrice: match.markPrice, asks: [], bids: [])
+            let fallbackTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
+            orderBook = Self.emptyGroupedOrderBook(symbol: match.symbol, midPrice: match.markPrice, tickSize: fallbackTick)
             candleBuffer.clear()
             tickBuffer.clear()
             if match.markPrice > 0 {
@@ -210,7 +211,8 @@ extension TradingEngineActor {
         if let savedSymbol {
             if let match = markets.first(where: { $0.symbol == savedSymbol }) {
                 self.activeSymbol = match.symbol
-                self.orderBook = OrderBookSnapshot(symbol: match.symbol, midPrice: match.markPrice, asks: [], bids: [])
+                let fallbackTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
+                self.orderBook = Self.emptyGroupedOrderBook(symbol: match.symbol, midPrice: match.markPrice, tickSize: fallbackTick)
                 self.pendingSelectedSymbol = nil
             } else {
                 self.pendingSelectedSymbol = savedSymbol
@@ -244,10 +246,9 @@ extension TradingEngineActor {
             let delta = markPrice - oldPrice
             markets[idx].markPrice = markPrice
             markets[idx].oraclePrice = markPrice * 1.0002
-            if let prev = prevDayPrices[markets[idx].baseAsset], prev.isFinite, prev > 0 {
-                let diff = markPrice - prev
-                markets[idx].change24h = diff
-                markets[idx].change24hPercent = (diff / prev) * 100.0
+            if let daily = dailyChange(base: markets[idx].baseAsset, markPx: markPrice) {
+                markets[idx].change24h = daily.change24h
+                markets[idx].change24hPercent = daily.change24hPercent
             } else {
                 markets[idx].change24h += delta
                 let base = max(markPrice - markets[idx].change24h, 0.0001)

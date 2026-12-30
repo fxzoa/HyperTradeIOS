@@ -72,7 +72,7 @@ extension SharedLedgerView {
                     HStack(alignment: .top, spacing: 8) {
                         collapsed()
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11))
                             .foregroundStyle(DesignTokens.textSecondary)
                             .padding(.top, 6)
                     }
@@ -87,7 +87,7 @@ extension SharedLedgerView {
                     Spacer()
                     Button(action: onToggle) {
                         Image(systemName: "chevron.up")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11))
                             .foregroundStyle(DesignTokens.textSecondary)
                     }
                     .buttonStyle(.plain)
@@ -118,7 +118,7 @@ extension SharedLedgerView {
 
     func ledgerExpandToggleButton(isExpandedEmpty: Bool, onToggle: @escaping () -> Void) -> some View {
         Button(isExpandedEmpty ? store.t(.expandAll) : store.t(.collapseAll), action: onToggle)
-            .font(.system(size: 11))
+            .font(.system(size: 12))
             .foregroundStyle(DesignTokens.accentTeal)
     }
 }

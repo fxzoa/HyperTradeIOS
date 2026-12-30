@@ -38,7 +38,7 @@ struct TrailingStopSheet: View {
                                 .fontWeight(.semibold)
                                 .foregroundStyle(DesignTokens.accentAmber)
                         }
-                        .font(.system(size: 13))
+                        .font(.system(size: 14))
                         .tabularNumber()
                     }
                     .padding(12)
@@ -109,7 +109,7 @@ struct ModifyOrderSheet: View {
                             .fontWeight(.semibold)
                             .foregroundStyle(DesignTokens.textPrimary)
                     }
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .tabularNumber()
                     .padding(12)
                     .tradingCardStyle()

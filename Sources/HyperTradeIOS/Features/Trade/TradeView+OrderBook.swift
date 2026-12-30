@@ -15,7 +15,7 @@ extension TradeView {
                 Spacer()
                 Text(store.t(.obSize))
             }
-            .font(.system(size: 10))
+            .font(.system(size: 11))
             .foregroundStyle(DesignTokens.textSecondary)
 
             if store.orderBookDisplayMode != .bidsOnly {
@@ -25,7 +25,7 @@ extension TradeView {
             }
 
             Text("$\(TrimNumberFormatter.formatPriceGrouped(displayBook.midPrice, decimals: priceDecimals))")
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
                 .priceFlash(displayBook.midPrice, identity: displayBook.symbol)
@@ -50,9 +50,9 @@ extension TradeView {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 8))
+                            .font(.system(size: 9))
                     }
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DesignTokens.textPrimary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 4)
@@ -78,7 +78,7 @@ extension TradeView {
             store.orderBookDisplayMode = mode
         } label: {
             Image(systemName: systemName)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(store.orderBookDisplayMode == mode ? DesignTokens.accentTeal : DesignTokens.textTertiary)
         }
     }
@@ -106,7 +106,7 @@ extension TradeView {
                         .lineLimit(1)
                         .foregroundStyle(level.sizeUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.textTertiary)
                 }
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .tabularNumber()
                 .padding(.horizontal, 2)
             }
@@ -121,7 +121,7 @@ extension TradeView {
             selectedSide = side
         } label: {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(
                     selectedSide == side
                         ? (side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
@@ -145,9 +145,9 @@ extension TradeView {
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 7))
+                    .font(.system(size: 8))
             }
-            .font(.system(size: 10, weight: .medium))
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(DesignTokens.textPrimary)
             .padding(.horizontal, 6)
             .padding(.vertical, 5)

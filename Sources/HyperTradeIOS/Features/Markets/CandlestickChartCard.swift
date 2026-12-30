@@ -8,7 +8,7 @@ struct CandlestickChartCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("\(store.activeTicker.symbol) · \(store.activeTimeframe)")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(DesignTokens.textPrimary)
 
                 Menu {
@@ -26,7 +26,7 @@ struct CandlestickChartCard: View {
                     }
                 } label: {
                     Image(systemName: "chart.xyaxis.line")
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(DesignTokens.accentTeal)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
@@ -36,7 +36,7 @@ struct CandlestickChartCard: View {
 
                 Spacer()
                 Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.accentTeal)
                     .priceFlash(store.activeTicker.markPrice, identity: store.activeTicker.symbol)
@@ -51,7 +51,7 @@ struct CandlestickChartCard: View {
                             store.selectTimeframe(tf)
                         } label: {
                             Text(tf)
-                                .font(.system(size: 10, weight: isActive ? .bold : .medium))
+                                .font(.system(size: 11, weight: isActive ? .bold : .medium))
                                 .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textSecondary)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 3)
@@ -66,7 +66,7 @@ struct CandlestickChartCard: View {
                         store.showMA.toggle()
                     } label: {
                         Text("MA")
-                            .font(.system(size: 10, weight: store.showMA ? .bold : .medium))
+                            .font(.system(size: 11, weight: store.showMA ? .bold : .medium))
                             .foregroundStyle(store.showMA ? DesignTokens.accentAmber : DesignTokens.textSecondary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
@@ -78,7 +78,7 @@ struct CandlestickChartCard: View {
                         store.showBB.toggle()
                     } label: {
                         Text("BB")
-                            .font(.system(size: 10, weight: store.showBB ? .bold : .medium))
+                            .font(.system(size: 11, weight: store.showBB ? .bold : .medium))
                             .foregroundStyle(store.showBB ? DesignTokens.accentBlue : DesignTokens.textSecondary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
@@ -142,7 +142,7 @@ struct CandlestickChartCard: View {
                     }
                     .frame(width: geo.size.width, height: geo.size.height)
                 }
-                .font(.system(size: 9))
+                .font(.system(size: 10))
                 .tabularNumber()
                 .frame(width: 56)
             }
@@ -157,7 +157,7 @@ struct CandlestickChartCard: View {
                     Spacer()
                     Text("\(formatJST(last.time)) (JST)")
                 }
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textSecondary)
             }

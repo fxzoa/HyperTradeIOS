@@ -93,10 +93,10 @@ struct FundingChartCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text(store.t(.fundingRate))
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DesignTokens.accentTeal)
                 Text("(\(interval.rawValue))")
-                    .font(.system(size: 10))
+                    .font(.system(size: 11))
                     .foregroundStyle(DesignTokens.textSecondary)
 
                 Spacer()
@@ -108,7 +108,7 @@ struct FundingChartCard: View {
                             interval = item
                         } label: {
                             Text(item.rawValue)
-                                .font(.system(size: 10, weight: isActive ? .bold : .medium))
+                                .font(.system(size: 11, weight: isActive ? .bold : .medium))
                                 .foregroundStyle(isActive ? DesignTokens.accentTeal : DesignTokens.textSecondary)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
@@ -157,7 +157,7 @@ struct FundingChartCard: View {
                     Text(TrimNumberFormatter.formatPercent(-maxAbsRate, maxDecimals: 4, signed: true))
                         .foregroundStyle(DesignTokens.accentCoral)
                 }
-                .font(.system(size: 9))
+                .font(.system(size: 10))
                 .tabularNumber()
                 .frame(width: 52, alignment: .trailing)
             }
@@ -173,7 +173,7 @@ struct FundingChartCard: View {
                     Spacer()
                     Text("\(formatDate(last.time)) (JST)")
                 }
-                .font(.system(size: 9))
+                .font(.system(size: 10))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textSecondary)
             }
@@ -202,7 +202,7 @@ struct CompactBookCard: View {
                     Text("\(TrimNumberFormatter.formatInteger(level.sizeUSDC)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .tabularNumber()
             }
             Divider().background(DesignTokens.border)
@@ -215,7 +215,7 @@ struct CompactBookCard: View {
                     Text("\(TrimNumberFormatter.formatInteger(level.sizeUSDC)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
                 }
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .tabularNumber()
             }
         }

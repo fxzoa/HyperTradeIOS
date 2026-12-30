@@ -10,10 +10,10 @@ struct TopPersistentBar: View {
             Button(action: onTapAccount) {
                 HStack(spacing: 5) {
                     Text(store.walletProfile?.shortAddress ?? store.t(.login))
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(DesignTokens.textPrimary)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9))
+                        .font(.system(size: 10))
                         .foregroundStyle(DesignTokens.textSecondary)
                 }
                 .padding(.horizontal, 10)
@@ -26,7 +26,7 @@ struct TopPersistentBar: View {
             Spacer()
 
             Text(statusText)
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(statusColor)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 3)
@@ -50,9 +50,9 @@ struct TopPersistentBar: View {
             } label: {
                 HStack(spacing: 2) {
                     Image(systemName: "globe")
-                        .font(.system(size: 14))
+                        .font(.system(size: 15))
                     Text(store.language.shortCode)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                 }
                 .foregroundStyle(DesignTokens.textPrimary)
             }
@@ -62,14 +62,14 @@ struct TopPersistentBar: View {
                 store.isDarkMode.toggle()
             } label: {
                 Image(systemName: store.isDarkMode ? "moon.fill" : "sun.max.fill")
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .foregroundStyle(store.isDarkMode ? DesignTokens.textPrimary : DesignTokens.accentAmber)
             }
 
             // Settings drawer button
             Button(action: onTapSettings) {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 15))
+                    .font(.system(size: 16))
                     .foregroundStyle(DesignTokens.textSecondary)
             }
         }
@@ -123,18 +123,18 @@ struct PairHeaderView<TrailingContent: View>: View {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 2) {
                             Text(store.activeTicker.symbol)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: 14, weight: .semibold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Image(systemName: "chevron.down")
-                                .font(.system(size: 8))
+                                .font(.system(size: 9))
                                 .foregroundStyle(DesignTokens.textSecondary)
                         }
                         let sign = store.activeTicker.change24h >= 0 ? "+" : ""
                         let changeDecimals = min(store.activeTicker.priceDecimals, 4)
                         Text("\(sign)\(TrimNumberFormatter.formatPrice(store.activeTicker.change24h, decimals: changeDecimals)) / \(TrimNumberFormatter.formatPercent(store.activeTicker.change24hPercent, maxDecimals: 1, signed: true))")
-                            .font(.system(size: 9, weight: .medium))
+                            .font(.system(size: 10, weight: .medium))
                             .tabularNumber()
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
@@ -146,14 +146,14 @@ struct PairHeaderView<TrailingContent: View>: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .tabularNumber()
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(DesignTokens.textPrimary)
                         .priceFlash(store.activeTicker.markPrice, identity: store.activeTicker.symbol)
                     Text("\(store.activeTicker.maxLeverage)x")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.system(size: 11, weight: .medium))
                         .lineLimit(1)
                         .foregroundStyle(DesignTokens.accentTeal)
                 }
@@ -189,11 +189,11 @@ struct PairHeaderView<TrailingContent: View>: View {
     private func inlineStatCell(_ title: String, _ value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
         VStack(alignment: .trailing, spacing: 1) {
             Text(title)
-                .font(.system(size: 8))
+                .font(.system(size: 9))
                 .foregroundStyle(DesignTokens.textSecondary)
                 .lineLimit(1)
             Text(value)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .tabularNumber()
                 .lineLimit(1)
                 .foregroundStyle(valueColor)
@@ -225,9 +225,9 @@ struct BottomTabBar: View {
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: icon)
-                    .font(.system(size: 18))
+                    .font(.system(size: 19))
                 Text(label)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
             }
             .foregroundStyle(selectedTab == tab ? DesignTokens.accentTeal : DesignTokens.textSecondary)
             .frame(maxWidth: .infinity)

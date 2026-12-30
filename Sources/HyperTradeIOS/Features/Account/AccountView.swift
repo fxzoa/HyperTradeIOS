@@ -9,30 +9,45 @@ struct AccountView: View {
             VStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(store.t(.unifiedAccountSummary))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(DesignTokens.textPrimary)
 
-                    metricRow(
+                    SummaryRow(
                         label: store.t(.unifiedAccountRatio),
                         value: TrimNumberFormatter.formatPercent(store.account.unifiedAccountRatioPercent),
-                        color: DesignTokens.accentTeal
+                        valueColor: DesignTokens.accentTeal,
+                        fontSize: 14,
+                        valueFontSize: 15,
+                        valueWeight: .semibold
                     )
-                    metricRow(
+                    SummaryRow(
                         label: store.t(.portfolioValue),
-                        value: TrimNumberFormatter.formatUSDC(store.account.portfolioValueUSDC)
+                        value: TrimNumberFormatter.formatUSDC(store.account.portfolioValueUSDC),
+                        fontSize: 14,
+                        valueFontSize: 15,
+                        valueWeight: .semibold
                     )
-                    metricRow(
+                    SummaryRow(
                         label: store.t(.unrealizedPnl),
                         value: TrimNumberFormatter.formatSignedIntegerUSDC(store.account.unrealizedPnLUSDC),
-                        color: store.account.unrealizedPnLUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral
+                        valueColor: store.account.unrealizedPnLUSDC >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral,
+                        fontSize: 14,
+                        valueFontSize: 15,
+                        valueWeight: .semibold
                     )
-                    metricRow(
+                    SummaryRow(
                         label: store.t(.maintMargin),
-                        value: TrimNumberFormatter.formatUSDC(store.account.maintMarginUSDC)
+                        value: TrimNumberFormatter.formatUSDC(store.account.maintMarginUSDC),
+                        fontSize: 14,
+                        valueFontSize: 15,
+                        valueWeight: .semibold
                     )
-                    metricRow(
+                    SummaryRow(
                         label: store.t(.unifiedLeverage),
-                        value: "\(TrimNumberFormatter.format(store.account.unifiedLeverage, maxDecimals: 2))x"
+                        value: "\(TrimNumberFormatter.format(store.account.unifiedLeverage, maxDecimals: 2))x",
+                        fontSize: 14,
+                        valueFontSize: 15,
+                        valueWeight: .semibold
                     )
                 }
                 .padding(14)
@@ -43,7 +58,7 @@ struct AccountView: View {
                 HStack(spacing: 10) {
                     Button {} label: {
                         Text(store.t(.deposit))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(DesignTokens.background)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 11)
@@ -55,7 +70,7 @@ struct AccountView: View {
                         showWithdrawSheet = true
                     } label: {
                         Text(store.t(.withdraw))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(DesignTokens.textPrimary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 11)
@@ -72,19 +87,6 @@ struct AccountView: View {
         }
         .sheet(isPresented: $showWithdrawSheet) {
             WithdrawSheet(store: store)
-        }
-    }
-
-    private func metricRow(label: String, value: String, color: Color = DesignTokens.textPrimary) -> some View {
-        HStack {
-            Text(label)
-                .font(.system(size: 13))
-                .foregroundStyle(DesignTokens.textSecondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 14, weight: .semibold))
-                .tabularNumber()
-                .foregroundStyle(color)
         }
     }
 }
