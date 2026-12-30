@@ -57,10 +57,7 @@ struct SharedLedgerView: View {
         }
         .alert(
             store.t(.confirmMarketCloseTitle),
-            isPresented: Binding(
-                get: { confirmMarketCloseTarget != nil },
-                set: { if !$0 { confirmMarketCloseTarget = nil } }
-            ),
+            isPresented: isPresentedBinding($confirmMarketCloseTarget),
             presenting: confirmMarketCloseTarget
         ) { pos in
             Button(store.t(.cancel), role: .cancel) {
@@ -88,10 +85,7 @@ struct SharedLedgerView: View {
         }
         .alert(
             store.t(.confirmReverseTitle),
-            isPresented: Binding(
-                get: { confirmReverseTarget != nil },
-                set: { if !$0 { confirmReverseTarget = nil } }
-            ),
+            isPresented: isPresentedBinding($confirmReverseTarget),
             presenting: confirmReverseTarget
         ) { pos in
             Button(store.t(.cancel), role: .cancel) {
@@ -116,6 +110,13 @@ struct SharedLedgerView: View {
                 )
             )
         }
+    }
+
+    private func isPresentedBinding<T>(_ target: Binding<T?>) -> Binding<Bool> {
+        Binding(
+            get: { target.wrappedValue != nil },
+            set: { if !$0 { target.wrappedValue = nil } }
+        )
     }
 
     private func subTab(_ tab: LedgerTab, _ title: String) -> some View {

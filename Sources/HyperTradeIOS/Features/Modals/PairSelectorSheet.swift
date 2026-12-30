@@ -16,6 +16,13 @@ struct PairSelectorSheet: View {
     @State private var sortColumn: MarketSortColumn = .volume
     @State private var sortAscending: Bool = false
 
+    private enum Layout {
+        static let priceHeaderWidth: CGFloat = 102
+        static let priceColumnWidth: CGFloat = 86
+        static let allCategory = "All"
+        static let favoritesCategory = "Favorites"
+    }
+
     private let categories = CoinCategoryCatalog.orderedCategories
 
     private var filteredMarkets: [MarketTicker] {
@@ -25,8 +32,8 @@ struct PairSelectorSheet: View {
                 || market.baseAsset.localizedCaseInsensitiveContains(query)
             let matchesCategory: Bool
             switch selectedCategory {
-            case "Favorites": matchesCategory = market.isFavorite
-            case "All": matchesCategory = true
+            case Layout.favoritesCategory: matchesCategory = market.isFavorite
+            case Layout.allCategory: matchesCategory = true
             default: matchesCategory = market.category == selectedCategory
             }
             return matchesQuery && matchesCategory
@@ -132,20 +139,23 @@ struct PairSelectorSheet: View {
         .padding(.horizontal, 12)
     }
 
+    private func categoryLabel(_ category: String) -> String {
+        switch category {
+        case Layout.allCategory: return store.t(.allMarkets)
+        case Layout.favoritesCategory: return store.t(.favorites)
+        default: return category
+        }
+    }
+
     private var categoryTabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
                 ForEach(categories, id: \.self) { cat in
-                    let label: String = {
-                        if cat == "All" { return store.t(.allMarkets) }
-                        if cat == "Favorites" { return store.t(.favorites) }
-                        return cat
-                    }()
                     Button {
                         selectedCategory = cat
                     } label: {
                         VStack(spacing: 4) {
-                            Text(label)
+                            Text(categoryLabel(cat))
                                 .font(.system(size: 15, weight: selectedCategory == cat ? .semibold : .regular))
                                 .foregroundStyle(selectedCategory == cat ? DesignTokens.textPrimary : DesignTokens.textSecondary)
                             Rectangle()
@@ -175,7 +185,7 @@ struct PairSelectorSheet: View {
                     .foregroundStyle(DesignTokens.textTertiary)
                 sortHeaderButton("24h", column: .change24h)
             }
-            .frame(width: 102, alignment: .trailing)
+            .frame(width: Layout.priceHeaderWidth, alignment: .trailing)
         }
         .font(.system(size: 12))
         .foregroundStyle(DesignTokens.textSecondary)
@@ -238,7 +248,7 @@ struct PairSelectorSheet: View {
                         .tabularNumber()
                         .foregroundStyle(market.change24hPercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                 }
-                .frame(width: 86, alignment: .trailing)
+                .frame(width: Layout.priceColumnWidth, alignment: .trailing)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
