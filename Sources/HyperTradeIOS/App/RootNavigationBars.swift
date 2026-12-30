@@ -122,19 +122,22 @@ struct PairHeaderView<TrailingContent: View>: View {
                 Button(action: onTapPair) {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 2) {
-                            Text(store.activeTicker.baseAsset)
+                            Text(store.activeTicker.symbol)
                                 .font(.system(size: 13, weight: .semibold))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .minimumScaleFactor(0.8)
                                 .foregroundStyle(DesignTokens.textPrimary)
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 8))
                                 .foregroundStyle(DesignTokens.textSecondary)
                         }
-                        Text("\(store.activeTicker.maxLeverage)x")
-                            .font(.system(size: 10, weight: .medium))
+                        let sign = store.activeTicker.change24h >= 0 ? "+" : ""
+                        Text("\(sign)\(TrimNumberFormatter.formatPrice(store.activeTicker.change24h, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPercent(store.activeTicker.change24hPercent, maxDecimals: 2, signed: true))")
+                            .font(.system(size: 9, weight: .medium))
+                            .tabularNumber()
                             .lineLimit(1)
-                            .foregroundStyle(DesignTokens.accentTeal)
+                            .minimumScaleFactor(0.75)
+                            .foregroundStyle(store.activeTicker.change24h >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                     }
                 }
                 .buttonStyle(.plain)
@@ -148,13 +151,10 @@ struct PairHeaderView<TrailingContent: View>: View {
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(DesignTokens.textPrimary)
                         .priceFlash(store.activeTicker.markPrice, identity: store.activeTicker.symbol)
-                    let sign = store.activeTicker.change24h >= 0 ? "+" : ""
-                    Text("\(sign)\(TrimNumberFormatter.formatPrice(store.activeTicker.change24h, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPercent(store.activeTicker.change24hPercent, maxDecimals: 2, signed: true))")
-                        .font(.system(size: 9, weight: .medium))
-                        .tabularNumber()
+                    Text("\(store.activeTicker.maxLeverage)x")
+                        .font(.system(size: 10, weight: .medium))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .foregroundStyle(store.activeTicker.change24h >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                        .foregroundStyle(DesignTokens.accentTeal)
                 }
 
                 Spacer(minLength: 2)

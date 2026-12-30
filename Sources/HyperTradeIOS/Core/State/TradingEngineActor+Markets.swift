@@ -10,7 +10,7 @@ extension TradingEngineActor {
         activeSymbol = symbol
         let selected = markets[idx]
         rawOrderBook = nil
-        orderBook = OrderBookSnapshot(symbol: selected.symbol, midPrice: selected.markPrice, asks: [], bids: [])
+        orderBook = Self.emptyGroupedOrderBook(symbol: selected.symbol, midPrice: selected.markPrice, tickSize: tickSize)
         candleBuffer.clear()
         tickBuffer.clear()
         if selected.markPrice > 0 {
@@ -138,7 +138,11 @@ extension TradingEngineActor {
         }
         let ticker = activeTicker
         if updateOrderBook {
-            orderBook = OrderBookSnapshot(symbol: ticker.symbol, midPrice: ticker.markPrice, asks: [], bids: [])
+            if let rawOrderBook, rawOrderBook.symbol == ticker.symbol {
+                orderBook = tickSize > 0 ? rawOrderBook.grouped(by: tickSize) : rawOrderBook
+            } else {
+                orderBook = Self.emptyGroupedOrderBook(symbol: ticker.symbol, midPrice: ticker.markPrice, tickSize: tickSize)
+            }
         }
         for i in positions.indices {
             if let mid = mids[positions[i].baseAsset], mid.isFinite, mid > 0 {
@@ -172,6 +176,14 @@ extension TradingEngineActor {
         rawOrderBook = snapshot
         orderBook = tickSize > 0 ? snapshot.grouped(by: tickSize) : snapshot
         return currentSnapshot()
+    }
+
+    private static func emptyGroupedOrderBook(symbol: String, midPrice: Double, tickSize: Double) -> OrderBookSnapshot {
+        let base = OrderBookSnapshot(symbol: symbol, midPrice: midPrice, asks: [], bids: [])
+        guard tickSize.isFinite, tickSize > 0, midPrice.isFinite, midPrice > 0 else {
+            return base
+        }
+        return base.grouped(by: tickSize, maxLevels: 5)
     }
 
     public func regroupOrderBook(tickSize: Double) -> TradingSnapshot {
@@ -245,7 +257,7 @@ extension TradingEngineActor {
 
         let ticker = activeTicker
         tickBuffer.append(markPrice)
-        orderBook = OrderBookSnapshot(symbol: ticker.symbol, midPrice: markPrice, asks: [], bids: [])
+        orderBook = Self.emptyGroupedOrderBook(symbol: ticker.symbol, midPrice: markPrice, tickSize: tickSize)
 
         for i in positions.indices where positions[i].symbol == ticker.symbol {
             positions[i].markPrice = markPrice

@@ -3,6 +3,12 @@ import SwiftUI
 extension TradeView {
     var orderBookColumn: some View {
         let priceDecimals = max(0, store.tickDecimals(for: store.selectedTickSize))
+        let displayBook: OrderBookSnapshot = {
+            if store.orderBook.asks.count == 5 && store.orderBook.bids.count == 5 {
+                return store.orderBook
+            }
+            return store.orderBook.grouped(by: store.selectedTickSize, maxLevels: 5)
+        }()
         return VStack(spacing: 4) {
             HStack {
                 Text(store.t(.obPrice))
@@ -13,25 +19,25 @@ extension TradeView {
             .foregroundStyle(DesignTokens.textSecondary)
 
             if store.orderBookDisplayMode != .bidsOnly {
-                ForEach(store.orderBook.asks) { level in
+                ForEach(displayBook.asks) { level in
                     orderBookRow(level, decimals: priceDecimals)
                 }
             }
 
-            Text("$\(TrimNumberFormatter.formatPriceGrouped(store.orderBook.midPrice, decimals: priceDecimals))")
+            Text("$\(TrimNumberFormatter.formatPriceGrouped(displayBook.midPrice, decimals: priceDecimals))")
                 .font(.system(size: 14, weight: .bold))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
-                .priceFlash(store.orderBook.midPrice, identity: store.orderBook.symbol)
+                .priceFlash(displayBook.midPrice, identity: displayBook.symbol)
                 .padding(.vertical, 4)
 
             if store.orderBookDisplayMode != .asksOnly {
-                ForEach(store.orderBook.bids) { level in
+                ForEach(displayBook.bids) { level in
                     orderBookRow(level, decimals: priceDecimals)
                 }
             }
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Menu {
                     ForEach(store.tickOptions(for: store.activeTicker), id: \.self) { opt in
                         Button(store.formatTick(opt)) {
@@ -39,17 +45,20 @@ extension TradeView {
                         }
                     }
                 } label: {
-                    HStack(spacing: 3) {
+                    HStack(spacing: 2) {
                         Text(store.formatTick(store.selectedTickSize))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 8))
                     }
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(DesignTokens.textPrimary)
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 4)
                     .background(DesignTokens.surfaceInput)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .fixedSize(horizontal: true, vertical: false)
                 }
 
                 Spacer()
@@ -89,10 +98,12 @@ extension TradeView {
                 }
                 HStack {
                     Text(TrimNumberFormatter.formatPriceGrouped(level.price, decimals: decimals))
+                        .lineLimit(1)
                         .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         .priceFlash(level.price, identity: "\(store.orderBook.symbol)-\(level.side.rawValue)-\(level.id)")
                     Spacer()
                     Text(level.sizeUSDC > 0 ? TrimNumberFormatter.formatInteger(level.sizeUSDC) : "-")
+                        .lineLimit(1)
                         .foregroundStyle(level.sizeUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.textTertiary)
                 }
                 .font(.system(size: 11))

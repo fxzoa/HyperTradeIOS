@@ -162,7 +162,7 @@ extension TradingStore {
                 network: profile.network
             )
 
-            _ = await engine.applyLiveMids(mids, tickSize: selectedTickSize)
+            _ = await engine.applyLiveMids(mids, tickSize: selectedTickSize, updateOrderBook: false)
             _ = await engine.replaceCandles(liveCandles, timeframe: activeTimeframe)
             let snap = await applyAccountSnapshots(
                 liveAccount: liveAccount,
