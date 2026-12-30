@@ -79,7 +79,7 @@ struct WithdrawSheet: View {
     private var availableBalance: Double {
         switch selectedAsset {
         case .usdc:
-            return store.account.availableUSDC
+            return store.account.withdrawableUSDC
         case .sol:
             return store.balances.first(where: { $0.asset == "SOL" })?.total ?? 0.0
         }

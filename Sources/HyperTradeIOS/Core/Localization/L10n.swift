@@ -43,7 +43,7 @@ public enum L10nKey: String {
     case filterType, filterSide, filterRole, filterMarket
     // Position & order fields
     case market, quantity, pnlRoe, entryPrice, markPrice, positionValue, margin, funding, trigger, tpSlShort
-    case filledSize, status, closedPnl, fee, time, direction, rate, payment
+    case filledSize, status, closedPnl, fee, time, direction, rate, payment, tradeValue
     // Funding chart
     case fundingRate, cumulativeFunding
     // Account
@@ -97,7 +97,7 @@ public enum L10n {
         .market: "Market", .quantity: "Size", .pnlRoe: "PNL (ROE %)", .entryPrice: "Entry Price",
         .markPrice: "Mark Price", .positionValue: "Position Value", .margin: "Margin", .funding: "Funding",
         .trigger: "Trigger", .tpSlShort: "TP/SL", .filledSize: "Filled", .status: "Status",
-        .closedPnl: "Closed PnL", .fee: "Fee", .time: "Time", .direction: "Direction", .rate: "Rate", .payment: "Payment",
+        .closedPnl: "Closed PnL", .fee: "Fee", .time: "Time", .direction: "Direction", .rate: "Rate", .payment: "Payment", .tradeValue: "Trade Value",
         .fundingRate: "Funding Rate", .cumulativeFunding: "Cumulative",
         .unifiedAccountSummary: "Unified Account Summary", .unifiedAccountRatio: "Unified Account Ratio",
         .portfolioValue: "Portfolio Value", .unrealizedPnl: "Unrealized PnL", .maintMargin: "Perp Maint. Margin",
@@ -137,8 +137,8 @@ public enum L10n {
     private static let ja: [L10nKey: String] = [
         .tabMarkets: "マーケット", .tabTrade: "トレード", .tabAccount: "アカウント",
         .subChart: "チャート", .subOrderBook: "板情報", .subTrades: "歩み値", .subFunding: "資金調達率",
-        .ledgerBalances: "残高", .ledgerPositions: "ポジション", .ledgerOpenOrders: "Orders",
-        .ledgerTwap: "TWAP", .ledgerTradeHistory: "Trades", .ledgerFundingHistory: "Funds", .ledgerOrderHistory: "注文履歴",
+        .ledgerBalances: "残高", .ledgerPositions: "ポジション", .ledgerOpenOrders: "注文",
+        .ledgerTwap: "TWAP", .ledgerTradeHistory: "約定履歴", .ledgerFundingHistory: "資金調達", .ledgerOrderHistory: "注文履歴",
         .limitOrder: "指値", .marketOrder: "成行", .crossMargin: "クロス", .isolatedMargin: "分離",
         .buyLong: "買い / ロング", .sellShort: "売り / ショート", .available: "利用可能", .priceUSDC: "価格 (USDC)",
         .size: "数量", .mid: "Mid", .reduceOnly: "決済のみ", .tpSl: "TP / SL", .tif: "TIF",
@@ -151,7 +151,7 @@ public enum L10n {
         .market: "銘柄", .quantity: "数量", .pnlRoe: "損益 (ROE %)", .entryPrice: "平均建値",
         .markPrice: "マーク価格", .positionValue: "ポジション価値", .margin: "証拠金", .funding: "資金調達",
         .trigger: "トリガー", .tpSlShort: "TP/SL", .filledSize: "約定数量", .status: "状態",
-        .closedPnl: "確定損益", .fee: "手数料", .time: "時刻", .direction: "方向", .rate: "利率", .payment: "支払額",
+        .closedPnl: "確定損益", .fee: "手数料", .time: "時刻", .direction: "方向", .rate: "利率", .payment: "支払額", .tradeValue: "約定金額",
         .fundingRate: "資金調達率", .cumulativeFunding: "累計",
         .unifiedAccountSummary: "統合アカウント概要", .unifiedAccountRatio: "統合維持率",
         .portfolioValue: "ポートフォリオ価値", .unrealizedPnl: "未実現損益", .maintMargin: "維持証拠金",
@@ -191,21 +191,21 @@ public enum L10n {
     private static let zhHans: [L10nKey: String] = [
         .tabMarkets: "市场", .tabTrade: "交易", .tabAccount: "账户",
         .subChart: "图表", .subOrderBook: "订单簿", .subTrades: "最新成交", .subFunding: "资金费",
-        .ledgerBalances: "余额", .ledgerPositions: "仓位", .ledgerOpenOrders: "Orders",
-        .ledgerTwap: "TWAP", .ledgerTradeHistory: "Trades", .ledgerFundingHistory: "Funds", .ledgerOrderHistory: "历史委托",
+        .ledgerBalances: "余额", .ledgerPositions: "仓位", .ledgerOpenOrders: "委托",
+        .ledgerTwap: "TWAP", .ledgerTradeHistory: "成交记录", .ledgerFundingHistory: "资金费率", .ledgerOrderHistory: "历史委托",
         .limitOrder: "限价", .marketOrder: "市价", .crossMargin: "全仓", .isolatedMargin: "逐仓",
         .buyLong: "买入 / 做多", .sellShort: "卖出 / 做空", .available: "可用", .priceUSDC: "价格 (USDC)",
         .size: "数量", .mid: "Mid", .reduceOnly: "只减仓", .tpSl: "止盈/止损", .tif: "TIF",
         .liqPrice: "强平价格", .orderValue: "订单价值", .marginRequired: "所需保证金", .placeOrder: "下单",
         .obPrice: "价格", .obSize: "数量 (USDC)",
         .expandAll: "全部展开", .collapseAll: "全部关闭", .cancelAll: "取消所有", .hideSmallBalances: "隐藏小额余额",
-        .modifyOrder: "修改订单", .cancel: "Cancel", .limitClose: "限价 关闭", .marketClose: "市价 关闭",
+        .modifyOrder: "修改订单", .cancel: "取消", .limitClose: "限价 关闭", .marketClose: "市价 关闭",
         .trailingStop: "移动止损", .reversePosition: "反手",
-        .filterType: "类型", .filterSide: "方向", .filterRole: "角色", .filterMarket: "市价",
+        .filterType: "类型", .filterSide: "方向", .filterRole: "角色", .filterMarket: "市场",
         .market: "市场", .quantity: "数量", .pnlRoe: "盈亏 (ROE %)", .entryPrice: "开仓价格",
         .markPrice: "标记价格", .positionValue: "仓位价值", .margin: "保证金", .funding: "资金费",
         .trigger: "触发条件", .tpSlShort: "止盈/止损", .filledSize: "成交大小", .status: "状态",
-        .closedPnl: "已关闭盈亏", .fee: "费用", .time: "时间", .direction: "方向", .rate: "利率", .payment: "支付",
+        .closedPnl: "已关闭盈亏", .fee: "费用", .time: "时间", .direction: "方向", .rate: "利率", .payment: "支付", .tradeValue: "成交金额",
         .fundingRate: "资金费率", .cumulativeFunding: "累计资金费率",
         .unifiedAccountSummary: "统一账户概要", .unifiedAccountRatio: "统一账户比率",
         .portfolioValue: "投资组合价值", .unrealizedPnl: "未实现盈亏", .maintMargin: "合约维持保证金",

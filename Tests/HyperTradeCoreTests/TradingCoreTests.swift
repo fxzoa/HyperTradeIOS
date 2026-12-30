@@ -293,4 +293,29 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(regrouped1.bids.count, 3)
     }
 
+    func testLiveAccountSeparatesWithdrawableFromFreeMarginFallback() async {
+        let engine = TradingEngineActor()
+        let live = LiveAccountSnapshot(
+            positions: [],
+            openOrders: [],
+            accountValueUSDC: 1000,
+            withdrawableUSDC: 0,
+            totalMarginUsedUSDC: 250
+        )
+        let snapshot = await engine.applyLiveAccount(live)
+        XCTAssertEqual(snapshot.account.availableUSDC, 750, accuracy: 0.001)
+        XCTAssertEqual(snapshot.account.withdrawableUSDC, 0, accuracy: 0.001)
+    }
+
+    func testL10nLedgerTabsLocalizedWithoutEnglishFallback() {
+        XCTAssertEqual(L10n.text(.ledgerOpenOrders, lang: .ja), "注文")
+        XCTAssertEqual(L10n.text(.ledgerTradeHistory, lang: .ja), "約定履歴")
+        XCTAssertEqual(L10n.text(.ledgerFundingHistory, lang: .ja), "資金調達")
+        XCTAssertEqual(L10n.text(.ledgerOpenOrders, lang: .zhHans), "委托")
+        XCTAssertEqual(L10n.text(.ledgerTradeHistory, lang: .zhHans), "成交记录")
+        XCTAssertEqual(L10n.text(.ledgerFundingHistory, lang: .zhHans), "资金费率")
+        XCTAssertEqual(L10n.text(.cancel, lang: .zhHans), "取消")
+        XCTAssertEqual(L10n.text(.filterMarket, lang: .zhHans), "市场")
+    }
+
 }

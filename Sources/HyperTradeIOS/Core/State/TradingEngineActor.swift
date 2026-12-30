@@ -33,6 +33,7 @@ public actor TradingEngineActor {
     var fundingHistory: [FundingPayment]
     var balances: [AssetBalance]
     var availableUSDC: Double
+    var liveWithdrawableUSDC: Double?
     var liveAccountBaselineUSDC: Double?
     var prevDayPrices: [String: Double] = [:]
     var favoriteSymbols: Set<String>
@@ -174,6 +175,7 @@ public actor TradingEngineActor {
         }
 
         let freeMargin = max(0, live.accountValueUSDC - live.totalMarginUsedUSDC)
+        self.liveWithdrawableUSDC = max(0, live.withdrawableUSDC)
         self.availableUSDC = live.withdrawableUSDC > 0 ? live.withdrawableUSDC : freeMargin
         let currentUnrealized = self.positions.reduce(0.0) { $0 + $1.unrealizedPnL }
         self.liveAccountBaselineUSDC = live.accountValueUSDC - currentUnrealized
@@ -206,7 +208,8 @@ public actor TradingEngineActor {
             unrealizedPnLUSDC: totalUnrealized,
             maintMarginUSDC: totalMaint,
             unifiedLeverage: effLev,
-            availableUSDC: availableUSDC
+            availableUSDC: availableUSDC,
+            withdrawableUSDC: liveWithdrawableUSDC ?? availableUSDC
         )
     }
 }

@@ -225,6 +225,7 @@ public struct AccountSummary: Sendable, Equatable {
     public var maintMarginUSDC: Double
     public var unifiedLeverage: Double
     public var availableUSDC: Double
+    public var withdrawableUSDC: Double
 
     public init(
         unifiedAccountRatioPercent: Double,
@@ -232,7 +233,8 @@ public struct AccountSummary: Sendable, Equatable {
         unrealizedPnLUSDC: Double,
         maintMarginUSDC: Double,
         unifiedLeverage: Double,
-        availableUSDC: Double
+        availableUSDC: Double,
+        withdrawableUSDC: Double? = nil
     ) {
         self.unifiedAccountRatioPercent = unifiedAccountRatioPercent
         self.portfolioValueUSDC = portfolioValueUSDC
@@ -240,5 +242,6 @@ public struct AccountSummary: Sendable, Equatable {
         self.maintMarginUSDC = maintMarginUSDC
         self.unifiedLeverage = unifiedLeverage
         self.availableUSDC = availableUSDC
+        self.withdrawableUSDC = withdrawableUSDC ?? availableUSDC
     }
 }

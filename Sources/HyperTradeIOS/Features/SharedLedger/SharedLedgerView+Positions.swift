@@ -56,7 +56,7 @@ extension SharedLedgerView {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .tradingCardStyle()
-        .padding(.horizontal, 6)
+        .padding(.horizontal, LedgerLayout.cardHorizontalPadding)
     }
 
     private func positionCard(_ pos: Position) -> some View {
@@ -73,9 +73,7 @@ extension SharedLedgerView {
 
             VStack(spacing: 6) {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.16)) {
-                        if isExpanded { expandedPositions.remove(pos.id) } else { expandedPositions.insert(pos.id) }
-                    }
+                    toggleExpanded(&expandedPositions, id: pos.id)
                 } label: {
                     HStack(alignment: .center, spacing: 6) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -170,6 +168,6 @@ extension SharedLedgerView {
         }
         .tradingCardStyle()
         .clipShape(RoundedRectangle(cornerRadius: DesignTokens.cardRadius))
-        .padding(.horizontal, 6)
+        .padding(.horizontal, LedgerLayout.cardHorizontalPadding)
     }
 }
