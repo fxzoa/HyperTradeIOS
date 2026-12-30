@@ -2,7 +2,7 @@ import SwiftUI
 
 extension TradeView {
     var orderBookColumn: some View {
-        let priceDecimals = max(store.tickDecimals(for: store.selectedTickSize), store.activeTicker.priceDecimals)
+        let priceDecimals = max(0, store.tickDecimals(for: store.selectedTickSize))
         return VStack(spacing: 4) {
             HStack {
                 Text(store.t(.obPrice))
@@ -18,7 +18,7 @@ extension TradeView {
                 }
             }
 
-            Text("$\(TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: priceDecimals))")
+            Text("$\(TrimNumberFormatter.formatPriceGrouped(store.orderBook.midPrice, decimals: priceDecimals))")
                 .font(.system(size: 14, weight: .bold))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
@@ -87,7 +87,7 @@ extension TradeView {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 HStack {
-                    Text(TrimNumberFormatter.formatPrice(level.price, decimals: decimals))
+                    Text(TrimNumberFormatter.formatPriceGrouped(level.price, decimals: decimals))
                         .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                     Spacer()
                     Text(TrimNumberFormatter.formatInteger(level.sizeUSDC))

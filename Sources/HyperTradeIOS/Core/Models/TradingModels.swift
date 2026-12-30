@@ -127,6 +127,39 @@ public struct OrderBookSnapshot: Sendable, Equatable {
         self.bids = bids
         self.timestamp = timestamp
     }
+
+    public func grouped(by tickSize: Double, maxLevels: Int = 5) -> OrderBookSnapshot {
+        guard tickSize.isFinite, tickSize > 0, maxLevels > 0 else { return self }
+        guard !asks.isEmpty || !bids.isEmpty else { return self }
+
+        func aggregate(_ levels: [OrderBookLevel], side: TradeSide, roundUp: Bool) -> [(bucket: Int64, price: Double, size: Double)] {
+            var buckets: [Int64: Double] = [:]
+            for level in levels where level.price.isFinite && level.price > 0 && level.sizeUSDC.isFinite && level.sizeUSDC > 0 {
+                let ratio = level.price / tickSize
+                let rawIndex = roundUp ? ceil(ratio - 1e-9) : floor(ratio + 1e-9)
+                guard rawIndex.isFinite, abs(rawIndex) < Double(Int64.max / 2) else { continue }
+                let key = Int64(rawIndex)
+                buckets[key, default: 0] += level.sizeUSDC
+            }
+            let sorted = buckets.sorted { roundUp ? ($0.key < $1.key) : ($0.key > $1.key) }
+            return sorted.prefix(maxLevels).map { (bucket: $0.key, price: Double($0.key) * tickSize, size: $0.value) }
+        }
+
+        let groupedAsks = aggregate(asks, side: .short, roundUp: true)
+        let groupedBids = aggregate(bids, side: .long, roundUp: false)
+        let maxNotional = max(
+            groupedAsks.map(\.size).max() ?? 1,
+            groupedBids.map(\.size).max() ?? 1,
+            1
+        )
+        let askLevels = groupedAsks.reversed().map {
+            OrderBookLevel(side: .short, price: $0.price, sizeUSDC: $0.size, depthRatio: $0.size / maxNotional)
+        }
+        let bidLevels = groupedBids.map {
+            OrderBookLevel(side: .long, price: $0.price, sizeUSDC: $0.size, depthRatio: $0.size / maxNotional)
+        }
+        return OrderBookSnapshot(symbol: symbol, midPrice: midPrice, asks: askLevels, bids: bidLevels, timestamp: timestamp)
+    }
 }
 
 public struct Candle: Identifiable, Codable, Sendable, Equatable {

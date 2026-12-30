@@ -9,6 +9,7 @@ extension TradingEngineActor {
         }
         activeSymbol = symbol
         let selected = markets[idx]
+        rawOrderBook = nil
         orderBook = OrderBookSnapshot(symbol: selected.symbol, midPrice: selected.markPrice, asks: [], bids: [])
         candleBuffer.clear()
         tickBuffer.clear()
@@ -162,11 +163,21 @@ extension TradingEngineActor {
         return currentSnapshot()
     }
 
-    public func applyLiveOrderBook(_ snapshot: OrderBookSnapshot) -> TradingSnapshot {
+    public func applyLiveOrderBook(_ snapshot: OrderBookSnapshot, tickSize: Double = 0) -> TradingSnapshot {
         guard snapshot.symbol == activeSymbol else {
             return currentSnapshot()
         }
-        orderBook = snapshot
+        rawOrderBook = snapshot
+        orderBook = tickSize > 0 ? snapshot.grouped(by: tickSize) : snapshot
+        return currentSnapshot()
+    }
+
+    public func regroupOrderBook(tickSize: Double) -> TradingSnapshot {
+        if let rawOrderBook, rawOrderBook.symbol == activeSymbol {
+            orderBook = tickSize > 0 ? rawOrderBook.grouped(by: tickSize) : rawOrderBook
+        } else if !orderBook.asks.isEmpty || !orderBook.bids.isEmpty {
+            orderBook = tickSize > 0 ? orderBook.grouped(by: tickSize) : orderBook
+        }
         return currentSnapshot()
     }
 

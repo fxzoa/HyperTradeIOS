@@ -141,8 +141,8 @@ public final class HyperliquidWebSocket: @unchecked Sendable {
            let coin = payload["coin"] as? String,
            let levels = payload["levels"] as? [[[String: Any]]],
            levels.count == 2 {
-            let rawBids = levels[0].prefix(5)
-            let rawAsks = levels[1].prefix(5)
+            let rawBids = levels[0].prefix(20)
+            let rawAsks = levels[1].prefix(20)
 
             func makeLevels(_ raw: ArraySlice<[String: Any]>, side: TradeSide) -> [(price: Double, notional: Double)] {
                 raw.compactMap { item in

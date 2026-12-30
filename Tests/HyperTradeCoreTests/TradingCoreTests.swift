@@ -254,4 +254,43 @@ final class TradingCoreTests: XCTestCase {
         }
     }
 
+    func testOrderBookGroupingAndRegroupPreservesLevels() async {
+        let raw = OrderBookSnapshot(
+            symbol: "BTC-USDC",
+            midPrice: 48156,
+            asks: [
+                OrderBookLevel(side: .short, price: 48161, sizeUSDC: 1000, depthRatio: 0.5),
+                OrderBookLevel(side: .short, price: 48169, sizeUSDC: 2000, depthRatio: 1.0),
+                OrderBookLevel(side: .short, price: 48172, sizeUSDC: 500, depthRatio: 0.25)
+            ],
+            bids: [
+                OrderBookLevel(side: .long, price: 48155, sizeUSDC: 1200, depthRatio: 0.6),
+                OrderBookLevel(side: .long, price: 48151, sizeUSDC: 800, depthRatio: 0.4),
+                OrderBookLevel(side: .long, price: 48149, sizeUSDC: 900, depthRatio: 0.45)
+            ]
+        )
+        let engine = TradingEngineActor(
+            markets: [
+                MarketTicker(
+                    symbol: "BTC-USDC", baseAsset: "BTC", category: "Layer 1", maxLeverage: 40,
+                    markPrice: 48156, oraclePrice: 48156, volume24hUSDC: 1_000_000,
+                    openInterestUSDC: 500_000, fundingRatePercent: 0.01,
+                    change24h: 0, change24hPercent: 0, priceDecimals: 0, isFavorite: false
+                )
+            ],
+            activeSymbol: "BTC-USDC"
+        )
+        let grouped10 = await engine.applyLiveOrderBook(raw, tickSize: 10).orderBook
+        XCTAssertEqual(grouped10.asks.count, 2)
+        XCTAssertEqual(grouped10.asks.last?.price, 48170)
+        XCTAssertEqual(grouped10.asks.last?.sizeUSDC, 3000)
+        XCTAssertEqual(grouped10.bids.count, 2)
+        XCTAssertEqual(grouped10.bids.first?.price, 48150)
+        XCTAssertEqual(grouped10.bids.first?.sizeUSDC, 2000)
+
+        let regrouped1 = await engine.regroupOrderBook(tickSize: 1).orderBook
+        XCTAssertEqual(regrouped1.asks.count, 3)
+        XCTAssertEqual(regrouped1.bids.count, 3)
+    }
+
 }

@@ -22,7 +22,7 @@ extension TradingStore {
                     let snap = await self.engine.applyLiveMids(mids, tickSize: self.selectedTickSize, updateOrderBook: false)
                     self.apply(snap)
                 case .l2Book(_, let book):
-                    let snap = await self.engine.applyLiveOrderBook(book)
+                    let snap = await self.engine.applyLiveOrderBook(book, tickSize: self.selectedTickSize)
                     self.apply(snap)
                 }
             }

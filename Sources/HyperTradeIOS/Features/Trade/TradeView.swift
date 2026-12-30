@@ -6,7 +6,7 @@ struct TradeView: View {
     @State var selectedSide: TradeSide = .long
     @State var orderType: OrderType = .limit
     @State private var marginMode: MarginMode = .cross
-    @State var priceText: String = "0.22782"
+    @State var priceText: String = ""
     @State private var sizeText: String = "100"
     @State private var sliderPercent: Double = 0
     @FocusState private var isSizeFocused: Bool
@@ -62,11 +62,21 @@ struct TradeView: View {
                     .padding(.bottom, 10)
             }
         }
+        .onAppear {
+            if priceText.isEmpty && store.activeTicker.markPrice > 0 {
+                priceText = TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)
+            }
+        }
         .onChange(of: store.activeTicker.symbol) { _, _ in
             priceText = TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)
             if sliderPercent > 0 {
                 let targetUSDC = maxOrderUSDC * (sliderPercent / 100.0)
                 sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
+            }
+        }
+        .onChange(of: store.activeTicker.markPrice) { _, newPrice in
+            if priceText.isEmpty && newPrice > 0 {
+                priceText = TrimNumberFormatter.formatPrice(newPrice, decimals: store.activeTicker.priceDecimals)
             }
         }
     }
@@ -181,7 +191,7 @@ struct TradeView: View {
             )
 
             VStack(spacing: 4) {
-                summaryRow(store.t(.obSize), "\(TrimNumberFormatter.formatSize(estimate.coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
+                summaryRow("Size", "\(TrimNumberFormatter.formatSize(estimate.coinSize, maxDecimals: 5)) \(store.activeTicker.baseAsset)")
                 summaryRow(store.t(.liqPrice), TrimNumberFormatter.formatPrice(estimate.liquidationPrice, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
                 summaryRow(store.t(.orderValue), TrimNumberFormatter.formatUSDC(estimate.orderValueUSDC))
                 summaryRow(store.t(.marginRequired), TrimNumberFormatter.formatUSDC(estimate.requiredMarginUSDC))

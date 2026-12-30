@@ -22,6 +22,7 @@ public actor TradingEngineActor {
     var activeSymbol: String
     var activeTimeframe: String = "1H"
     var orderBook: OrderBookSnapshot
+    var rawOrderBook: OrderBookSnapshot?
     var candleBuffer = RingBuffer<Candle>(capacity: 120)
     var tickBuffer = RingBuffer<Double>(capacity: 512)
     var fundingPoints: [FundingPoint]
@@ -172,7 +173,8 @@ public actor TradingEngineActor {
             )
         }
 
-        self.availableUSDC = live.withdrawableUSDC
+        let freeMargin = max(0, live.accountValueUSDC - live.totalMarginUsedUSDC)
+        self.availableUSDC = live.withdrawableUSDC > 0 ? live.withdrawableUSDC : freeMargin
         let currentUnrealized = self.positions.reduce(0.0) { $0 + $1.unrealizedPnL }
         self.liveAccountBaselineUSDC = live.accountValueUSDC - currentUnrealized
         if let idx = self.balances.firstIndex(where: { $0.asset == "USDC" }) {

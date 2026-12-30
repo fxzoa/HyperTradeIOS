@@ -268,7 +268,7 @@ public final class TradingStore {
     public func updateTickSize(_ newSize: Double) {
         selectedTickSize = newSize
         Task {
-            let snap = await engine.applyMarketTick(markPrice: activeTicker.markPrice, tickSize: newSize)
+            let snap = await engine.regroupOrderBook(tickSize: newSize)
             apply(snap)
         }
     }
