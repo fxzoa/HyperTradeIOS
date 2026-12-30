@@ -275,6 +275,21 @@ public final class TradingStore {
         )
     }
 
+    public func tickOptions(for baseAsset: String) -> [Double] {
+        if baseAsset.uppercased() == "BTC" {
+            return [1000, 100, 10]
+        }
+        return [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
+    }
+
+    public func defaultTickSize(for ticker: MarketTicker) -> Double {
+        if ticker.baseAsset.uppercased() == "BTC" {
+            return 10
+        }
+        let defaultTick = pow(10.0, -Double(min(ticker.priceDecimals, 5)))
+        return max(0.00001, defaultTick)
+    }
+
     public func updateTickSize(_ newSize: Double) {
         selectedTickSize = newSize
         Task {
@@ -288,9 +303,9 @@ public final class TradingStore {
         markets = snapshot.markets
         activeTicker = snapshot.activeTicker
         activeTimeframe = snapshot.activeTimeframe
-        if symbolChanged {
-            let defaultTick = pow(10.0, -Double(min(snapshot.activeTicker.priceDecimals, 5)))
-            selectedTickSize = max(0.00001, defaultTick)
+        let validOptions = tickOptions(for: snapshot.activeTicker.baseAsset)
+        if symbolChanged || !validOptions.contains(selectedTickSize) {
+            selectedTickSize = defaultTickSize(for: snapshot.activeTicker)
         }
         orderBook = snapshot.orderBook
         candles = snapshot.candles

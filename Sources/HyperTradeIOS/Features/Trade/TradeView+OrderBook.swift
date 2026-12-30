@@ -33,7 +33,7 @@ extension TradeView {
 
             HStack(spacing: 6) {
                 Menu {
-                    ForEach(tickOptions, id: \.self) { opt in
+                    ForEach(store.tickOptions(for: store.activeTicker.baseAsset), id: \.self) { opt in
                         Button(store.formatTick(opt)) {
                             store.updateTickSize(opt)
                         }

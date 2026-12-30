@@ -363,4 +363,19 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(reloaded.marketSortAscending, true)
     }
 
+    @MainActor
+    func testBTCTickOptionsAndDefault() {
+        let store = TradingStore()
+        XCTAssertEqual(store.tickOptions(for: "BTC"), [1000, 100, 10])
+        XCTAssertEqual(store.tickOptions(for: "btc"), [1000, 100, 10])
+        let btc = MarketTicker(
+            symbol: "BTC-USDC", baseAsset: "BTC", category: "Layer 1", maxLeverage: 40,
+            markPrice: 90000, oraclePrice: 90000, volume24hUSDC: 1_000_000,
+            openInterestUSDC: 500_000, fundingRatePercent: 0.01,
+            change24h: 0, change24hPercent: 0, priceDecimals: 1, isFavorite: false
+        )
+        XCTAssertEqual(store.defaultTickSize(for: btc), 10)
+        XCTAssertEqual(store.tickOptions(for: "ETH"), [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10])
+    }
+
 }

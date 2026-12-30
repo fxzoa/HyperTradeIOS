@@ -13,8 +13,6 @@ struct TradeView: View {
     @State private var reduceOnly: Bool = false
     @State private var tif: TimeInForce = .gtc
 
-    let tickOptions: [Double] = [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
-
     private var maxOrderUSDC: Double {
         let leverage = Double(max(store.activeTicker.maxLeverage, 1))
         let base = store.account.availableUSDC
