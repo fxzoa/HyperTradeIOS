@@ -7,8 +7,11 @@ struct PairSelectorSheet: View {
     @State private var selectedCategory: String = "All"
 
     private enum Layout {
-        static let priceHeaderWidth: CGFloat = 102
-        static let priceColumnWidth: CGFloat = 86
+        static let favoriteColumnWidth: CGFloat = 24
+        static let volumeColumnWidth: CGFloat = 86
+        static let priceColumnWidth: CGFloat = 96
+        static let columnSpacing: CGFloat = 6
+        static let rowHorizontalPadding: CGFloat = 12
         static let allCategory = "All"
         static let favoritesCategory = "Favorites"
     }
@@ -160,26 +163,32 @@ struct PairSelectorSheet: View {
     }
 
     private var sortHeader: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Layout.columnSpacing) {
+            Color.clear
+                .frame(width: Layout.favoriteColumnWidth, height: 1)
+
             sortHeaderButton(store.t(.market), column: .market)
-            Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
+
             HStack(spacing: 3) {
                 sortHeaderButton("Vol", column: .volume)
                 Text("/")
                     .foregroundStyle(DesignTokens.textTertiary)
                 sortHeaderButton("OI", column: .openInterest)
             }
+            .frame(width: Layout.volumeColumnWidth, alignment: .center)
+
             HStack(spacing: 3) {
                 sortHeaderButton("Last", column: .lastPrice)
                 Text("/")
                     .foregroundStyle(DesignTokens.textTertiary)
                 sortHeaderButton("24h", column: .change24h)
             }
-            .frame(width: Layout.priceHeaderWidth, alignment: .trailing)
+            .frame(width: Layout.priceColumnWidth, alignment: .trailing)
         }
         .font(.system(size: 13))
         .foregroundStyle(DesignTokens.textSecondary)
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Layout.rowHorizontalPadding)
     }
 
     private func marketRow(_ market: MarketTicker) -> some View {
@@ -187,13 +196,14 @@ struct PairSelectorSheet: View {
             store.selectMarket(symbol: market.symbol)
             dismiss()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: Layout.columnSpacing) {
                 Button {
                     store.toggleFavorite(symbol: market.symbol)
                 } label: {
                     Image(systemName: market.isFavorite ? "star.fill" : "star")
                         .font(.system(size: 16))
                         .foregroundStyle(market.isFavorite ? DesignTokens.accentAmber : DesignTokens.textTertiary)
+                        .frame(width: Layout.favoriteColumnWidth, alignment: .center)
                 }
                 .buttonStyle(.plain)
 
@@ -202,6 +212,8 @@ struct PairSelectorSheet: View {
                         Text(market.baseAsset)
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(DesignTokens.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Text("\(market.maxLeverage)x")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(DesignTokens.accentTeal)
@@ -214,34 +226,39 @@ struct PairSelectorSheet: View {
                         .font(.system(size: 12))
                         .foregroundStyle(DesignTokens.textSecondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .center, spacing: 2) {
                     Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC, maxDecimals: 0))
                         .font(.system(size: 14))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
+                        .lineLimit(1)
                     Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC, maxDecimals: 0))
                         .font(.system(size: 12))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textSecondary)
+                        .lineLimit(1)
                 }
+                .frame(width: Layout.volumeColumnWidth, alignment: .center)
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(TrimNumberFormatter.formatPrice(market.markPrice, decimals: market.priceDecimals))
                         .font(.system(size: 16, weight: .semibold))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .priceFlash(market.markPrice, identity: market.symbol)
                     Text(TrimNumberFormatter.formatPercent(market.change24hPercent, maxDecimals: 2, signed: true))
                         .font(.system(size: 13, weight: .medium))
                         .tabularNumber()
                         .foregroundStyle(market.change24hPercent >= 0 ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                        .lineLimit(1)
                 }
                 .frame(width: Layout.priceColumnWidth, alignment: .trailing)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, Layout.rowHorizontalPadding)
             .padding(.vertical, 10)
             .background(market.symbol == store.activeTicker.symbol ? DesignTokens.surfaceElevated : .clear)
         }
