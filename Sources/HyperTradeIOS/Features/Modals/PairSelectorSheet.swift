@@ -243,6 +243,7 @@ struct PairSelectorSheet: View {
                         .font(.system(size: 15, weight: .semibold))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
+                        .priceFlash(market.markPrice, identity: market.symbol)
                     Text(TrimNumberFormatter.formatPercent(market.change24hPercent, maxDecimals: 2, signed: true))
                         .font(.system(size: 12, weight: .medium))
                         .tabularNumber()

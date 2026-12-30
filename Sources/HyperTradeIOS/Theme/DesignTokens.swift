@@ -18,6 +18,8 @@ enum DesignTokens {
     static let accentBlue = dynamic(light: 0x2563EB, dark: 0x60A5FA)
     static let accentAmber = Color(hex: 0xF59E0B)
     static let disabledCTA = dynamic(light: 0xB2CEC9, dark: 0x1C3A36)
+    static let priceFlashUp = Color(hex: 0xEF4444, alpha: 0.28)
+    static let priceFlashDown = Color(hex: 0x3B82F6, alpha: 0.28)
 
     // Typography hierarchy
     static let textPrimary = dynamic(light: 0x111827, dark: 0xF2F6F6)

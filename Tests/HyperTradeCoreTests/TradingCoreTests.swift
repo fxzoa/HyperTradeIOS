@@ -326,4 +326,15 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(TrimNumberFormatter.parseGrouped("abc"), 0)
     }
 
+    func testPriceFlashDirectionDetection() {
+        XCTAssertEqual(PriceFlashDirection.detect(previous: nil, current: 100), .none)
+        XCTAssertEqual(PriceFlashDirection.detect(previous: 100, current: 100), .none)
+        XCTAssertEqual(PriceFlashDirection.detect(previous: 100, current: 101.5), .up)
+        XCTAssertEqual(PriceFlashDirection.detect(previous: 100, current: 99.5), .down)
+        XCTAssertEqual(PriceFlashDirection.detect(previous: 0, current: 100), .none)
+        XCTAssertEqual(PriceFlashDirection.detect(previous: 100, current: 0), .none)
+        XCTAssertEqual(PriceFlashDirection.detect(previous: 100, current: .nan), .none)
+        XCTAssertEqual(PriceFlashConfig.durationNanoseconds, 600_000_000)
+    }
+
 }

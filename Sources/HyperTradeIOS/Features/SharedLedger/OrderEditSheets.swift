@@ -34,6 +34,7 @@ struct TrailingStopSheet: View {
                                 .foregroundStyle(DesignTokens.textSecondary)
                             Spacer()
                             Text(TrimNumberFormatter.formatPriceGrouped(estTriggerPx, decimals: 5))
+                                .priceFlash(estTriggerPx, identity: position.id.uuidString)
                                 .fontWeight(.semibold)
                                 .foregroundStyle(DesignTokens.accentAmber)
                         }

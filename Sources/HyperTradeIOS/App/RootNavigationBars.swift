@@ -147,6 +147,7 @@ struct PairHeaderView<TrailingContent: View>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(DesignTokens.textPrimary)
+                        .priceFlash(store.activeTicker.markPrice, identity: store.activeTicker.symbol)
                     let sign = store.activeTicker.change24h >= 0 ? "+" : ""
                     Text("\(sign)\(TrimNumberFormatter.formatPrice(store.activeTicker.change24h, decimals: store.activeTicker.priceDecimals)) / \(TrimNumberFormatter.formatPercent(store.activeTicker.change24hPercent, maxDecimals: 2, signed: true))")
                         .font(.system(size: 9, weight: .medium))

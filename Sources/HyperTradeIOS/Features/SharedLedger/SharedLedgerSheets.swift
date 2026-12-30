@@ -43,6 +43,7 @@ struct LimitCloseSheet: View {
                                 .font(.system(size: 11))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textSecondary)
+                                .priceFlash(position.markPrice, identity: position.id.uuidString)
                             Text("\(store.t(.quantity)) \(TrimNumberFormatter.formatSizeGrouped(position.size)) \(position.baseAsset)")
                                 .font(.system(size: 11))
                                 .tabularNumber()

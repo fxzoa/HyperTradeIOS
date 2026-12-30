@@ -22,6 +22,7 @@ extension TradeView {
                 .font(.system(size: 14, weight: .bold))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
+                .priceFlash(store.orderBook.midPrice, identity: store.orderBook.symbol)
                 .padding(.vertical, 4)
 
             if store.orderBookDisplayMode != .asksOnly {
@@ -89,6 +90,7 @@ extension TradeView {
                 HStack {
                     Text(TrimNumberFormatter.formatPriceGrouped(level.price, decimals: decimals))
                         .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                        .priceFlash(level.price, identity: "\(store.orderBook.symbol)-\(level.side.rawValue)-\(level.id)")
                     Spacer()
                     Text(TrimNumberFormatter.formatInteger(level.sizeUSDC))
                         .foregroundStyle(DesignTokens.textPrimary)

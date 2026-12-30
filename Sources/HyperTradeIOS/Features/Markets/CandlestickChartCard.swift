@@ -39,6 +39,7 @@ struct CandlestickChartCard: View {
                     .font(.system(size: 12, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.accentTeal)
+                    .priceFlash(store.activeTicker.markPrice, identity: store.activeTicker.symbol)
             }
 
             // Timeframe selector + MA / BB toggles
@@ -190,10 +191,12 @@ struct CandlestickChartCard: View {
                     ZStack(alignment: .trailing) {
                         Text(TrimNumberFormatter.formatChartPrice(maxHigh, decimals: store.activeTicker.priceDecimals))
                             .foregroundStyle(DesignTokens.textSecondary)
+                            .priceFlash(maxHigh, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-high", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: 8)
 
                         Text(TrimNumberFormatter.formatChartPrice(minLow, decimals: store.activeTicker.priceDecimals))
                             .foregroundStyle(DesignTokens.textSecondary)
+                            .priceFlash(minLow, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-low", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: max(20, chartHeight - 6))
 
                         Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
@@ -203,6 +206,7 @@ struct CandlestickChartCard: View {
                             .padding(.vertical, 1)
                             .background(DesignTokens.accentTeal)
                             .clipShape(RoundedRectangle(cornerRadius: 3))
+                            .priceFlash(store.activeTicker.markPrice, identity: store.activeTicker.symbol, cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: clampedMarkY)
                     }
                     .frame(width: geo.size.width, height: geo.size.height)

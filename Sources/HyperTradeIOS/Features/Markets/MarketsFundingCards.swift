@@ -197,6 +197,7 @@ struct CompactBookCard: View {
                 HStack {
                     Text(TrimNumberFormatter.formatPrice(level.price, decimals: dec))
                         .foregroundStyle(DesignTokens.accentCoral)
+                        .priceFlash(level.price, identity: "\(store.orderBook.symbol)-ask-\(level.id)")
                     Spacer()
                     Text("\(TrimNumberFormatter.formatInteger(level.sizeUSDC)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
@@ -209,6 +210,7 @@ struct CompactBookCard: View {
                 HStack {
                     Text(TrimNumberFormatter.formatPrice(level.price, decimals: dec))
                         .foregroundStyle(DesignTokens.accentTeal)
+                        .priceFlash(level.price, identity: "\(store.orderBook.symbol)-bid-\(level.id)")
                     Spacer()
                     Text("\(TrimNumberFormatter.formatInteger(level.sizeUSDC)) USDC")
                         .foregroundStyle(DesignTokens.textPrimary)
