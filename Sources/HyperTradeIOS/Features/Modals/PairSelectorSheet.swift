@@ -228,11 +228,11 @@ struct PairSelectorSheet: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC))
+                    Text(TrimNumberFormatter.formatCompactUSD(market.volume24hUSDC, maxDecimals: 1))
                         .font(.system(size: 13))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textPrimary)
-                    Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC))
+                    Text(TrimNumberFormatter.formatCompactUSD(market.openInterestUSDC, maxDecimals: 1))
                         .font(.system(size: 11))
                         .tabularNumber()
                         .foregroundStyle(DesignTokens.textSecondary)
