@@ -14,24 +14,26 @@ struct MarketsView: View {
             VStack(spacing: 5) {
                 PairHeaderView(store: store, showStatsButton: true, onTapPair: onTapPair)
 
-                HStack(spacing: 14) {
-                    tabButton(.chart, store.t(.subChart))
-                    tabButton(.orderBook, store.t(.subOrderBook))
-                    tabButton(.funding, store.t(.subFunding))
-                    Spacer()
-                }
-                .padding(.horizontal, 8)
+                VStack(spacing: 0) {
+                    HStack(spacing: 6) {
+                        tabButton(.chart, store.t(.subChart))
+                        tabButton(.orderBook, store.t(.subOrderBook))
+                        tabButton(.funding, store.t(.subFunding))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 6)
 
-                switch subTab {
-                case .chart:
-                    CandlestickChartCard(store: store)
-                        .padding(.horizontal, 6)
-                case .funding:
-                    FundingChartCard(store: store, points: store.fundingPoints)
-                        .padding(.horizontal, 6)
-                case .orderBook:
-                    CompactBookCard(store: store)
-                        .padding(.horizontal, 6)
+                    switch subTab {
+                    case .chart:
+                        CandlestickChartCard(store: store)
+                            .padding(.horizontal, 6)
+                    case .funding:
+                        FundingChartCard(store: store, points: store.fundingPoints)
+                            .padding(.horizontal, 6)
+                    case .orderBook:
+                        CompactBookCard(store: store)
+                            .padding(.horizontal, 6)
+                    }
                 }
 
                 SharedLedgerView(store: store)
@@ -41,17 +43,23 @@ struct MarketsView: View {
     }
 
     private func tabButton(_ tab: MarketSubTab, _ title: String) -> some View {
-        Button {
+        let isSelected = (subTab == tab)
+        return Button {
             subTab = tab
         } label: {
-            VStack(spacing: 5) {
+            VStack(spacing: 3) {
                 Text(title)
-                    .font(.system(size: 13, weight: subTab == tab ? .semibold : .regular))
-                    .foregroundStyle(subTab == tab ? DesignTokens.textPrimary : DesignTokens.textSecondary)
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? DesignTokens.accentTeal : DesignTokens.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 6)
                 Rectangle()
-                    .fill(subTab == tab ? DesignTokens.accentTeal : .clear)
+                    .fill(isSelected ? DesignTokens.accentTeal : .clear)
                     .frame(height: 2)
             }
+            .background(isSelected ? DesignTokens.accentTealMuted : .clear)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6))
         }
+        .buttonStyle(.plain)
     }
 }
