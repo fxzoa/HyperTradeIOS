@@ -364,18 +364,38 @@ final class TradingCoreTests: XCTestCase {
     }
 
     @MainActor
-    func testBTCTickOptionsAndDefault() {
+    func testDynamicTickOptionsAndDefault() {
         let store = TradingStore()
-        XCTAssertEqual(store.tickOptions(for: "BTC"), [1000, 100, 10])
-        XCTAssertEqual(store.tickOptions(for: "btc"), [1000, 100, 10])
-        let btc = MarketTicker(
-            symbol: "BTC-USDC", baseAsset: "BTC", category: "Layer 1", maxLeverage: 40,
-            markPrice: 90000, oraclePrice: 90000, volume24hUSDC: 1_000_000,
-            openInterestUSDC: 500_000, fundingRatePercent: 0.01,
-            change24h: 0, change24hPercent: 0, priceDecimals: 1, isFavorite: false
-        )
-        XCTAssertEqual(store.defaultTickSize(for: btc), 10)
-        XCTAssertEqual(store.tickOptions(for: "ETH"), [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10])
+        func makeTicker(_ symbol: String, _ base: String, price: Double, decimals: Int) -> MarketTicker {
+            MarketTicker(
+                symbol: symbol, baseAsset: base, category: "Layer 1", maxLeverage: 20,
+                markPrice: price, oraclePrice: price, volume24hUSDC: 1_000_000,
+                openInterestUSDC: 500_000, fundingRatePercent: 0.01,
+                change24h: 0, change24hPercent: 0, priceDecimals: decimals, isFavorite: false
+            )
+        }
+
+        let btc = makeTicker("BTC-USDC", "BTC", price: 90000, decimals: 1)
+        let btcTicks = store.tickOptions(for: btc)
+        XCTAssertEqual(btcTicks.count, 3)
+        XCTAssertEqual(btcTicks[0], 1000, accuracy: 1e-9)
+        XCTAssertEqual(btcTicks[1], 100, accuracy: 1e-9)
+        XCTAssertEqual(btcTicks[2], 10, accuracy: 1e-9)
+        XCTAssertEqual(store.defaultTickSize(for: btc), 10, accuracy: 1e-9)
+
+        let eth = makeTicker("ETH-USDC", "ETH", price: 1570, decimals: 2)
+        let ethTicks = store.tickOptions(for: eth)
+        XCTAssertEqual(ethTicks[0], 10, accuracy: 1e-9)
+        XCTAssertEqual(ethTicks[1], 1, accuracy: 1e-9)
+        XCTAssertEqual(ethTicks[2], 0.1, accuracy: 1e-9)
+
+        let doge = makeTicker("DOGE-USDC", "DOGE", price: 0.22, decimals: 5)
+        let dogeTicks = store.tickOptions(for: doge)
+        XCTAssertEqual(dogeTicks[0], 0.001, accuracy: 1e-9)
+        XCTAssertEqual(dogeTicks[1], 0.0001, accuracy: 1e-9)
+        XCTAssertEqual(dogeTicks[2], 0.00001, accuracy: 1e-9)
+
+        XCTAssertEqual(store.tickDecimals(for: 0.000001), 6)
     }
 
 }

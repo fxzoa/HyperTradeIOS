@@ -143,11 +143,8 @@ public final class TradingStore {
 
     public func tickDecimals(for tick: Double) -> Int {
         if tick >= 1 { return 0 }
-        let trimmed = TrimNumberFormatter.format(tick, maxDecimals: 5)
-        if let dot = trimmed.firstIndex(of: ".") {
-            return trimmed.distance(from: trimmed.index(after: dot), to: trimmed.endIndex)
-        }
-        return activeTicker.priceDecimals
+        guard tick.isFinite, tick > 0 else { return activeTicker.priceDecimals }
+        return max(0, Int(ceil(-log10(tick) - 1e-9)))
     }
 
     public func formatTick(_ tick: Double) -> String {
@@ -275,19 +272,19 @@ public final class TradingStore {
         )
     }
 
-    public func tickOptions(for baseAsset: String) -> [Double] {
-        if baseAsset.uppercased() == "BTC" {
-            return [1000, 100, 10]
+    public func tickOptions(for ticker: MarketTicker) -> [Double] {
+        let price = ticker.markPrice
+        guard price.isFinite, price > 0 else {
+            let fallback = pow(10.0, -Double(min(ticker.priceDecimals, 5)))
+            let base = max(0.00001, fallback)
+            return [base * 100, base * 10, base]
         }
-        return [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10]
+        let maxExp = round(log10(price * 0.01))
+        return [pow(10.0, maxExp), pow(10.0, maxExp - 1), pow(10.0, maxExp - 2)]
     }
 
     public func defaultTickSize(for ticker: MarketTicker) -> Double {
-        if ticker.baseAsset.uppercased() == "BTC" {
-            return 10
-        }
-        let defaultTick = pow(10.0, -Double(min(ticker.priceDecimals, 5)))
-        return max(0.00001, defaultTick)
+        tickOptions(for: ticker).last ?? 0.001
     }
 
     public func updateTickSize(_ newSize: Double) {
@@ -303,8 +300,9 @@ public final class TradingStore {
         markets = snapshot.markets
         activeTicker = snapshot.activeTicker
         activeTimeframe = snapshot.activeTimeframe
-        let validOptions = tickOptions(for: snapshot.activeTicker.baseAsset)
-        if symbolChanged || !validOptions.contains(selectedTickSize) {
+        let validOptions = tickOptions(for: snapshot.activeTicker)
+        let isCurrentValid = validOptions.contains { abs($0 - selectedTickSize) <= max($0, selectedTickSize) * 1e-6 }
+        if symbolChanged || !isCurrentValid {
             selectedTickSize = defaultTickSize(for: snapshot.activeTicker)
         }
         orderBook = snapshot.orderBook

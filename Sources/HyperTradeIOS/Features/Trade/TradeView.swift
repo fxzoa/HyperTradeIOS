@@ -124,40 +124,83 @@ struct TradeView: View {
         }
     }
 
+    private var priceStep: Double {
+        store.selectedTickSize > 0 ? store.selectedTickSize : pow(10.0, -Double(store.activeTicker.priceDecimals))
+    }
+
+    private func stepPrice(by direction: Double) {
+        let parsed = TrimNumberFormatter.parseGrouped(priceText)
+        let base = parsed > 0 ? parsed : (store.orderBook.midPrice > 0 ? store.orderBook.midPrice : store.activeTicker.markPrice)
+        let step = priceStep
+        let next = max(0, base + (step * direction))
+        let decimals = max(store.activeTicker.priceDecimals, store.tickDecimals(for: step))
+        priceText = TrimNumberFormatter.formatPrice(next, decimals: decimals)
+    }
+
+    private func stepSize(by direction: Double) {
+        isSizeFocused = false
+        let current = max(0, TrimNumberFormatter.parseGrouped(sizeText))
+        let step: Double = 10
+        let next = max(0, current + (step * direction))
+        sizeText = TrimNumberFormatter.format(next, maxDecimals: 2)
+        sliderPercent = maxOrderUSDC > 0 ? min(100, max(0, (next / maxOrderUSDC) * 100.0)) : 0
+    }
+
+    private func stepButton(systemName: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(DesignTokens.textPrimary)
+                .frame(width: 22, height: 22)
+                .background(DesignTokens.surfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(DesignTokens.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
     private var priceInputField: some View {
-        HStack {
+        HStack(spacing: 4) {
+            stepButton(systemName: "minus") { stepPrice(by: -1) }
             TextField(store.t(.priceUSDC), text: $priceText)
                 .keyboardType(.decimalPad)
                 .font(.system(size: 12))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
+                .multilineTextAlignment(.center)
+                .frame(minWidth: 0, maxWidth: .infinity)
             Button(store.t(.mid)) {
                 priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
             }
-            .font(.system(size: 10, weight: .semibold))
+            .font(.system(size: 9.5, weight: .semibold))
             .foregroundStyle(DesignTokens.accentTeal)
+            stepButton(systemName: "plus") { stepPrice(by: 1) }
         }
-        .tradingInputFieldStyle()
+        .tradingInputFieldStyle(horizontalPadding: 5, verticalPadding: 4)
     }
 
     private var sizeInputField: some View {
-        HStack {
+        HStack(spacing: 4) {
+            stepButton(systemName: "minus") { stepSize(by: -1) }
             TextField(store.t(.size), text: $sizeText)
                 .keyboardType(.decimalPad)
                 .focused($isSizeFocused)
                 .font(.system(size: 12))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)
+                .multilineTextAlignment(.center)
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .onChange(of: sizeText) { _, newValue in
                     guard isSizeFocused else { return }
                     let val = TrimNumberFormatter.parseGrouped(newValue)
                     sliderPercent = maxOrderUSDC > 0 ? min(100, max(0, (val / maxOrderUSDC) * 100.0)) : 0
                 }
             Text("USDC")
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 9.5, weight: .medium))
                 .foregroundStyle(DesignTokens.textSecondary)
+            stepButton(systemName: "plus") { stepSize(by: 1) }
         }
-        .tradingInputFieldStyle()
+        .tradingInputFieldStyle(horizontalPadding: 5, verticalPadding: 4)
     }
 
     private var sizeSliderRow: some View {
