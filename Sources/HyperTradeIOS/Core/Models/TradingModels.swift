@@ -161,6 +161,10 @@ public struct MarketTicker: Identifiable, Codable, Sendable, Equatable {
         priceDecimals: 2,
         isFavorite: false
     )
+
+    public static func fallbackTickSize(forPriceDecimals decimals: Int) -> Double {
+        max(0.00001, pow(10.0, -Double(min(decimals, 5))))
+    }
 }
 
 public struct OrderBookLevel: Identifiable, Codable, Sendable, Equatable {

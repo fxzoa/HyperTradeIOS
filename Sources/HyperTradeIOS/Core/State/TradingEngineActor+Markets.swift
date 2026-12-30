@@ -85,7 +85,7 @@ extension TradingEngineActor {
            let match = markets.first(where: { $0.symbol == pending }) {
             pendingSelectedSymbol = nil
             activeSymbol = match.symbol
-            let fallbackTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
+            let fallbackTick = MarketTicker.fallbackTickSize(forPriceDecimals: match.priceDecimals)
             orderBook = Self.emptyGroupedOrderBook(symbol: match.symbol, midPrice: match.markPrice, tickSize: fallbackTick)
             candleBuffer.clear()
             tickBuffer.clear()
@@ -211,7 +211,7 @@ extension TradingEngineActor {
         if let savedSymbol {
             if let match = markets.first(where: { $0.symbol == savedSymbol }) {
                 self.activeSymbol = match.symbol
-                let fallbackTick = max(0.00001, pow(10.0, -Double(min(match.priceDecimals, 5))))
+                let fallbackTick = MarketTicker.fallbackTickSize(forPriceDecimals: match.priceDecimals)
                 self.orderBook = Self.emptyGroupedOrderBook(symbol: match.symbol, midPrice: match.markPrice, tickSize: fallbackTick)
                 self.pendingSelectedSymbol = nil
             } else {

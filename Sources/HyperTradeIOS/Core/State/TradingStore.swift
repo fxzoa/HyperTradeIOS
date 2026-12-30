@@ -204,7 +204,7 @@ public final class TradingStore {
         savedLastSelectedSymbol = symbol
         persistPreferences()
         let targetDecimals = markets.first(where: { $0.symbol == symbol })?.priceDecimals ?? 2
-        selectedTickSize = Self.fallbackTickSize(forPriceDecimals: targetDecimals)
+        selectedTickSize = MarketTicker.fallbackTickSize(forPriceDecimals: targetDecimals)
         let coin = markets.first(where: { $0.symbol == symbol })?.baseAsset ?? activeTicker.baseAsset
         wsClient?.switchCoin(to: coin)
 
@@ -259,14 +259,10 @@ public final class TradingStore {
         )
     }
 
-    private static func fallbackTickSize(forPriceDecimals decimals: Int) -> Double {
-        max(0.00001, pow(10.0, -Double(min(decimals, 5))))
-    }
-
     public func tickOptions(for ticker: MarketTicker) -> [Double] {
         let price = ticker.markPrice
         guard price.isFinite, price > 0 else {
-            let base = Self.fallbackTickSize(forPriceDecimals: ticker.priceDecimals)
+            let base = MarketTicker.fallbackTickSize(forPriceDecimals: ticker.priceDecimals)
             return [base * 100, base * 10, base]
         }
         let maxExp = round(log10(price * 0.01))

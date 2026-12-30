@@ -166,4 +166,11 @@ public enum TrimNumberFormatter {
         let sigDecimals = max(0, 4 - mag)
         return min(sigDecimals, maxDecimals)
     }
+
+    public static func headerPriceDecimals(for price: Double) -> Int {
+        let absPrice = abs(price)
+        guard absPrice.isFinite, absPrice >= 1 else { return 4 }
+        let integerDigits = Int(floor(log10(absPrice))) + 1
+        return max(0, min(4, 5 - integerDigits))
+    }
 }
