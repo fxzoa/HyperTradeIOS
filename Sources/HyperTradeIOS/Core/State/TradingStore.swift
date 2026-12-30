@@ -31,6 +31,12 @@ public final class TradingStore {
     public var showBB: Bool = false {
         didSet { persistPreferences() }
     }
+    public var marketSortColumn: MarketSortColumn = .volume {
+        didSet { persistPreferences() }
+    }
+    public var marketSortAscending: Bool = false {
+        didSet { persistPreferences() }
+    }
     public var settings = SettingsState() {
         didSet { persistPreferences() }
     }
@@ -98,6 +104,8 @@ public final class TradingStore {
         self.chartStyle = prefs.chartStyle
         self.showMA = prefs.showMA
         self.showBB = prefs.showBB
+        self.marketSortColumn = prefs.marketSortColumn ?? .volume
+        self.marketSortAscending = prefs.marketSortAscending ?? false
         self.savedFavoriteSymbols = prefs.favoriteSymbols
         self.savedLastSelectedSymbol = prefs.lastSelectedSymbol
         self.isLoadingPreferences = false
@@ -260,7 +268,9 @@ public final class TradingStore {
                 chartStyle: chartStyle,
                 showMA: showMA,
                 showBB: showBB,
-                lastSelectedSymbol: savedLastSelectedSymbol
+                lastSelectedSymbol: savedLastSelectedSymbol,
+                marketSortColumn: marketSortColumn,
+                marketSortAscending: marketSortAscending
             )
         )
     }

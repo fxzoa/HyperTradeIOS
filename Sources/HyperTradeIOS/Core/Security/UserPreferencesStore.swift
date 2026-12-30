@@ -1,5 +1,13 @@
 import Foundation
 
+public enum MarketSortColumn: String, Codable, Sendable, CaseIterable {
+    case market
+    case volume
+    case openInterest
+    case lastPrice
+    case change24h
+}
+
 public struct UserPreferences: Codable, Sendable, Equatable {
     public var favoriteSymbols: [String]?
     public var language: AppLanguage
@@ -10,6 +18,8 @@ public struct UserPreferences: Codable, Sendable, Equatable {
     public var showMA: Bool
     public var showBB: Bool
     public var lastSelectedSymbol: String?
+    public var marketSortColumn: MarketSortColumn?
+    public var marketSortAscending: Bool?
 
     public init(
         favoriteSymbols: [String]? = nil,
@@ -20,7 +30,9 @@ public struct UserPreferences: Codable, Sendable, Equatable {
         chartStyle: ChartStyleType = .candles,
         showMA: Bool = false,
         showBB: Bool = false,
-        lastSelectedSymbol: String? = nil
+        lastSelectedSymbol: String? = nil,
+        marketSortColumn: MarketSortColumn? = nil,
+        marketSortAscending: Bool? = nil
     ) {
         self.favoriteSymbols = favoriteSymbols
         self.language = language
@@ -31,6 +43,8 @@ public struct UserPreferences: Codable, Sendable, Equatable {
         self.showMA = showMA
         self.showBB = showBB
         self.lastSelectedSymbol = lastSelectedSymbol
+        self.marketSortColumn = marketSortColumn
+        self.marketSortAscending = marketSortAscending
     }
 }
 

@@ -1,20 +1,10 @@
 import SwiftUI
 
-private enum MarketSortColumn: CaseIterable {
-    case market
-    case volume
-    case openInterest
-    case lastPrice
-    case change24h
-}
-
 struct PairSelectorSheet: View {
     @Bindable var store: TradingStore
     @Environment(\.dismiss) private var dismiss
     @State private var query: String = ""
     @State private var selectedCategory: String = "All"
-    @State private var sortColumn: MarketSortColumn = .volume
-    @State private var sortAscending: Bool = false
 
     private enum Layout {
         static let priceHeaderWidth: CGFloat = 102
@@ -40,7 +30,7 @@ struct PairSelectorSheet: View {
         }
         return filtered.sorted { lhs, rhs in
             let ascending: Bool
-            switch sortColumn {
+            switch store.marketSortColumn {
             case .market:
                 if lhs.symbol == rhs.symbol { return false }
                 ascending = lhs.symbol.localizedCaseInsensitiveCompare(rhs.symbol) == .orderedAscending
@@ -57,22 +47,22 @@ struct PairSelectorSheet: View {
                 if lhs.change24hPercent == rhs.change24hPercent { return lhs.symbol < rhs.symbol }
                 ascending = lhs.change24hPercent < rhs.change24hPercent
             }
-            return sortAscending ? ascending : !ascending
+            return store.marketSortAscending ? ascending : !ascending
         }
     }
 
     private func toggleSort(_ column: MarketSortColumn) {
-        if sortColumn == column {
-            sortAscending.toggle()
+        if store.marketSortColumn == column {
+            store.marketSortAscending.toggle()
         } else {
-            sortColumn = column
-            sortAscending = (column == .market)
+            store.marketSortColumn = column
+            store.marketSortAscending = (column == .market)
         }
     }
 
     private func sortHeaderButton(_ title: String, column: MarketSortColumn) -> some View {
-        let isActive = (sortColumn == column)
-        let iconName = isActive ? (sortAscending ? "chevron.up" : "chevron.down") : "chevron.up.chevron.down"
+        let isActive = (store.marketSortColumn == column)
+        let iconName = isActive ? (store.marketSortAscending ? "chevron.up" : "chevron.down") : "chevron.up.chevron.down"
         return Button {
             toggleSort(column)
         } label: {

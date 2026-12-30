@@ -81,7 +81,7 @@ extension TradeView {
         } label: {
             ZStack(alignment: .trailing) {
                 GeometryReader { geo in
-                    let barWidth = max(4, geo.size.width * level.depthRatio)
+                    let barWidth = level.depthRatio > 0 ? max(4, geo.size.width * level.depthRatio) : 0
                     Rectangle()
                         .fill(level.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
                         .frame(width: barWidth)
@@ -92,8 +92,8 @@ extension TradeView {
                         .foregroundStyle(level.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         .priceFlash(level.price, identity: "\(store.orderBook.symbol)-\(level.side.rawValue)-\(level.id)")
                     Spacer()
-                    Text(TrimNumberFormatter.formatInteger(level.sizeUSDC))
-                        .foregroundStyle(DesignTokens.textPrimary)
+                    Text(level.sizeUSDC > 0 ? TrimNumberFormatter.formatInteger(level.sizeUSDC) : "-")
+                        .foregroundStyle(level.sizeUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.textTertiary)
                 }
                 .font(.system(size: 11))
                 .tabularNumber()

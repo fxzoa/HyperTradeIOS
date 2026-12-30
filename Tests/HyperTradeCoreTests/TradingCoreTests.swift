@@ -281,16 +281,20 @@ final class TradingCoreTests: XCTestCase {
             activeSymbol: "BTC-USDC"
         )
         let grouped10 = await engine.applyLiveOrderBook(raw, tickSize: 10).orderBook
-        XCTAssertEqual(grouped10.asks.count, 2)
+        XCTAssertEqual(grouped10.asks.count, 5)
         XCTAssertEqual(grouped10.asks.last?.price, 48170)
         XCTAssertEqual(grouped10.asks.last?.sizeUSDC, 3000)
-        XCTAssertEqual(grouped10.bids.count, 2)
+        XCTAssertEqual(grouped10.asks.first?.price, 48210)
+        XCTAssertEqual(grouped10.asks.first?.sizeUSDC, 0)
+        XCTAssertEqual(grouped10.bids.count, 5)
         XCTAssertEqual(grouped10.bids.first?.price, 48150)
         XCTAssertEqual(grouped10.bids.first?.sizeUSDC, 2000)
+        XCTAssertEqual(grouped10.bids.last?.price, 48110)
+        XCTAssertEqual(grouped10.bids.last?.sizeUSDC, 0)
 
         let regrouped1 = await engine.regroupOrderBook(tickSize: 1).orderBook
-        XCTAssertEqual(regrouped1.asks.count, 3)
-        XCTAssertEqual(regrouped1.bids.count, 3)
+        XCTAssertEqual(regrouped1.asks.count, 5)
+        XCTAssertEqual(regrouped1.bids.count, 5)
     }
 
     func testLiveAccountSeparatesWithdrawableFromFreeMarginFallback() async {
@@ -335,6 +339,28 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(PriceFlashDirection.detect(previous: 100, current: 0), .none)
         XCTAssertEqual(PriceFlashDirection.detect(previous: 100, current: .nan), .none)
         XCTAssertEqual(PriceFlashConfig.durationNanoseconds, 600_000_000)
+    }
+
+    func testUserPreferencesPersistsMarketSortSettings() {
+        let suiteName = "HyperTradeCoreTests.SortPrefs.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("Failed to create isolated UserDefaults suite")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = UserPreferencesStore(defaults: defaults, key: "testPrefs")
+        var prefs = store.load()
+        XCTAssertNil(prefs.marketSortColumn)
+        XCTAssertNil(prefs.marketSortAscending)
+
+        prefs.marketSortColumn = .change24h
+        prefs.marketSortAscending = true
+        store.save(prefs)
+
+        let reloaded = store.load()
+        XCTAssertEqual(reloaded.marketSortColumn, .change24h)
+        XCTAssertEqual(reloaded.marketSortAscending, true)
     }
 
 }

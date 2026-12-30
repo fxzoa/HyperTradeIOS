@@ -130,9 +130,9 @@ public struct OrderBookSnapshot: Sendable, Equatable {
 
     public func grouped(by tickSize: Double, maxLevels: Int = 5) -> OrderBookSnapshot {
         guard tickSize.isFinite, tickSize > 0, maxLevels > 0 else { return self }
-        guard !asks.isEmpty || !bids.isEmpty else { return self }
+        guard !asks.isEmpty || !bids.isEmpty || (midPrice.isFinite && midPrice > 0) else { return self }
 
-        func aggregate(_ levels: [OrderBookLevel], side: TradeSide, roundUp: Bool) -> [(bucket: Int64, price: Double, size: Double)] {
+        func aggregate(_ levels: [OrderBookLevel], roundUp: Bool) -> [(bucket: Int64, price: Double, size: Double)] {
             var buckets: [Int64: Double] = [:]
             for level in levels where level.price.isFinite && level.price > 0 && level.sizeUSDC.isFinite && level.sizeUSDC > 0 {
                 let ratio = level.price / tickSize
@@ -141,22 +141,37 @@ public struct OrderBookSnapshot: Sendable, Equatable {
                 let key = Int64(rawIndex)
                 buckets[key, default: 0] += level.sizeUSDC
             }
-            let sorted = buckets.sorted { roundUp ? ($0.key < $1.key) : ($0.key > $1.key) }
-            return sorted.prefix(maxLevels).map { (bucket: $0.key, price: Double($0.key) * tickSize, size: $0.value) }
+
+            let anchor: Int64?
+            if roundUp {
+                anchor = buckets.keys.min() ?? ((midPrice.isFinite && midPrice > 0) ? Int64(ceil((midPrice / tickSize) - 1e-9)) : nil)
+            } else {
+                anchor = buckets.keys.max() ?? ((midPrice.isFinite && midPrice > 0) ? Int64(floor((midPrice / tickSize) + 1e-9)) : nil)
+            }
+            guard let startBucket = anchor else { return [] }
+
+            var ladder: [(bucket: Int64, price: Double, size: Double)] = []
+            ladder.reserveCapacity(maxLevels)
+            for step in 0..<maxLevels {
+                let key = roundUp ? (startBucket + Int64(step)) : (startBucket - Int64(step))
+                guard key > 0 else { break }
+                ladder.append((bucket: key, price: Double(key) * tickSize, size: buckets[key] ?? 0))
+            }
+            return ladder
         }
 
-        let groupedAsks = aggregate(asks, side: .short, roundUp: true)
-        let groupedBids = aggregate(bids, side: .long, roundUp: false)
+        let groupedAsks = aggregate(asks, roundUp: true)
+        let groupedBids = aggregate(bids, roundUp: false)
         let maxNotional = max(
             groupedAsks.map(\.size).max() ?? 1,
             groupedBids.map(\.size).max() ?? 1,
             1
         )
         let askLevels = groupedAsks.reversed().map {
-            OrderBookLevel(side: .short, price: $0.price, sizeUSDC: $0.size, depthRatio: $0.size / maxNotional)
+            OrderBookLevel(side: .short, price: $0.price, sizeUSDC: $0.size, depthRatio: $0.size > 0 ? $0.size / maxNotional : 0)
         }
         let bidLevels = groupedBids.map {
-            OrderBookLevel(side: .long, price: $0.price, sizeUSDC: $0.size, depthRatio: $0.size / maxNotional)
+            OrderBookLevel(side: .long, price: $0.price, sizeUSDC: $0.size, depthRatio: $0.size > 0 ? $0.size / maxNotional : 0)
         }
         return OrderBookSnapshot(symbol: symbol, midPrice: midPrice, asks: askLevels, bids: bidLevels, timestamp: timestamp)
     }
