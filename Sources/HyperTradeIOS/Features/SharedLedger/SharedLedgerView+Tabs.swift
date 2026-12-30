@@ -111,7 +111,7 @@ extension SharedLedgerView {
     }
 
     var openOrdersSection: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 1) {
             HStack {
                 Text("\(store.t(.filterType)) · \(store.t(.filterSide))")
                     .font(.system(size: 10))
@@ -169,7 +169,7 @@ extension SharedLedgerView {
     }
 
     var orderHistorySection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 1) {
             ForEach(store.orderHistory) { item in
                 let sideColor = item.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral
                 let timeText = TrimNumberFormatter.formatJST(item.timestamp, includeTime: true)
@@ -202,7 +202,7 @@ extension SharedLedgerView {
     }
 
     var balancesSection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 1) {
             HStack {
                 Toggle(store.t(.hideSmallBalances), isOn: $hideSmallBalances)
                     .font(.system(size: 11))
@@ -256,7 +256,7 @@ extension SharedLedgerView {
     }
 
     var tradeHistorySection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 1) {
             expandAllHeader(expanded: $expandedFills, allIDs: store.tradeHistory.map(\.id))
 
             ForEach(store.tradeHistory) { fill in
@@ -290,7 +290,7 @@ extension SharedLedgerView {
     }
 
     var fundingHistorySection: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 1) {
             expandAllHeader(expanded: $expandedFunding, allIDs: store.fundingHistory.map(\.id))
 
             ForEach(store.fundingHistory) { item in

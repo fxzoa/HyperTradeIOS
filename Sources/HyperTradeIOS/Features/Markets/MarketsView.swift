@@ -11,7 +11,7 @@ struct MarketsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 5) {
+            VStack(spacing: 1) {
                 PairHeaderView(store: store, showStatsButton: true, onTapPair: onTapPair)
 
                 VStack(spacing: 0) {

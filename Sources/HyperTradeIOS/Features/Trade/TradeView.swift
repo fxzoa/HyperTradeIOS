@@ -35,7 +35,7 @@ struct TradeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 5) {
+            VStack(spacing: 1) {
                 PairHeaderView(store: store, showStatsButton: false, onTapPair: onTapPair) {
                     HStack(spacing: 3) {
                         pickerPill(orderType == .limit ? store.t(.limitOrder) : store.t(.marketOrder)) {

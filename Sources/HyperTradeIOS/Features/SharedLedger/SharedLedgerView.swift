@@ -21,7 +21,7 @@ struct SharedLedgerView: View {
     @State var confirmReverseTarget: Position?
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 1) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     subTab(.positions, "\(store.t(.ledgerPositions)) (\(store.positions.count))")
@@ -33,7 +33,7 @@ struct SharedLedgerView: View {
                 }
                 .padding(.horizontal, 8)
             }
-            .padding(.top, 2)
+            .padding(.top, 0)
 
             Divider().background(DesignTokens.border)
 
@@ -46,6 +46,7 @@ struct SharedLedgerView: View {
             case .orderHistory: orderHistorySection
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .sheet(item: $limitCloseTarget) { pos in
             LimitCloseSheet(store: store, position: pos)
         }
