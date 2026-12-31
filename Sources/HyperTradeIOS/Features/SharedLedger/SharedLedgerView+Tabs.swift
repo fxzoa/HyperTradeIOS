@@ -8,9 +8,11 @@ extension SharedLedgerView {
                     .font(.system(size: 11))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
-                Button(store.t(.cancelAll)) { store.cancelAllOrders() }
+                Button(store.t(.cancelAll)) { isConfirmingCancelAll = true }
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DesignTokens.accentCoral)
+                    .disabled(store.openOrders.isEmpty)
+                    .opacity(store.openOrders.isEmpty ? 0.4 : 1)
             }
             .padding(.horizontal, LedgerLayout.cardHorizontalPadding + 2)
 

@@ -19,6 +19,7 @@ struct SharedLedgerView: View {
     @State var modifyOrderTarget: OpenOrder?
     @State var confirmMarketCloseTarget: Position?
     @State var confirmReverseTarget: Position?
+    @State var isConfirmingCancelAll: Bool = false
     @State var tradeTypeFilter: String = "All"
     @State var tradeSideFilter: String = "All"
     @State var tradeRoleFilter: String = "All"
@@ -113,6 +114,14 @@ struct SharedLedgerView: View {
                     val
                 )
             )
+        }
+        .alert(store.t(.confirmCancelAllTitle), isPresented: $isConfirmingCancelAll) {
+            Button(store.t(.back), role: .cancel) {}
+            Button(store.t(.cancelAll), role: .destructive) {
+                store.cancelAllOrders()
+            }
+        } message: {
+            Text(String(format: store.t(.confirmCancelAllBody), store.openOrders.count))
         }
     }
 
