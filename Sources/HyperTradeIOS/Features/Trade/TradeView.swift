@@ -295,27 +295,7 @@ struct TradeView: View {
         }
         .disabled(!estimate.hasSize)
     }
-}
 
-private struct OrderEntryEstimate {
-    let price: Double
-    let orderValueUSDC: Double
-    let coinSize: Double
-    let requiredMarginUSDC: Double
-    let liquidationPrice: Double
-
-    var hasSize: Bool { orderValueUSDC > 0 }
-
-    init(priceText: String, sizeText: String, fallbackPrice: Double, maxLeverage: Int, side: TradeSide) {
-        let parsedPrice = TrimNumberFormatter.parseGrouped(priceText)
-        let resolvedPrice = parsedPrice > 0 ? parsedPrice : fallbackPrice
-        let resolvedUSDC = max(0, TrimNumberFormatter.parseGrouped(sizeText))
-        self.price = resolvedPrice
-        self.orderValueUSDC = resolvedUSDC
-        self.coinSize = resolvedPrice > 0 ? resolvedUSDC / resolvedPrice : 0
-        self.requiredMarginUSDC = resolvedUSDC / Double(max(maxLeverage, 1))
-        self.liquidationPrice = Position.estimatedLiquidationPrice(entryPrice: resolvedPrice, side: side)
-    }
     @ViewBuilder
     private func orderConfirmationPopup(_ order: PendingOrderConfirmation) -> some View {
         let isLong = order.side.isLong
@@ -418,8 +398,29 @@ private struct OrderEntryEstimate {
             Text(value)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(valueColor)
-                .tabularNumbers()
+                .tabularNumber()
         }
+    }
+}
+
+private struct OrderEntryEstimate {
+    let price: Double
+    let orderValueUSDC: Double
+    let coinSize: Double
+    let requiredMarginUSDC: Double
+    let liquidationPrice: Double
+
+    var hasSize: Bool { orderValueUSDC > 0 }
+
+    init(priceText: String, sizeText: String, fallbackPrice: Double, maxLeverage: Int, side: TradeSide) {
+        let parsedPrice = TrimNumberFormatter.parseGrouped(priceText)
+        let resolvedPrice = parsedPrice > 0 ? parsedPrice : fallbackPrice
+        let resolvedUSDC = max(0, TrimNumberFormatter.parseGrouped(sizeText))
+        self.price = resolvedPrice
+        self.orderValueUSDC = resolvedUSDC
+        self.coinSize = resolvedPrice > 0 ? resolvedUSDC / resolvedPrice : 0
+        self.requiredMarginUSDC = resolvedUSDC / Double(max(maxLeverage, 1))
+        self.liquidationPrice = Position.estimatedLiquidationPrice(entryPrice: resolvedPrice, side: side)
     }
 }
 
