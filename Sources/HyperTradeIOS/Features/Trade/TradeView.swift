@@ -78,36 +78,10 @@ struct TradeView: View {
                 priceText = TrimNumberFormatter.formatPrice(newPrice, decimals: store.activeTicker.priceDecimals)
             }
         }
-        .alert(
-            store.t(.orderConfirm),
-            isPresented: Binding(
-                get: { pendingOrder != nil },
-                set: { if !$0 { pendingOrder = nil } }
-            ),
-            presenting: pendingOrder
-        ) { order in
-            Button(store.t(.placeOrder)) {
-                pendingOrder = nil
-                store.submitOrder(
-                    side: order.side,
-                    type: order.type,
-                    price: order.price,
-                    size: order.coinSize,
-                    reduceOnly: order.reduceOnly,
-                    tif: order.tif
-                )
+        .overlay {
+            if let order = pendingOrder {
+                orderConfirmationPopup(order)
             }
-            Button(store.t(.cancel), role: .cancel) {
-                pendingOrder = nil
-            }
-        } message: { order in
-            let sideLabel = order.side.isLong ? store.t(.buyLong) : store.t(.sellShort)
-            let typeLabel = order.type == .limit ? store.t(.limitOrder) : store.t(.marketOrder)
-            let baseAsset = order.symbol.replacingOccurrences(of: "-USDC", with: "")
-            let sizeLabel = "\(TrimNumberFormatter.formatSize(order.coinSize, maxDecimals: 5)) \(baseAsset)"
-            let priceLabel = TrimNumberFormatter.formatPrice(order.price, decimals: store.activeTicker.priceDecimals)
-            let valueLabel = TrimNumberFormatter.formatIntegerUSDC(order.orderValueUSDC)
-            Text("\(order.symbol)\n\(sideLabel) (\(typeLabel))\n\(store.t(.quantity)): \(sizeLabel)\n\(store.t(.obPrice)): \(priceLabel)\n\(store.t(.orderValue)): \(valueLabel)")
         }
     }
 
@@ -341,6 +315,111 @@ private struct OrderEntryEstimate {
         self.coinSize = resolvedPrice > 0 ? resolvedUSDC / resolvedPrice : 0
         self.requiredMarginUSDC = resolvedUSDC / Double(max(maxLeverage, 1))
         self.liquidationPrice = Position.estimatedLiquidationPrice(entryPrice: resolvedPrice, side: side)
+    }
+    @ViewBuilder
+    private func orderConfirmationPopup(_ order: PendingOrderConfirmation) -> some View {
+        let isLong = order.side.isLong
+        let accentColor = isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral
+        let mutedColor = isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted
+        let sideLabel = isLong ? store.t(.buyLong) : store.t(.sellShort)
+        let typeLabel = order.type == .limit ? store.t(.limitOrder) : store.t(.marketOrder)
+        let baseAsset = order.symbol.replacingOccurrences(of: "-USDC", with: "")
+        let sizeLabel = "\(TrimNumberFormatter.formatSize(order.coinSize, maxDecimals: 5)) \(baseAsset)"
+        let priceLabel = TrimNumberFormatter.formatPrice(order.price, decimals: store.activeTicker.priceDecimals)
+        let valueLabel = TrimNumberFormatter.formatIntegerUSDC(order.orderValueUSDC)
+
+        ZStack {
+            Color.black.opacity(0.55)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    pendingOrder = nil
+                }
+
+            VStack(spacing: 14) {
+                HStack(spacing: 8) {
+                    Text(store.t(.orderConfirm))
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(DesignTokens.textPrimary)
+                    Spacer()
+                    Text("\(sideLabel) / \(typeLabel)")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(accentColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(mutedColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                }
+
+                VStack(spacing: 8) {
+                    confirmRow(label: order.symbol, value: sideLabel, valueColor: accentColor)
+                    confirmRow(label: store.t(.quantity), value: sizeLabel)
+                    confirmRow(label: store.t(.obPrice), value: priceLabel)
+                    confirmRow(label: store.t(.orderValue), value: valueLabel)
+                }
+                .padding(10)
+                .background(DesignTokens.surfaceInput)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+
+                HStack(spacing: 10) {
+                    Button {
+                        pendingOrder = nil
+                    } label: {
+                        Text(store.t(.cancel))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(DesignTokens.textPrimary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(DesignTokens.surfaceInput)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(DesignTokens.border, lineWidth: 1)
+                            )
+                    }
+
+                    Button {
+                        pendingOrder = nil
+                        store.submitOrder(
+                            side: order.side,
+                            type: order.type,
+                            price: order.price,
+                            size: order.coinSize,
+                            reduceOnly: order.reduceOnly,
+                            tif: order.tif
+                        )
+                    } label: {
+                        Text(store.t(.placeOrder))
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(accentColor)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                }
+            }
+            .padding(16)
+            .background(DesignTokens.surfaceElevated)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(accentColor.opacity(0.65), lineWidth: 1.5)
+            )
+            .padding(.horizontal, 28)
+        }
+    }
+
+    private func confirmRow(label: String, value: String, valueColor: Color = DesignTokens.textPrimary) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 13))
+                .foregroundStyle(DesignTokens.textSecondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(valueColor)
+                .tabularNumbers()
+        }
     }
 }
 

@@ -160,8 +160,10 @@ extension SharedLedgerView {
                         pillActionButton(store.t(.trailingStop), style: .neutral) {
                             trailingTarget = pos
                         }
-                        pillActionButton(store.t(.reversePosition), style: .amber) {
-                            confirmReverseTarget = pos
+                        if store.settings.reverseConfirm {
+                            pillActionButton(store.t(.reversePosition), style: .amber) {
+                                confirmReverseTarget = pos
+                            }
                         }
                     }
                 }
