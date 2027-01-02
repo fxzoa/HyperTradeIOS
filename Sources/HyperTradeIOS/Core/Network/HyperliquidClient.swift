@@ -344,7 +344,7 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         try await Self.postJSON(url: url, body: body, session: session)
     }
 
-    private static func parseFiniteDouble(_ dict: [String: Any]?, key: String, fallback: Double = 0) -> Double {
+    static func parseFiniteDouble(_ dict: [String: Any]?, key: String, fallback: Double = 0) -> Double {
         guard let dict else { return fallback }
         if let num = dict[key] as? NSNumber {
             let value = num.doubleValue
