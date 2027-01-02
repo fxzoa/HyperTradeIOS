@@ -13,11 +13,11 @@ enum ChartIndicators {
         let lower: Double
     }
 
-    static func movingAverage(candles: [Candle], period: Int) -> [Point] {
+    static func movingAverage(candles: [Candle], period: Int, of value: (Candle) -> Double = \.close) -> [Point] {
         guard period > 0, candles.count >= period else { return [] }
         return ((period - 1)..<candles.count).map { i in
             let slice = candles[(i - period + 1)...i]
-            let avg = slice.reduce(0.0) { $0 + $1.close } / Double(period)
+            let avg = slice.reduce(0.0) { $0 + value($1) } / Double(period)
             return Point(index: i, value: avg)
         }
     }

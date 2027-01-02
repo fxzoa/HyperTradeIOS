@@ -66,17 +66,10 @@ public enum TrimNumberFormatter {
         formatGrouped(value, maxDecimals: decimals)
     }
 
-    /// Price in position and order lists: at most 5 digits in total and at most 4 after the point.
-    /// An integer part longer than 5 digits is shown whole.
-    public static func formatLedgerPrice(_ value: Double) -> String {
-        formatPriceGrouped(value, decimals: headerPriceDecimals(for: value))
-    }
-
-    public static func formatChartPrice(_ value: Double, decimals: Int = 5) -> String {
-        if abs(value) >= 100 {
-            return formatInteger(value)
-        }
-        return formatPriceGrouped(value, decimals: decimals)
+    /// Prices on the chart, the pair header and the position and order lists: at most 5 digits
+    /// in total and at most 4 after the point. An integer part longer than 5 digits is shown whole.
+    public static func formatFiveDigitPrice(_ value: Double) -> String {
+        formatPriceGrouped(value, decimals: fiveDigitDecimals(for: value))
     }
 
     public static func formatSize(_ value: Double, maxDecimals: Int = 5) -> String {
@@ -198,7 +191,7 @@ public enum TrimNumberFormatter {
         return min(sigDecimals, maxDecimals)
     }
 
-    public static func headerPriceDecimals(for price: Double) -> Int {
+    private static func fiveDigitDecimals(for price: Double) -> Int {
         let absPrice = abs(price)
         guard absPrice.isFinite, absPrice >= 1 else { return 4 }
         let integerDigits = Int(floor(log10(absPrice))) + 1

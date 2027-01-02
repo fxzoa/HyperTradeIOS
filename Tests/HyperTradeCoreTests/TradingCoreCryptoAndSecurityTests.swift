@@ -23,9 +23,9 @@ final class TradingCoreCryptoAndSecurityTests: XCTestCase {
         XCTAssertEqual(TrimNumberFormatter.formatIntegerUSDC(3842.76), "$3,843")
         XCTAssertEqual(TrimNumberFormatter.formatSignedIntegerUSDC(2991.16), "+$2,991")
         XCTAssertEqual(TrimNumberFormatter.formatSignedIntegerUSDC(-159.66), "-$160")
-        XCTAssertEqual(TrimNumberFormatter.formatChartPrice(94281.8, decimals: 1), "94,282")
-        XCTAssertEqual(TrimNumberFormatter.formatChartPrice(100.0, decimals: 2), "100")
-        XCTAssertEqual(TrimNumberFormatter.formatChartPrice(4.75435, decimals: 5), "4.75435")
+        XCTAssertEqual(TrimNumberFormatter.formatFiveDigitPrice(94281.8), "94,282")
+        XCTAssertEqual(TrimNumberFormatter.formatFiveDigitPrice(100.0), "100")
+        XCTAssertEqual(TrimNumberFormatter.formatFiveDigitPrice(4.75435), "4.7543")
     }
 
     func testWalletProfileStoreKeepsSecretOutOfMetadata() throws {

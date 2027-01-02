@@ -153,7 +153,7 @@ struct PairHeaderView<TrailingContent: View>: View {
                 .fixedSize(horizontal: true, vertical: false)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: TrimNumberFormatter.headerPriceDecimals(for: store.activeTicker.markPrice)))
+                    Text(TrimNumberFormatter.formatFiveDigitPrice(store.activeTicker.markPrice))
                         .font(.system(size: 14, weight: .semibold))
                         .tabularNumber()
                         .lineLimit(1)

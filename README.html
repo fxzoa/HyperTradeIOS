@@ -434,10 +434,10 @@
         <div class="card">
           <h3>マーケット画面（<code>MarketsView</code>）</h3>
           <ul>
-            <li>ローソク足 / 平均足・出来高・ボリンジャーバンド（20SMA 中央線）</li>
+            <li>ローソク足 / 平均足・出来高（5本平均の折れ線付き）・移動平均 MA(7)（紫）・ボリンジャーバンド（20SMA 中央線、黄）</li>
             <li>チャート拡大・縮小（ピンチ操作と虫眼鏡ボタン、表示本数 20〜500、本数は保存）</li>
             <li>銘柄選択のタブは <code>お気に入り</code> → <code>すべて</code> → カテゴリの順</li>
-            <li>時間足切替（<code>5m</code>〜<code>1W</code>）、100ドル以上は整数表示</li>
+            <li>時間足切替（<code>5m</code>〜<code>1M</code>）、価格は整数・小数合わせて最大 5 桁、小数は最大 4 桁</li>
             <li>資金調達率バー（1時間ごとの実データ。<code>1H</code>=過去24時間 / <code>8H</code>=過去3日 / <code>1D</code>=過去7日、X軸 JST・Y軸 %）</li>
           </ul>
         </div>
@@ -454,7 +454,7 @@
           <h3>一覧・アカウント（<code>SharedLedgerView</code>）</h3>
           <ul>
             <li>タブ順: <code>ポジション</code> → <code>Orders</code> → <code>Trades</code> → <code>Funds</code> → <code>注文履歴</code> → <code>残高</code></li>
-            <li>損益・価値・証拠金・資金調達額は整数のみ表示（3桁区切り）</li>
+            <li>損益・価値・証拠金・資金調達額・利用可能残高は整数のみ表示（3桁区切り）</li>
             <li>成行決済・ドテン確認アラート、<code>+/-</code> ステッパー付き指値決済・ストップ（固定値、価格に追従しない）シート</li>
             <li>注文の取消は対象内容を表示する確認シートを経由（設定の「キャンセル確認」で ON / OFF、既定 ON。すべて取消にも適用）</li>
             <li>一覧の価格は整数・小数合わせて最大 5 桁、小数は最大 4 桁（整数部が 5 桁を超える場合は整数部をすべて表示）</li>
@@ -736,7 +736,7 @@
         </div>
         <div class="card">
           <h3><code>TrimNumberFormatter.swift</code></h3>
-          <p>末尾ゼロ除去、整数 USDC 表記（損益・証拠金・価値・資金調達額）、100ドル以上整数丸め（チャート価格）、一覧価格の最大 5 桁表示。</p>
+          <p>末尾ゼロ除去、整数 USDC 表記（損益・証拠金・価値・資金調達額）、チャート・ヘッダー・一覧の価格の最大 5 桁表示。</p>
         </div>
         <div class="card">
           <h3><code>L10n.swift</code> / <code>DesignTokens.swift</code></h3>

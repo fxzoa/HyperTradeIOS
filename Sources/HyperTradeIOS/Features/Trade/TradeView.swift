@@ -115,7 +115,7 @@ struct TradeView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(DesignTokens.textSecondary)
             Spacer()
-            Text("\(TrimNumberFormatter.formatUSDC(store.account.availableUSDC, maxDecimals: 2, withSymbol: false)) USDC")
+            Text("\(TrimNumberFormatter.formatIntegerUSDC(store.account.availableUSDC, withSymbol: false)) USDC")
                 .font(.system(size: 11, weight: .medium))
                 .tabularNumber()
                 .foregroundStyle(store.account.availableUSDC > 0 ? DesignTokens.textPrimary : DesignTokens.accentCoral)
@@ -269,7 +269,7 @@ struct TradeView: View {
 
     private var orderSummarySection: some View {
         let value = max(0, TrimNumberFormatter.parseGrouped(store.orderDraft.sizeText))
-        let margin = store.activePosition.map { TrimNumberFormatter.formatUSDC(value / Double(max($0.leverage, 1))) } ?? "—"
+        let margin = store.activePosition.map { TrimNumberFormatter.formatIntegerUSDC(value / Double(max($0.leverage, 1))) } ?? "—"
 
         return VStack(spacing: 4) {
             // The exchange computes the liquidation price from leverage and margin that a new order does not know.

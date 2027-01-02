@@ -46,7 +46,7 @@ struct CandlestickChartCard: View {
 
                 Spacer()
                 zoomControls(shown: displayCandles.count, available: series.count)
-                Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
+                Text(TrimNumberFormatter.formatFiveDigitPrice(store.activeTicker.markPrice))
                     .font(.system(size: 13, weight: .bold))
                     .tabularNumber()
                     .foregroundStyle(DesignTokens.accentTeal)
@@ -73,29 +73,8 @@ struct CandlestickChartCard: View {
 
                     Divider().frame(height: 14).background(DesignTokens.border)
 
-                    Button {
-                        store.showMA.toggle()
-                    } label: {
-                        Text("MA")
-                            .font(.system(size: 11, weight: store.showMA ? .bold : .medium))
-                            .foregroundStyle(store.showMA ? DesignTokens.accentAmber : DesignTokens.textSecondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(store.showMA ? DesignTokens.accentAmber.opacity(0.18) : DesignTokens.surfaceInput)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                    }
-
-                    Button {
-                        store.showBB.toggle()
-                    } label: {
-                        Text("BB")
-                            .font(.system(size: 11, weight: store.showBB ? .bold : .medium))
-                            .foregroundStyle(store.showBB ? DesignTokens.accentBlue : DesignTokens.textSecondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(store.showBB ? DesignTokens.accentBlue.opacity(0.18) : DesignTokens.surfaceInput)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                    }
+                    indicatorToggle("MA", isOn: store.showMA, color: DesignTokens.accentPurple) { store.showMA.toggle() }
+                    indicatorToggle("BB", isOn: store.showBB, color: DesignTokens.accentYellow) { store.showBB.toggle() }
                 }
             }
 
@@ -114,7 +93,8 @@ struct CandlestickChartCard: View {
                     )
                     drawGrid(in: &context, layout: layout)
                     drawMarkLine(in: &context, layout: layout, markPrice: store.activeTicker.markPrice)
-                    drawCandlesAndVolume(in: &context, layout: layout, candles: displayCandles)
+                    drawCandles(in: &context, layout: layout, candles: displayCandles)
+                    drawVolume(in: &context, layout: layout, series: series, firstIndex: firstIndex)
                     if store.showMA {
                         drawMovingAverage(in: &context, layout: layout, series: series, firstIndex: firstIndex)
                     }
@@ -144,17 +124,17 @@ struct CandlestickChartCard: View {
                     let clampedMarkY = min(max(8, rawMarkY), max(8, chartHeight - 8))
 
                     ZStack(alignment: .trailing) {
-                        Text(TrimNumberFormatter.formatChartPrice(maxHigh, decimals: store.activeTicker.priceDecimals))
+                        Text(TrimNumberFormatter.formatFiveDigitPrice(maxHigh))
                             .foregroundStyle(DesignTokens.textSecondary)
                             .priceFlash(maxHigh, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(displayCandles.count)-high", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: 8)
 
-                        Text(TrimNumberFormatter.formatChartPrice(minLow, decimals: store.activeTicker.priceDecimals))
+                        Text(TrimNumberFormatter.formatFiveDigitPrice(minLow))
                             .foregroundStyle(DesignTokens.textSecondary)
                             .priceFlash(minLow, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(displayCandles.count)-low", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: max(20, chartHeight - 6))
 
-                        Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
+                        Text(TrimNumberFormatter.formatFiveDigitPrice(store.activeTicker.markPrice))
                             .fontWeight(.bold)
                             .foregroundStyle(DesignTokens.background)
                             .padding(.horizontal, 4)
@@ -230,6 +210,18 @@ struct CandlestickChartCard: View {
         }
     }
 
+    private func indicatorToggle(_ title: String, isOn: Bool, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: isOn ? .bold : .medium))
+                .foregroundStyle(isOn ? color : DesignTokens.textSecondary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(isOn ? color.opacity(0.18) : DesignTokens.surfaceInput)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+        }
+    }
+
     private func zoomButton(systemName: String, label: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
@@ -270,8 +262,7 @@ struct CandlestickChartCard: View {
         context.stroke(markLine, with: .color(DesignTokens.accentTeal.opacity(0.75)), style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
     }
 
-    private func drawCandlesAndVolume(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
-        let maxVol = max(candles.map(\.volume).max() ?? 1, 1)
+    private func drawCandles(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
         for (i, c) in candles.enumerated() {
             let x = layout.x(for: i)
             let yHigh = layout.y(for: c.high)
@@ -290,12 +281,52 @@ struct CandlestickChartCard: View {
             let bodyW = max(0.5, layout.stepX * 0.6)
             let rect = CGRect(x: x - bodyW / 2, y: top, width: bodyW, height: bodyH)
             context.fill(Path(rect), with: .color(color))
-
-            let vh = layout.volHeight * CGFloat(c.volume / maxVol)
-            let volW = max(0.5, layout.stepX * 0.56)
-            let vRect = CGRect(x: x - volW / 2, y: layout.size.height - vh, width: volW, height: vh)
-            context.fill(Path(vRect), with: .color(color.opacity(0.35)))
         }
+    }
+
+    /// Volume bars with their 5-candle average.
+    private func drawVolume(
+        in context: inout GraphicsContext,
+        layout: ChartCanvasLayout,
+        series: [Candle],
+        firstIndex: Int
+    ) {
+        let candles = series.dropFirst(firstIndex)
+        let average = ChartIndicators.movingAverage(candles: series, period: 5, of: \.volume)
+            .filter { $0.index >= firstIndex }
+        // The average reaches back past the first visible bar, so it can top the visible volumes.
+        let maxVol = max(candles.map(\.volume).max() ?? 1, average.map(\.value).max() ?? 1, 1)
+        let barW = max(0.5, layout.stepX * 0.56)
+
+        for (i, c) in candles.enumerated() {
+            let top = layout.volumeY(for: c.volume, maximum: maxVol)
+            let rect = CGRect(x: layout.x(for: i) - barW / 2, y: top, width: barW, height: layout.size.height - top)
+            let color = c.close >= c.open ? DesignTokens.accentTeal : DesignTokens.accentCoral
+            context.fill(Path(rect), with: .color(color.opacity(0.35)))
+        }
+
+        let line = linePath(average, layout: layout, firstIndex: firstIndex) {
+            layout.volumeY(for: $0, maximum: maxVol)
+        }
+        context.stroke(line, with: .color(DesignTokens.accentBlue), lineWidth: 1.2)
+    }
+
+    private func linePath(
+        _ points: [ChartIndicators.Point],
+        layout: ChartCanvasLayout,
+        firstIndex: Int,
+        y: (Double) -> CGFloat
+    ) -> Path {
+        var path = Path()
+        for (i, point) in points.enumerated() {
+            let position = CGPoint(x: layout.x(for: point.index - firstIndex), y: y(point.value))
+            if i == 0 {
+                path.move(to: position)
+            } else {
+                path.addLine(to: position)
+            }
+        }
+        return path
     }
 
     private func drawMovingAverage(
@@ -305,13 +336,8 @@ struct CandlestickChartCard: View {
         firstIndex: Int
     ) {
         let maPoints = ChartIndicators.movingAverage(candles: series, period: 7).filter { $0.index >= firstIndex }
-        guard let first = maPoints.first else { return }
-        var maPath = Path()
-        maPath.move(to: CGPoint(x: layout.x(for: first.index - firstIndex), y: layout.y(for: first.value)))
-        for pt in maPoints.dropFirst() {
-            maPath.addLine(to: CGPoint(x: layout.x(for: pt.index - firstIndex), y: layout.y(for: pt.value)))
-        }
-        context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
+        let path = linePath(maPoints, layout: layout, firstIndex: firstIndex) { layout.y(for: $0) }
+        context.stroke(path, with: .color(DesignTokens.accentPurple), lineWidth: 1.5)
     }
 
     private func drawBollingerBands(
@@ -336,9 +362,9 @@ struct CandlestickChartCard: View {
             middlePath.addLine(to: CGPoint(x: x, y: layout.y(for: b.middle)))
             lowerPath.addLine(to: CGPoint(x: x, y: layout.y(for: b.lower)))
         }
-        context.stroke(upperPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
-        context.stroke(middlePath, with: .color(DesignTokens.accentBlue.opacity(0.95)), style: StrokeStyle(lineWidth: 1.3, dash: [4, 2]))
-        context.stroke(lowerPath, with: .color(DesignTokens.accentBlue.opacity(0.85)), lineWidth: 1.2)
+        context.stroke(upperPath, with: .color(DesignTokens.accentYellow.opacity(0.85)), lineWidth: 1.2)
+        context.stroke(middlePath, with: .color(DesignTokens.accentYellow.opacity(0.95)), style: StrokeStyle(lineWidth: 1.3, dash: [4, 2]))
+        context.stroke(lowerPath, with: .color(DesignTokens.accentYellow.opacity(0.85)), lineWidth: 1.2)
     }
 
     private func drawOpenOrderLines(in context: inout GraphicsContext, layout: ChartCanvasLayout) {
@@ -379,5 +405,10 @@ private struct ChartCanvasLayout {
 
     func y(for price: Double) -> CGFloat {
         chartHeight * (1 - CGFloat((price - minLow) / span))
+    }
+
+    /// Volume bars grow up from the bottom edge.
+    func volumeY(for volume: Double, maximum: Double) -> CGFloat {
+        size.height - volHeight * CGFloat(volume / maximum)
     }
 }

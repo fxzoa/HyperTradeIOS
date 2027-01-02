@@ -17,6 +17,8 @@ enum DesignTokens {
     static let accentCoralMuted = dynamic(light: 0xFEE2E2, dark: 0x3A1E26)
     static let accentBlue = dynamic(light: 0x2563EB, dark: 0x60A5FA)
     static let accentAmber = Color(hex: 0xF59E0B)
+    static let accentYellow = dynamic(light: 0xCA8A04, dark: 0xFACC15)
+    static let accentPurple = dynamic(light: 0x7C3AED, dark: 0xA78BFA)
     static let disabledCTA = dynamic(light: 0xB2CEC9, dark: 0x1C3A36)
     static let priceFlashUp = Color(hex: 0xEF4444, alpha: 0.28)
     static let priceFlashDown = Color(hex: 0x3B82F6, alpha: 0.28)

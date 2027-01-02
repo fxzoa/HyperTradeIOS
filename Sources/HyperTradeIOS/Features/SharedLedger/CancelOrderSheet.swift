@@ -27,8 +27,8 @@ struct OpenOrderText {
     init(_ order: OpenOrder) {
         type = order.orderTypeLabel ?? order.type.rawValue.capitalized
         direction = order.side.isLong ? "Long" : "Short"
-        price = TrimNumberFormatter.formatLedgerPrice(order.price)
-        trigger = order.triggerPrice.map { TrimNumberFormatter.formatLedgerPrice($0) } ?? "N/A"
+        price = TrimNumberFormatter.formatFiveDigitPrice(order.price)
+        trigger = order.triggerPrice.map { TrimNumberFormatter.formatFiveDigitPrice($0) } ?? "N/A"
         // A position-wide stop reports size 0, which is not "nothing".
         size = order.size > 0 ? TrimNumberFormatter.formatSizeGrouped(order.size, maxDecimals: 5) : "—"
         value = order.size > 0

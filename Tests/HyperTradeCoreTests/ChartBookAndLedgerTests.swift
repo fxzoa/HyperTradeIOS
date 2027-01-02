@@ -100,10 +100,11 @@ final class ChartBookAndLedgerTests: XCTestCase {
         }
     }
 
-    // MARK: - Ledger prices
+    // MARK: - Prices
 
-    func testLedgerPriceShowsAtMostFiveDigitsAndFourDecimals() {
-        func text(_ value: Double) -> String { TrimNumberFormatter.formatLedgerPrice(value) }
+    func testPriceShowsAtMostFiveDigitsAndFourDecimals() {
+        func text(_ value: Double) -> String { TrimNumberFormatter.formatFiveDigitPrice(value) }
+        XCTAssertEqual(text(1492.85), "1,492.8")
         XCTAssertEqual(text(94281.8), "94,282")
         XCTAssertEqual(text(123456.7), "123,457")
         XCTAssertEqual(text(1234.567), "1,234.6")

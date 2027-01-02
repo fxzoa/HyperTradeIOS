@@ -74,7 +74,7 @@ extension SharedLedgerView {
                 let color = sideColor(isLong: item.side.isLong)
                 let timeText = ledgerTimeText(item.timestamp)
                 let typeText = item.type.rawValue.capitalized
-                let triggerText = item.triggerPrice.map { TrimNumberFormatter.formatLedgerPrice($0) } ?? "N/A"
+                let triggerText = item.triggerPrice.map { TrimNumberFormatter.formatFiveDigitPrice($0) } ?? "N/A"
                 let filledText = item.filledSize > 0 ? TrimNumberFormatter.formatSizeGrouped(item.filledSize, maxDecimals: 5) : "--"
                 let statusColor: Color = item.status == "Filled" ? DesignTokens.accentTeal : DesignTokens.textPrimary
 
@@ -91,7 +91,7 @@ extension SharedLedgerView {
                         metricCell(store.t(.time), timeText)
                         metricCell(store.t(.filterType), typeText)
                         metricCell(store.t(.direction), item.side.isLong ? "Long" : "Short", valueColor: color)
-                        metricCell(store.t(.obPrice), TrimNumberFormatter.formatLedgerPrice(item.price))
+                        metricCell(store.t(.obPrice), TrimNumberFormatter.formatFiveDigitPrice(item.price))
                         metricCell(store.t(.trigger), triggerText)
                         metricCell(store.t(.filledSize), filledText)
                         metricCell(store.t(.status), item.status, valueColor: statusColor)
