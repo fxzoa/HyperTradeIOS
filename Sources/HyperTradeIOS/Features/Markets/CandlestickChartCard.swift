@@ -263,7 +263,7 @@ struct CandlestickChartCard: View {
     private func drawOpenOrderLines(in context: inout GraphicsContext, layout: ChartCanvasLayout) {
         let orders = store.openOrders.filter { $0.baseAsset == store.activeTicker.baseAsset }
         for order in orders {
-            let y = layout.y(for: order.price)
+            let y = layout.y(for: order.triggerPrice ?? order.price)
             guard y >= 0, y <= layout.chartHeight else { continue }
             var line = Path()
             line.move(to: CGPoint(x: 0, y: y))

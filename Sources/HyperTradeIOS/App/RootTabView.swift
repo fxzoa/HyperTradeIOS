@@ -21,13 +21,27 @@ struct RootTabView: View {
                 onTapSettings: { showSettings = true }
             )
 
+            if store.isSubmitting {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(store.t(.submitting))
+                        .font(.system(size: 12, weight: .medium))
+                    Spacer()
+                }
+                .foregroundStyle(DesignTokens.textSecondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(DesignTokens.surfaceInput)
+            }
+
             if let err = store.errorMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 13))
                     Text(err)
                         .font(.system(size: 12, weight: .medium))
-                        .lineLimit(2)
+                        .lineLimit(5)
                     Spacer()
                     Button { store.clearBanner() } label: {
                         Image(systemName: "xmark").font(.system(size: 11, weight: .bold))

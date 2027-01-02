@@ -59,6 +59,9 @@ public final class TradingStore {
     public var fundingHistory: [FundingPayment] = []
     public var balances: [AssetBalance] = []
     public var account: AccountSummary
+    public var orderDraft = OrderFormDraft()
+    /// True from the moment a signed action starts until the account has been resynced.
+    public internal(set) var isSubmitting = false
 
     public let walletStore: WalletProfileStore
     public let preferencesStore: UserPreferencesStore
@@ -74,6 +77,10 @@ public final class TradingStore {
     var cachedHasPrivateKey: Bool = false
     var marketContextPollTick: Int = 0
     var consecutivePollErrors: Int = 0
+    @ObservationIgnored var lastMarketDataAt: Date?
+    @ObservationIgnored var lastAccountSyncAt: Date?
+    /// Bumped around every signed action so that an older in-flight poll result is discarded.
+    @ObservationIgnored var accountEpoch: Int = 0
     private var isLoadingPreferences: Bool = false
     private var savedFavoriteSymbols: [String]?
     private var savedLastSelectedSymbol: String?
@@ -127,6 +134,41 @@ public final class TradingStore {
             maintMarginUSDC: 0,
             unifiedLeverage: 0,
             availableUSDC: 0
+        )
+    }
+
+    /// Position on the active coin: the only known source of its leverage and margin mode.
+    public var activePosition: Position? {
+        positions.first { $0.baseAsset == activeTicker.baseAsset }
+    }
+
+    /// Size slider ceiling. Without a position the leverage is unknown, so 1x is assumed.
+    public var maxOrderUSDC: Double {
+        max(0, account.availableUSDC * Double(max(activePosition?.leverage ?? 1, 1)))
+    }
+
+    public func referencePrice(for pos: Position) -> Double? {
+        let marketMark = markets.first(where: { $0.baseAsset == pos.baseAsset })?.markPrice
+        let refPrice: Double = {
+            if let m = marketMark, m.isFinite, m > 0 { return m }
+            return pos.markPrice
+        }()
+        guard refPrice.isFinite, refPrice > 0 else { return nil }
+        return refPrice
+    }
+
+    /// The order the form currently describes, or `nil` while it is incomplete.
+    public func makeOrderRequest() -> OrderRequest? {
+        OrderRequest(
+            coin: activeTicker.baseAsset,
+            side: orderDraft.side,
+            type: orderDraft.type,
+            enteredPrice: TrimNumberFormatter.parseGrouped(orderDraft.priceText),
+            markPrice: activeTicker.markPrice,
+            notionalUSDC: TrimNumberFormatter.parseGrouped(orderDraft.sizeText),
+            reduceOnly: orderDraft.reduceOnly,
+            tif: orderDraft.tif,
+            profile: isRealMode ? walletProfile : nil
         )
     }
 
@@ -309,6 +351,9 @@ public final class TradingStore {
         let symbolChanged = activeTicker.symbol != snapshot.activeTicker.symbol
         markets = snapshot.markets
         activeTicker = snapshot.activeTicker
+        if orderDraft.pricedSymbol != activeTicker.symbol {
+            orderDraft.syncPrice(symbol: activeTicker.symbol, markPrice: activeTicker.markPrice, decimals: activeTicker.priceDecimals)
+        }
         activeTimeframe = snapshot.activeTimeframe
         let validOptions = tickOptions(for: snapshot.activeTicker)
         let isCurrentValid = validOptions.contains { abs($0 - selectedTickSize) <= max($0, selectedTickSize) * 1e-6 }

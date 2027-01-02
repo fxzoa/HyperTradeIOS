@@ -69,6 +69,10 @@ public enum L10nKey: String {
     case enterRecipientAddress, invalidAddressFormat, recipientAddress, youReceive, estimatedTime
     case walletRemovedFromKeychain, profileName, masterWalletAddress, apiAgentPrivateKey, apiAgentKeyNotice, saveToKeychainAndConnect, apiAgentKeyTitle
     case confirmMarketCloseBody, confirmReverseBody, confirmCancelAllBody
+    // Order safety and result reporting
+    case maxShort, leverageShort, worstPrice, stopDistance, transfersUnsupported, modifyUnsupported
+    case submitting, submitInProgress, syncFailed, dataStale, walletChanged, positionGone, positionChanged, stopWrongSide
+    case orderFilled, orderResting, orderCanceled, orderUnconfirmed, stopAccepted, cancelAllResult, resultUnknown, keyUnavailable
 }
 
 public enum L10n {
@@ -92,7 +96,7 @@ public enum L10n {
         .obPrice: "Price", .obSize: "Size (USDC)",
         .expandAll: "Expand All", .collapseAll: "Collapse All", .cancelAll: "Cancel All", .hideSmallBalances: "Hide Small",
         .modifyOrder: "Modify", .cancel: "Cancel", .limitClose: "Limit Close", .marketClose: "Market Close",
-        .trailingStop: "Trailing", .reversePosition: "Reverse",
+        .trailingStop: "Stop", .reversePosition: "Reverse",
         .filterType: "Type", .filterSide: "Side", .filterRole: "Role", .filterMarket: "Market",
         .market: "Market", .quantity: "Size", .pnlRoe: "PNL (ROE %)", .entryPrice: "Entry Price",
         .markPrice: "Mark Price", .positionValue: "Position Value", .margin: "Margin", .funding: "Funding",
@@ -132,7 +136,24 @@ public enum L10n {
         .apiAgentKeyTitle: "API / Agent Key (REAL)",
         .confirmMarketCloseBody: "Close %@ %@ (%@ %@ / %@) at market. Est. PnL: %@",
         .confirmReverseBody: "Reverse %@ from %@ to %@ with size %@ (%@).",
-        .confirmCancelAllBody: "Cancel all open orders (%ld)."
+        .confirmCancelAllBody: "Cancel all open orders (%ld).",
+        .maxShort: "Max", .leverageShort: "Lev.", .worstPrice: "Worst Price (IOC)",
+        .stopDistance: "Distance from Mark (%)",
+        .transfersUnsupported: "Deposits and withdrawals are not supported in this app.",
+        .modifyUnsupported: "Modifying orders is not supported. Cancel and place a new order.",
+        .submitting: "Sending…", .submitInProgress: "Another request is still being sent.",
+        .syncFailed: "Account sync failed. Positions and orders shown may be out of date.",
+        .dataStale: "Prices or positions are out of date. Nothing was sent.",
+        .walletChanged: "Account or network changed. Nothing was sent.",
+        .positionGone: "Position not found. It may have been closed or changed. Nothing was sent.",
+        .positionChanged: "Position size changed. Nothing was sent — please confirm again.",
+        .stopWrongSide: "The trigger is no longer on the loss side of the current price. Nothing was sent.",
+        .orderFilled: "Filled", .orderResting: "Order is resting on the book",
+        .orderCanceled: "Order canceled",
+        .orderUnconfirmed: "Sent, but the result is not confirmed. Check open orders and positions.",
+        .stopAccepted: "Stop order accepted", .cancelAllResult: "Canceled",
+        .resultUnknown: "Result unknown. The exchange may have received it — check orders and positions before retrying.",
+        .keyUnavailable: "The private key cannot be read, so nothing was sent. Restart the app or register the wallet again."
     ]
 
     private static let ja: [L10nKey: String] = [
@@ -147,7 +168,7 @@ public enum L10n {
         .obPrice: "価格", .obSize: "数量 (USDC)",
         .expandAll: "すべて展開", .collapseAll: "すべて閉じる", .cancelAll: "すべて取消", .hideSmallBalances: "少額を隠す",
         .modifyOrder: "注文変更", .cancel: "取消", .limitClose: "指値決済", .marketClose: "成行決済",
-        .trailingStop: "トレール", .reversePosition: "ドテン",
+        .trailingStop: "ストップ", .reversePosition: "ドテン",
         .filterType: "種類", .filterSide: "売買", .filterRole: "役割", .filterMarket: "銘柄",
         .market: "銘柄", .quantity: "数量", .pnlRoe: "損益 (ROE %)", .entryPrice: "平均建値",
         .markPrice: "マーク価格", .positionValue: "ポジション価値", .margin: "証拠金", .funding: "資金調達",
@@ -187,7 +208,24 @@ public enum L10n {
         .apiAgentKeyTitle: "API / Agent 鍵 (REAL)",
         .confirmMarketCloseBody: "%@ %@ (%@ %@ / %@) を成行で全決済します。想定損益: %@",
         .confirmReverseBody: "%@ を %@ → %@ に同数量 (%@ / %@) で反転します。",
-        .confirmCancelAllBody: "未約定の注文 %ld 件をすべて取り消します。"
+        .confirmCancelAllBody: "未約定の注文 %ld 件をすべて取り消します。",
+        .maxShort: "最大", .leverageShort: "レバ", .worstPrice: "許容価格 (IOC)",
+        .stopDistance: "現在値からの幅 (%)",
+        .transfersUnsupported: "このアプリは入金・出金に未対応です。",
+        .modifyUnsupported: "注文の変更は未対応です。取り消してから出し直してください。",
+        .submitting: "送信中…", .submitInProgress: "前の操作を送信中です。",
+        .syncFailed: "アカウントの同期に失敗しました。表示中のポジションと注文は古い可能性があります。",
+        .dataStale: "価格またはポジションが最新ではありません。何も送信していません。",
+        .walletChanged: "アカウントまたはネットワークが変わりました。何も送信していません。",
+        .positionGone: "ポジションが見つかりません。決済済みか変更された可能性があります。何も送信していません。",
+        .positionChanged: "ポジション数量が変わりました。何も送信していません。もう一度確認してください。",
+        .stopWrongSide: "トリガーが現在値の損切り側ではなくなりました。何も送信していません。",
+        .orderFilled: "約定", .orderResting: "注文は板に残っています",
+        .orderCanceled: "注文を取り消しました",
+        .orderUnconfirmed: "送信しましたが結果は未確認です。注文とポジションを確認してください。",
+        .stopAccepted: "ストップ注文を受け付けました", .cancelAllResult: "取消",
+        .resultUnknown: "結果不明。取引所に届いた可能性があります。再操作の前に注文とポジションを確認してください。",
+        .keyUnavailable: "秘密鍵を読み出せないため、何も送信していません。アプリを再起動するか、ウォレットを登録し直してください。"
     ]
 
     private static let zhHans: [L10nKey: String] = [
@@ -202,7 +240,7 @@ public enum L10n {
         .obPrice: "价格", .obSize: "数量 (USDC)",
         .expandAll: "全部展开", .collapseAll: "全部关闭", .cancelAll: "取消所有", .hideSmallBalances: "隐藏小额余额",
         .modifyOrder: "修改订单", .cancel: "取消", .limitClose: "限价 关闭", .marketClose: "市价 关闭",
-        .trailingStop: "移动止损", .reversePosition: "反手",
+        .trailingStop: "止损", .reversePosition: "反手",
         .filterType: "类型", .filterSide: "方向", .filterRole: "角色", .filterMarket: "市场",
         .market: "市场", .quantity: "数量", .pnlRoe: "盈亏 (ROE %)", .entryPrice: "开仓价格",
         .markPrice: "标记价格", .positionValue: "仓位价值", .margin: "保证金", .funding: "资金费",
@@ -242,6 +280,23 @@ public enum L10n {
         .apiAgentKeyTitle: "API / Agent 密钥 (REAL)",
         .confirmMarketCloseBody: "按市价全平 %@ %@ (%@ %@ / %@)。预计盈亏: %@",
         .confirmReverseBody: "将 %@ 从 %@ 反手至 %@，数量 %@ (%@)。",
-        .confirmCancelAllBody: "将取消全部 %ld 个未成交订单。"
+        .confirmCancelAllBody: "将取消全部 %ld 个未成交订单。",
+        .maxShort: "最大", .leverageShort: "杠杆", .worstPrice: "最差价格 (IOC)",
+        .stopDistance: "距标记价幅度 (%)",
+        .transfersUnsupported: "本应用不支持存款和提款。",
+        .modifyUnsupported: "暂不支持修改订单，请撤销后重新下单。",
+        .submitting: "发送中…", .submitInProgress: "上一个操作仍在发送中。",
+        .syncFailed: "账户同步失败。显示的持仓和订单可能不是最新的。",
+        .dataStale: "价格或持仓不是最新的。未发送任何内容。",
+        .walletChanged: "账户或网络已变更。未发送任何内容。",
+        .positionGone: "未找到持仓，可能已平仓或变化。未发送任何内容。",
+        .positionChanged: "持仓数量已变化。未发送任何内容，请重新确认。",
+        .stopWrongSide: "触发价已不在当前价格的止损一侧。未发送任何内容。",
+        .orderFilled: "已成交", .orderResting: "订单已挂单",
+        .orderCanceled: "订单已撤销",
+        .orderUnconfirmed: "已发送，但结果未确认。请检查订单和持仓。",
+        .stopAccepted: "止损单已受理", .cancelAllResult: "已撤销",
+        .resultUnknown: "结果未知。请求可能已到达交易所，重试前请检查订单和持仓。",
+        .keyUnavailable: "无法读取私钥，未发送任何内容。请重启应用或重新添加钱包。"
     ]
 }

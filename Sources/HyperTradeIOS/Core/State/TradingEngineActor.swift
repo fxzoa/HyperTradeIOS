@@ -154,7 +154,9 @@ public actor TradingEngineActor {
                 tif: incoming.tif,
                 triggerPrice: incoming.triggerPrice,
                 createdAt: incoming.createdAt,
-                exchangeOid: incoming.exchangeOid
+                exchangeOid: incoming.exchangeOid,
+                isTrigger: incoming.isTrigger,
+                orderTypeLabel: incoming.orderTypeLabel
             )
         }
 
@@ -169,6 +171,20 @@ public actor TradingEngineActor {
         } else {
             self.balances.insert(AssetBalance(asset: "USDC", total: live.accountValueUSDC, usdcValue: live.accountValueUSDC), at: 0)
         }
+        return currentSnapshot()
+    }
+
+    /// Drops everything that belongs to the previous account or network.
+    public func resetAccountData() -> TradingSnapshot {
+        positions = []
+        openOrders = []
+        orderHistory = []
+        tradeHistory = []
+        fundingHistory = []
+        balances = []
+        availableUSDC = 0
+        liveWithdrawableUSDC = nil
+        liveAccountBaselineUSDC = nil
         return currentSnapshot()
     }
 

@@ -134,10 +134,23 @@ public enum TrimNumberFormatter {
         return "\(sign)$\(format(absVal, maxDecimals: maxDecimals))"
     }
 
-    public static func parseGrouped(_ text: String) -> Double {
-        let cleaned = text
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: "")
+    /// Reads a number the user entered. A comma is never silently dropped, which would turn
+    /// "1,5" into 15: it is the decimal separator where the region uses one, and otherwise only
+    /// valid between groups of three digits. Returns 0 for anything else.
+    public static func parseGrouped(
+        _ text: String,
+        decimalSeparator: String = Locale.current.decimalSeparator ?? "."
+    ) -> Double {
+        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.contains(",") {
+            if decimalSeparator == "," {
+                cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
+            } else if cleaned.range(of: #"^-?\d{1,3}(,\d{3})+(\.\d*)?$"#, options: .regularExpression) != nil {
+                cleaned = cleaned.replacingOccurrences(of: ",", with: "")
+            } else {
+                return 0
+            }
+        }
         return Double(cleaned) ?? 0
     }
 

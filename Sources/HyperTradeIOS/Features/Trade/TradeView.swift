@@ -3,21 +3,13 @@ import SwiftUI
 struct TradeView: View {
     @Bindable var store: TradingStore
     var onTapPair: () -> Void = {}
-    @State var selectedSide: TradeSide = .short
-    @State var orderType: OrderType = .limit
-    @State private var marginMode: MarginMode = .cross
-    @State var priceText: String = ""
-    @State private var sizeText: String = "100"
-    @State private var sliderPercent: Double = 0
     @FocusState private var isSizeFocused: Bool
-    @State private var reduceOnly: Bool = false
-    @State private var tif: TimeInForce = .gtc
-    @State private var pendingOrder: PendingOrderConfirmation?
+    @State private var pendingOrder: OrderRequest?
 
-    private var maxOrderUSDC: Double {
-        let leverage = Double(max(store.activeTicker.maxLeverage, 1))
-        let base = store.account.availableUSDC
-        return max(0, base * leverage)
+    private var sliderPercent: Double {
+        guard store.maxOrderUSDC > 0 else { return 0 }
+        let size = max(0, TrimNumberFormatter.parseGrouped(store.orderDraft.sizeText))
+        return min(100, (size / store.maxOrderUSDC * 100.0).rounded())
     }
 
     private var sliderBinding: Binding<Double> {
@@ -25,9 +17,10 @@ struct TradeView: View {
             get: { sliderPercent },
             set: { newPct in
                 let clamped = min(100, max(0, newPct))
-                sliderPercent = clamped
-                let targetUSDC = maxOrderUSDC * (clamped / 100.0)
-                sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
+                // The slider position is rounded; writing it back unchanged would alter the typed size.
+                guard clamped != sliderPercent else { return }
+                let targetUSDC = store.maxOrderUSDC * (clamped / 100.0)
+                store.orderDraft.sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
             }
         )
     }
@@ -37,13 +30,10 @@ struct TradeView: View {
             VStack(spacing: 1) {
                 PairHeaderView(store: store, showStatsButton: false, onTapPair: onTapPair) {
                     HStack(spacing: 3) {
-                        pickerPill(orderType == .limit ? store.t(.limitOrder) : store.t(.marketOrder)) {
-                            orderType = orderType == .limit ? .market : .limit
+                        pickerPill(store.orderDraft.type == .limit ? store.t(.limitOrder) : store.t(.marketOrder)) {
+                            store.orderDraft.type = store.orderDraft.type == .limit ? .market : .limit
                         }
-                        pickerPill(marginMode == .cross ? store.t(.crossMargin) : store.t(.isolatedMargin)) {
-                            marginMode = marginMode == .cross ? .isolated : .cross
-                        }
-                        pickerPill("\(store.activeTicker.maxLeverage)x") {}
+                        infoPill(leverageLabel)
                     }
                 }
 
@@ -61,22 +51,11 @@ struct TradeView: View {
                     .padding(.bottom, 10)
             }
         }
-        .onAppear {
-            if priceText.isEmpty && store.activeTicker.markPrice > 0 {
-                priceText = TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)
-            }
-        }
         .onChange(of: store.activeTicker.symbol) { _, _ in
-            priceText = TrimNumberFormatter.formatPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals)
-            if sliderPercent > 0 {
-                let targetUSDC = maxOrderUSDC * (sliderPercent / 100.0)
-                sizeText = TrimNumberFormatter.format(targetUSDC, maxDecimals: 2)
-            }
+            pendingOrder = nil
         }
-        .onChange(of: store.activeTicker.markPrice) { _, newPrice in
-            if priceText.isEmpty && newPrice > 0 {
-                priceText = TrimNumberFormatter.formatPrice(newPrice, decimals: store.activeTicker.priceDecimals)
-            }
+        .onChange(of: store.walletProfile) { _, _ in
+            pendingOrder = nil
         }
         .overlay {
             if let order = pendingOrder {
@@ -85,26 +64,25 @@ struct TradeView: View {
         }
     }
 
-    private var orderEntryColumn: some View {
-        let estimate = OrderEntryEstimate(
-            priceText: priceText,
-            sizeText: sizeText,
-            fallbackPrice: store.activeTicker.markPrice,
-            maxLeverage: store.activeTicker.maxLeverage,
-            side: selectedSide
-        )
+    /// Margin mode and leverage are only known from an existing position on this coin.
+    private var leverageLabel: String {
+        guard let pos = store.activePosition else { return "\(store.t(.leverageShort)) —" }
+        let mode = pos.marginMode == .cross ? store.t(.crossMargin) : store.t(.isolatedMargin)
+        return "\(mode) \(pos.leverage)x"
+    }
 
-        return VStack(alignment: .leading, spacing: 5) {
+    private var orderEntryColumn: some View {
+        VStack(alignment: .leading, spacing: 5) {
             sideToggleRow
             availableBalanceRow
-            if orderType == .limit {
+            if store.orderDraft.type == .limit {
                 priceInputField
             }
             sizeInputField
             sizeSliderRow
             orderOptionsSection
-            orderSummarySection(estimate)
-            placeOrderButton(estimate)
+            orderSummarySection
+            placeOrderButton(store.makeOrderRequest())
         }
     }
 
@@ -134,21 +112,20 @@ struct TradeView: View {
     private static let sizeStepUSDC: Double = 200
 
     private func stepPrice(by direction: Double) {
-        let parsed = TrimNumberFormatter.parseGrouped(priceText)
+        let parsed = TrimNumberFormatter.parseGrouped(store.orderDraft.priceText)
         let base = parsed > 0 ? parsed : (store.orderBook.midPrice > 0 ? store.orderBook.midPrice : store.activeTicker.markPrice)
         guard base.isFinite, base > 0 else { return }
         let step = base * Self.priceStepRatio
         let next = max(0, base + (step * direction))
         let decimals = max(store.activeTicker.priceDecimals, store.tickDecimals(for: step))
-        priceText = TrimNumberFormatter.formatPrice(next, decimals: decimals)
+        store.orderDraft.priceText = TrimNumberFormatter.formatPrice(next, decimals: decimals)
     }
 
     private func stepSize(by direction: Double) {
         isSizeFocused = false
-        let current = max(0, TrimNumberFormatter.parseGrouped(sizeText))
+        let current = max(0, TrimNumberFormatter.parseGrouped(store.orderDraft.sizeText))
         let next = max(0, current + (Self.sizeStepUSDC * direction))
-        sizeText = TrimNumberFormatter.format(next, maxDecimals: 2)
-        sliderPercent = maxOrderUSDC > 0 ? min(100, max(0, (next / maxOrderUSDC) * 100.0)) : 0
+        store.orderDraft.sizeText = TrimNumberFormatter.format(next, maxDecimals: 2)
     }
 
     private func stepButton(systemName: String, action: @escaping () -> Void) -> some View {
@@ -167,7 +144,7 @@ struct TradeView: View {
     private var priceInputField: some View {
         HStack(spacing: 4) {
             stepButton(systemName: "minus") { stepPrice(by: -1) }
-            TextField(store.t(.priceUSDC), text: $priceText)
+            TextField(store.t(.priceUSDC), text: $store.orderDraft.priceText)
                 .keyboardType(.decimalPad)
                 .font(.system(size: 13))
                 .tabularNumber()
@@ -175,7 +152,8 @@ struct TradeView: View {
                 .multilineTextAlignment(.center)
                 .frame(minWidth: 0, maxWidth: .infinity)
             Button(store.t(.mid)) {
-                priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
+                guard store.orderBook.midPrice > 0 else { return }
+                store.orderDraft.priceText = TrimNumberFormatter.formatPrice(store.orderBook.midPrice, decimals: store.activeTicker.priceDecimals)
             }
             .font(.system(size: 10.5, weight: .semibold))
             .foregroundStyle(DesignTokens.accentTeal)
@@ -187,7 +165,7 @@ struct TradeView: View {
     private var sizeInputField: some View {
         HStack(spacing: 4) {
             stepButton(systemName: "minus") { stepSize(by: -1) }
-            TextField(store.t(.size), text: $sizeText)
+            TextField(store.t(.size), text: $store.orderDraft.sizeText)
                 .keyboardType(.decimalPad)
                 .focused($isSizeFocused)
                 .font(.system(size: 13))
@@ -195,11 +173,6 @@ struct TradeView: View {
                 .foregroundStyle(DesignTokens.textPrimary)
                 .multilineTextAlignment(.center)
                 .frame(minWidth: 0, maxWidth: .infinity)
-                .onChange(of: sizeText) { _, newValue in
-                    guard isSizeFocused else { return }
-                    let val = TrimNumberFormatter.parseGrouped(newValue)
-                    sliderPercent = maxOrderUSDC > 0 ? min(100, max(0, (val / maxOrderUSDC) * 100.0)) : 0
-                }
             Text("USDC")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(DesignTokens.textSecondary)
@@ -211,8 +184,8 @@ struct TradeView: View {
     private var sizeSliderRow: some View {
         HStack(spacing: 6) {
             Slider(value: sliderBinding, in: 0...100, step: 1)
-                .tint(selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
-                .disabled(maxOrderUSDC <= 0)
+                .tint(store.orderDraft.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                .disabled(store.maxOrderUSDC <= 0)
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 0).onChanged { _ in
                         isSizeFocused = false
@@ -228,7 +201,7 @@ struct TradeView: View {
 
     private var orderOptionsSection: some View {
         VStack(spacing: 5) {
-            Toggle(store.t(.reduceOnly), isOn: $reduceOnly)
+            Toggle(store.t(.reduceOnly), isOn: $store.orderDraft.reduceOnly)
                 .font(.system(size: 12))
                 .foregroundStyle(DesignTokens.textSecondary)
                 .tint(DesignTokens.accentTeal)
@@ -238,9 +211,15 @@ struct TradeView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
-                Menu(tif.rawValue) {
-                    ForEach(TimeInForce.allCases, id: \.self) { item in
-                        Button(item.rawValue) { tif = item }
+                Group {
+                    if store.orderDraft.type == .market {
+                        Text(TimeInForce.ioc.rawValue)
+                    } else {
+                        Menu(store.orderDraft.tif.rawValue) {
+                            ForEach(TimeInForce.allCases, id: \.self) { item in
+                                Button(item.rawValue) { store.orderDraft.tif = item }
+                            }
+                        }
                     }
                 }
                 .font(.system(size: 12, weight: .medium))
@@ -249,63 +228,53 @@ struct TradeView: View {
         }
     }
 
-    private func orderSummarySection(_ estimate: OrderEntryEstimate) -> some View {
-        VStack(spacing: 4) {
-            SummaryRow(label: store.t(.liqPrice), value: TrimNumberFormatter.formatPrice(estimate.liquidationPrice, decimals: store.activeTicker.priceDecimals), valueColor: DesignTokens.accentCoral)
-            SummaryRow(label: store.t(.orderValue), value: TrimNumberFormatter.formatUSDC(estimate.orderValueUSDC))
-            SummaryRow(label: store.t(.marginRequired), value: TrimNumberFormatter.formatUSDC(estimate.requiredMarginUSDC))
+    private var orderSummarySection: some View {
+        let value = max(0, TrimNumberFormatter.parseGrouped(store.orderDraft.sizeText))
+        let margin = store.activePosition.map { TrimNumberFormatter.formatUSDC(value / Double(max($0.leverage, 1))) } ?? "—"
+
+        return VStack(spacing: 4) {
+            // The exchange computes the liquidation price from leverage and margin that a new order does not know.
+            SummaryRow(label: store.t(.liqPrice), value: "—", valueColor: DesignTokens.textTertiary)
+            SummaryRow(label: store.t(.orderValue), value: TrimNumberFormatter.formatUSDC(value))
+            SummaryRow(label: store.t(.marginRequired), value: margin)
         }
     }
 
-    private func placeOrderButton(_ estimate: OrderEntryEstimate) -> some View {
-        Button {
+    private func placeOrderButton(_ request: OrderRequest?) -> some View {
+        let isEnabled = request != nil && !store.isSubmitting
+        return Button {
+            guard let request else { return }
             if store.settings.orderConfirm {
-                pendingOrder = PendingOrderConfirmation(
-                    symbol: store.activeTicker.symbol,
-                    side: selectedSide,
-                    type: orderType,
-                    price: estimate.price,
-                    coinSize: estimate.coinSize,
-                    orderValueUSDC: estimate.orderValueUSDC,
-                    reduceOnly: reduceOnly,
-                    tif: tif
-                )
+                pendingOrder = request
             } else {
-                store.submitOrder(
-                    side: selectedSide,
-                    type: orderType,
-                    price: estimate.price,
-                    size: estimate.coinSize,
-                    reduceOnly: reduceOnly,
-                    tif: tif
-                )
+                store.submitOrder(request)
             }
         } label: {
             Text(store.t(.placeOrder))
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(estimate.hasSize ? Color.white : DesignTokens.textSecondary)
+                .foregroundStyle(isEnabled ? Color.white : DesignTokens.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(
-                    estimate.hasSize
-                        ? (selectedSide.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
+                    isEnabled
+                        ? (store.orderDraft.side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         : DesignTokens.disabledCTA
                 )
                 .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
         }
-        .disabled(!estimate.hasSize)
+        .disabled(!isEnabled)
     }
 
     @ViewBuilder
-    private func orderConfirmationPopup(_ order: PendingOrderConfirmation) -> some View {
+    private func orderConfirmationPopup(_ order: OrderRequest) -> some View {
         let isLong = order.side.isLong
         let accentColor = isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral
         let mutedColor = isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted
         let sideLabel = isLong ? store.t(.buyLong) : store.t(.sellShort)
         let typeLabel = order.type == .limit ? store.t(.limitOrder) : store.t(.marketOrder)
-        let baseAsset = order.symbol.replacingOccurrences(of: "-USDC", with: "")
-        let sizeLabel = "\(TrimNumberFormatter.formatSize(order.coinSize, maxDecimals: 5)) \(baseAsset)"
-        let priceLabel = TrimNumberFormatter.formatPrice(order.price, decimals: store.activeTicker.priceDecimals)
+        let sizeLabel = "\(TrimNumberFormatter.formatSize(order.size, maxDecimals: 5)) \(order.coin)"
+        let priceTitle = order.type == .limit ? store.t(.obPrice) : store.t(.worstPrice)
+        let priceLabel = TrimNumberFormatter.formatPrice(order.limitPx, decimals: 6)
         let valueLabel = TrimNumberFormatter.formatIntegerUSDC(order.orderValueUSDC)
 
         ZStack {
@@ -331,10 +300,15 @@ struct TradeView: View {
                 }
 
                 VStack(spacing: 8) {
-                    confirmRow(label: order.symbol, value: sideLabel, valueColor: accentColor)
+                    confirmRow(label: "\(order.coin)-USDC", value: sideLabel, valueColor: accentColor)
                     confirmRow(label: store.t(.quantity), value: sizeLabel)
-                    confirmRow(label: store.t(.obPrice), value: priceLabel)
+                    confirmRow(label: priceTitle, value: priceLabel)
                     confirmRow(label: store.t(.orderValue), value: valueLabel)
+                    confirmRow(label: store.t(.reduceOnly), value: order.reduceOnly ? "Yes" : "No")
+                    confirmRow(label: store.t(.tif), value: order.tif.rawValue)
+                    if let network = order.network {
+                        confirmRow(label: "Network", value: network.label)
+                    }
                 }
                 .padding(10)
                 .background(DesignTokens.surfaceInput)
@@ -359,14 +333,7 @@ struct TradeView: View {
 
                     Button {
                         pendingOrder = nil
-                        store.submitOrder(
-                            side: order.side,
-                            type: order.type,
-                            price: order.price,
-                            size: order.coinSize,
-                            reduceOnly: order.reduceOnly,
-                            tif: order.tif
-                        )
+                        store.submitOrder(order)
                     } label: {
                         Text(store.t(.placeOrder))
                             .font(.system(size: 14, weight: .bold))
@@ -376,6 +343,7 @@ struct TradeView: View {
                             .background(accentColor)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                     }
+                    .disabled(store.isSubmitting)
                 }
             }
             .padding(16)
@@ -401,36 +369,4 @@ struct TradeView: View {
                 .tabularNumber()
         }
     }
-}
-
-private struct OrderEntryEstimate {
-    let price: Double
-    let orderValueUSDC: Double
-    let coinSize: Double
-    let requiredMarginUSDC: Double
-    let liquidationPrice: Double
-
-    var hasSize: Bool { orderValueUSDC > 0 }
-
-    init(priceText: String, sizeText: String, fallbackPrice: Double, maxLeverage: Int, side: TradeSide) {
-        let parsedPrice = TrimNumberFormatter.parseGrouped(priceText)
-        let resolvedPrice = parsedPrice > 0 ? parsedPrice : fallbackPrice
-        let resolvedUSDC = max(0, TrimNumberFormatter.parseGrouped(sizeText))
-        self.price = resolvedPrice
-        self.orderValueUSDC = resolvedUSDC
-        self.coinSize = resolvedPrice > 0 ? resolvedUSDC / resolvedPrice : 0
-        self.requiredMarginUSDC = resolvedUSDC / Double(max(maxLeverage, 1))
-        self.liquidationPrice = Position.estimatedLiquidationPrice(entryPrice: resolvedPrice, side: side)
-    }
-}
-
-private struct PendingOrderConfirmation {
-    let symbol: String
-    let side: TradeSide
-    let type: OrderType
-    let price: Double
-    let coinSize: Double
-    let orderValueUSDC: Double
-    let reduceOnly: Bool
-    let tif: TimeInForce
 }

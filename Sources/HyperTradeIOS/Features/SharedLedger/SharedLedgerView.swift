@@ -97,7 +97,7 @@ struct SharedLedgerView: View {
                 confirmReverseTarget = nil
             }
             Button(store.t(.reversePosition), role: .destructive) {
-                store.reversePosition(id: pos.id)
+                store.reversePosition(id: pos.id, confirmedSize: pos.size)
                 confirmReverseTarget = nil
             }
         } message: { pos in

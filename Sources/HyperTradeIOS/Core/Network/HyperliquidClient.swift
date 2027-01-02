@@ -1,7 +1,7 @@
 import Foundation
 
 /// Live Hyperliquid REST client for public market data (`candleSnapshot`, `allMids`)
-/// and read-only account queries (`clearinghouseState`, `openOrders`).
+/// and read-only account queries (`clearinghouseState`, `frontendOpenOrders`).
 public final class HyperliquidInfoClient: @unchecked Sendable {
     private let session: URLSession
 
@@ -125,7 +125,7 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         )
         async let ordersData = postJSON(
             url: network.infoURL,
-            body: ["type": "openOrders", "user": userAddress]
+            body: ["type": "frontendOpenOrders", "user": userAddress]
         )
 
         let (rawState, rawOrders) = try await (stateData, ordersData)
@@ -140,7 +140,7 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
 
         let assetPositions = (stateObj["assetPositions"] as? [[String: Any]]) ?? []
         let parsedPositions = Self.parseLivePositions(from: assetPositions, mids: mids)
-        let parsedOrders = Self.parseLiveOpenOrders(from: rawOrders)
+        let parsedOrders = try Self.parseLiveOpenOrders(from: rawOrders)
 
         return LiveAccountSnapshot(
             positions: parsedPositions,
@@ -185,9 +185,10 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         return parsedPositions
     }
 
-    private static func parseLiveOpenOrders(from rawOrders: Data) -> [OpenOrder] {
+    static func parseLiveOpenOrders(from rawOrders: Data) throws -> [OpenOrder] {
+        // An unreadable response must not be shown as "no open orders".
         guard let ordersArr = (try? JSONSerialization.jsonObject(with: rawOrders)) as? [[String: Any]] else {
-            return []
+            throw HyperliquidAPIError.decodingFailed("Expected frontendOpenOrders array")
         }
         var parsedOrders: [OpenOrder] = []
         for item in ordersArr {
@@ -198,7 +199,8 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
                 continue
             }
             let reduceOnly = (item["reduceOnly"] as? Bool) ?? false
-            let triggerPx = (item["triggerPx"] as? String).flatMap(Double.init)
+            let isTrigger = (item["isTrigger"] as? Bool) ?? false
+            let triggerPx = isTrigger ? (item["triggerPx"] as? String).flatMap(Double.init) : nil
             let oid = (item["oid"] as? NSNumber)?.int64Value
             let tsMs = (item["timestamp"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 * 1000)
             parsedOrders.append(
@@ -213,7 +215,9 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
                     tif: .gtc,
                     triggerPrice: triggerPx,
                     createdAt: Date(timeIntervalSince1970: tsMs / 1000.0),
-                    exchangeOid: oid
+                    exchangeOid: oid,
+                    isTrigger: isTrigger,
+                    orderTypeLabel: item["orderType"] as? String
                 )
             )
         }

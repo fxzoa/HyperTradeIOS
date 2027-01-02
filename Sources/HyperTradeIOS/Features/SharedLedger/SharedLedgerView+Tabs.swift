@@ -11,18 +11,27 @@ extension SharedLedgerView {
                 Button(store.t(.cancelAll)) { isConfirmingCancelAll = true }
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DesignTokens.accentCoral)
-                    .disabled(store.openOrders.isEmpty)
-                    .opacity(store.openOrders.isEmpty ? 0.4 : 1)
+                    .disabled(store.openOrders.isEmpty || store.isSubmitting)
+                    .opacity(store.openOrders.isEmpty || store.isSubmitting ? 0.4 : 1)
             }
             .padding(.horizontal, LedgerLayout.cardHorizontalPadding + 2)
+
+            if store.isRealMode && !store.openOrders.isEmpty {
+                Text(store.t(.modifyUnsupported))
+                    .font(.system(size: 11))
+                    .foregroundStyle(DesignTokens.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, LedgerLayout.cardHorizontalPadding + 2)
+            }
 
             ForEach(store.openOrders) { order in
                 let color = sideColor(isLong: order.side.isLong)
                 let timeText = ledgerTimeText(order.createdAt)
-                let typeText = order.type.rawValue.capitalized
-                let priceText = TrimNumberFormatter.formatPriceGrouped(order.price, decimals: 5)
-                let sizeText = TrimNumberFormatter.formatSizeGrouped(order.size, maxDecimals: 5)
-                let triggerText = order.triggerPrice.map { TrimNumberFormatter.formatPriceGrouped($0, decimals: 5) } ?? "N/A"
+                let typeText = order.orderTypeLabel ?? order.type.rawValue.capitalized
+                let priceText = TrimNumberFormatter.formatPriceGrouped(order.price, decimals: 6)
+                // A position-wide stop reports size 0, which is not "nothing".
+                let sizeText = order.size > 0 ? TrimNumberFormatter.formatSizeGrouped(order.size, maxDecimals: 5) : "—"
+                let triggerText = order.triggerPrice.map { TrimNumberFormatter.formatPriceGrouped($0, decimals: 6) } ?? "N/A"
 
                 collapsibleLedgerCard(
                     isExpanded: expandedOrders.contains(order.id),
@@ -40,21 +49,24 @@ extension SharedLedgerView {
                         metricCell(store.t(.obPrice), priceText)
                         metricCell(store.t(.trigger), triggerText)
                         metricCell(store.t(.quantity), sizeText)
-                        metricCell(store.t(.orderValue), usdcText(order.price * order.size))
+                        metricCell(store.t(.orderValue), order.size > 0 ? usdcText(order.price * order.size) : "—")
                         metricCell(store.t(.reduceOnly), order.reduceOnly ? "Yes" : "No")
                     },
                     footerLeading: {
-                        Button(store.t(.modifyOrder)) {
-                            modifyOrderTarget = order
+                        if !store.isRealMode {
+                            Button(store.t(.modifyOrder)) {
+                                modifyOrderTarget = order
+                            }
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(DesignTokens.accentTeal)
                         }
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(DesignTokens.accentTeal)
 
                         Button(store.t(.cancel)) {
                             store.cancelOrder(id: order.id)
                         }
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(DesignTokens.accentCoral)
+                        .disabled(store.isSubmitting)
                     }
                 )
             }

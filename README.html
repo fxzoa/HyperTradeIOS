@@ -442,7 +442,7 @@
         <div class="card">
           <h3>トレード画面（<code>TradeView</code>）</h3>
           <ul>
-            <li>上部ヘッダーに銘柄名（<code>-USDC</code> なし）と <code>Limit / Cross / Nx</code> ピル</li>
+            <li>上部ヘッダーに銘柄名（<code>-USDC</code> なし）、指値 / 成行の切替、建玉がある銘柄のみ証拠金モードとレバレッジを表示（表示のみ。なければ <code>—</code>）</li>
             <li>スライダー直接バインディングによる LOT 動的反映</li>
             <li>板情報（<code>l2Book</code>）売り・買い各 5 件・数量整数表示</li>
           </ul>
@@ -452,10 +452,24 @@
           <ul>
             <li>タブ順: <code>ポジション</code> → <code>Orders</code> → <code>Trades</code> → <code>Funds</code> → <code>注文履歴</code> → <code>残高</code></li>
             <li>損益・価値・証拠金・資金調達額は整数のみ表示（3桁区切り）</li>
-            <li>成行決済・ドテン確認アラート、<code>+/-</code> ステッパー付き編集シート</li>
+            <li>成行決済・ドテン確認アラート、<code>+/-</code> ステッパー付き指値決済・ストップ（固定値、価格に追従しない）シート</li>
           </ul>
         </div>
       </div>
+
+      <h3>実注文の安全仕様</h3>
+      <ul>
+        <li>成行は、現在値にスリッページ（既定 1%）を加えた <code>IOC</code> 指値として署名します。確認画面の「許容価格」がその値です。</li>
+        <li>確認画面の内容（銘柄・数量・価格・決済のみ・TIF・ネットワーク）をそのまま送信し、アカウントや接続先が変わった場合は送信しません。</li>
+        <li>署名を伴う操作は同時に 1 件だけです。ポジションと注文の再同期が終わるまで次の操作を受け付けません。</li>
+        <li>取引所の <code>statuses</code> を確認し、拒否は失敗として表示します。応答が得られない場合は「結果不明」と表示します。</li>
+        <li>価格が 20 秒以上届いていない場合は、新規の成行注文を送りません。ドテンは価格と建玉の両方が最新のときだけ送ります。</li>
+        <li>新規注文の清算価格は計算できないため <code>—</code> です。サイズスライダーの上限は、建玉がある銘柄はそのレバレッジ、ない銘柄は 1 倍で計算します。</li>
+        <li>実アカウントの注文変更は未対応です（公式ドキュメントに <code>modify</code> の応答形式がないため）。取り消して出し直します。</li>
+        <li>入金・出金は未対応です。証拠金モードとレバレッジの変更は Hyperliquid 側で行います。</li>
+        <li>ウォレットが登録済みで秘密鍵を読み出せない場合は、注文操作を模擬処理に回さず、エラーを表示して何も送りません。</li>
+        <li>数値入力のカンマは、地域設定が小数点カンマなら小数点、それ以外は 3 桁区切りの位置でのみ有効です（<code>1,5</code> を 15 とは読みません）。</li>
+      </ul>
     </section>
 
     <!-- 02. Architecture Diagrams -->
@@ -535,7 +549,7 @@
           <text x="910" y="181" font-size="11" fill="#475569">参照系 JSON API</text>
           <rect x="898" y="200" width="154" height="42" rx="6" fill="#ffffff" stroke="#cbd5e1" />
           <text x="910" y="218" font-size="12" font-weight="700" fill="#b45309">HTTPS /exchange</text>
-          <text x="910" y="233" font-size="11" fill="#475569">署名済み発注・変更・取消</text>
+          <text x="910" y="233" font-size="11" fill="#475569">署名済み発注・取消</text>
 
           <!-- Arrows -->
           <line x1="262" y1="100" x2="316" y2="100" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-teal)" marker-start="url(#arr-teal)" />
@@ -766,14 +780,14 @@
             </tr>
             <tr>
               <td>REST POST</td>
-              <td><code>/info</code> (<code>clearinghouseState</code> / <code>openOrders</code>)</td>
+              <td><code>/info</code> (<code>clearinghouseState</code> / <code>frontendOpenOrders</code>)</td>
               <td>5 秒周期ポーリングおよび起動時にポジション・証拠金・出金可能残高・未約定注文を同期。</td>
               <td><span class="status-pill status-active">実装済</span></td>
             </tr>
             <tr>
               <td>REST POST</td>
-              <td><code>/exchange</code> (<code>placeOrder</code> / <code>modifyOrder</code> / <code>cancelOrder</code>)</td>
-              <td><code>HyperliquidExchangeSigner</code> で EIP-712 署名した注文送信・変更・取消。</td>
+              <td><code>/exchange</code> (<code>order</code> / <code>cancel</code>)</td>
+              <td><code>HyperliquidExchangeSigner</code> で EIP-712 署名した注文送信・取消。注文ごとの <code>statuses</code> を判定。</td>
               <td><span class="status-pill status-optional">P256K実装済</span></td>
             </tr>
           </tbody>

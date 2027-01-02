@@ -48,8 +48,7 @@ public final class HyperliquidWebSocket: @unchecked Sendable {
                     self.lock.unlock()
 
                     task.resume()
-                    continuation.yield(.status(.connected))
-                    attempt = 0
+                    var hasReceivedData = false
 
                     // Subscribe to allMids and active coin l2Book
                     let allMidsSub = #"{"method":"subscribe","subscription":{"type":"allMids"}}"#
@@ -75,6 +74,12 @@ public final class HyperliquidWebSocket: @unchecked Sendable {
                         do {
                             let message = try await task.receive()
                             if let event = Self.parse(message: message) {
+                                // `resume()` only starts the handshake; data is the proof of a connection.
+                                if !hasReceivedData {
+                                    hasReceivedData = true
+                                    attempt = 0
+                                    continuation.yield(.status(.connected))
+                                }
                                 continuation.yield(event)
                             }
                         } catch {

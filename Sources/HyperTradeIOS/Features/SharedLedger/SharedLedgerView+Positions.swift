@@ -166,6 +166,7 @@ extension SharedLedgerView {
                             }
                         }
                     }
+                    .disabled(store.isSubmitting)
                 }
             }
             .padding(.horizontal, 8)

@@ -25,6 +25,14 @@ struct TopPersistentBar: View {
 
             Spacer()
 
+            if let network = store.walletProfile?.network {
+                Text(network.label)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(network == .mainnet ? DesignTokens.textPrimary : DesignTokens.accentAmber)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+
             Text(statusText)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(statusColor)
@@ -152,7 +160,7 @@ struct PairHeaderView<TrailingContent: View>: View {
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(DesignTokens.textPrimary)
                         .priceFlash(store.activeTicker.markPrice, identity: store.activeTicker.symbol)
-                    Text("\(store.activeTicker.maxLeverage)x")
+                    Text("\(store.t(.maxShort)) \(store.activeTicker.maxLeverage)x")
                         .font(.system(size: 11, weight: .medium))
                         .lineLimit(1)
                         .foregroundStyle(DesignTokens.accentTeal)

@@ -6,13 +6,17 @@ struct TrailingStopSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var callbackText: String = "1.5"
 
-    private var parsedPct: Double { Double(callbackText) ?? 0 }
+    /// The position as it is now; `position` is only the copy taken when the sheet opened.
+    private var livePosition: Position? { store.positions.first { $0.id == position.id } }
+    private var parsedPct: Double { TrimNumberFormatter.parseGrouped(callbackText) }
     private var estTriggerPx: Double {
-        position.side.isLong
-            ? position.markPrice * (1.0 - parsedPct / 100.0)
-            : position.markPrice * (1.0 + parsedPct / 100.0)
+        let pos = livePosition ?? position
+        let refPrice = store.referencePrice(for: pos) ?? 0
+        return pos.side.isLong
+            ? refPrice * (1.0 - parsedPct / 100.0)
+            : refPrice * (1.0 + parsedPct / 100.0)
     }
-    private var isValid: Bool { parsedPct > 0 && parsedPct < 50 }
+    private var isValid: Bool { parsedPct > 0 && parsedPct < 50 && livePosition != nil && !store.isSubmitting }
 
     var body: some View {
         NavigationStack {
@@ -20,7 +24,7 @@ struct TrailingStopSheet: View {
                 VStack(spacing: 14) {
                     VStack(spacing: 12) {
                         StepperInputCard(
-                            title: "Callback %",
+                            title: store.t(.stopDistance),
                             unit: "%",
                             text: $callbackText,
                             step: 0.5,
@@ -44,8 +48,14 @@ struct TrailingStopSheet: View {
                     .padding(12)
                     .tradingCardStyle()
 
+                    if livePosition == nil {
+                        Text(store.t(.positionGone))
+                            .font(.system(size: 13))
+                            .foregroundStyle(DesignTokens.accentCoral)
+                    }
+
                     SheetPrimaryButton(title: store.t(.trailingStop), isEnabled: isValid) {
-                        store.setTrailingStop(id: position.id, callbackPercent: parsedPct)
+                        store.placeStopOrder(id: position.id, triggerPx: estTriggerPx, callbackPercent: parsedPct)
                         dismiss()
                     }
                 }
@@ -85,7 +95,7 @@ struct ModifyOrderSheet: View {
                             unit: "USDC",
                             text: $priceText,
                             step: autoPriceStep(for: order.price),
-                            maxDecimals: 5,
+                            maxDecimals: 6,
                             minValue: 0
                         )
 
@@ -131,7 +141,7 @@ struct ModifyOrderSheet: View {
                 }
             }
             .onAppear {
-                priceText = TrimNumberFormatter.formatPrice(order.price, decimals: 5)
+                priceText = TrimNumberFormatter.formatPrice(order.price, decimals: 6)
                 sizeText = TrimNumberFormatter.formatSize(order.size, maxDecimals: 5)
             }
         }

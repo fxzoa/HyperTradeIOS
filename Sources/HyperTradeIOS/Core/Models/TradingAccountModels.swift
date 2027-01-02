@@ -54,10 +54,6 @@ public struct Position: Identifiable, Codable, Sendable, Equatable {
     public var roePercent: Double {
         (unrealizedPnL / max(marginUSDC, 0.0001)) * 100.0
     }
-
-    public static func estimatedLiquidationPrice(entryPrice: Double, side: TradeSide) -> Double {
-        side.isLong ? entryPrice * 0.72 : entryPrice * 1.35
-    }
 }
 
 public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
@@ -73,6 +69,10 @@ public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
     public let triggerPrice: Double?
     public let createdAt: Date
     public let exchangeOid: Int64?
+    /// Stop / take-profit order resting off the book until `triggerPrice` is reached.
+    public let isTrigger: Bool
+    /// Order type as the exchange names it, e.g. "Stop Market".
+    public let orderTypeLabel: String?
 
     public init(
         id: UUID = UUID(),
@@ -86,7 +86,9 @@ public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
         tif: TimeInForce = .gtc,
         triggerPrice: Double? = nil,
         createdAt: Date = .now,
-        exchangeOid: Int64? = nil
+        exchangeOid: Int64? = nil,
+        isTrigger: Bool = false,
+        orderTypeLabel: String? = nil
     ) {
         self.id = id
         self.symbol = symbol
@@ -100,6 +102,8 @@ public struct OpenOrder: Identifiable, Codable, Sendable, Equatable {
         self.triggerPrice = triggerPrice
         self.createdAt = createdAt
         self.exchangeOid = exchangeOid
+        self.isTrigger = isTrigger
+        self.orderTypeLabel = orderTypeLabel
     }
 }
 

@@ -85,8 +85,8 @@ extension TradeView {
 
     func orderBookRow(_ level: OrderBookLevel, decimals: Int) -> some View {
         Button {
-            orderType = .limit
-            priceText = TrimNumberFormatter.formatPrice(level.price, decimals: decimals)
+            store.orderDraft.type = .limit
+            store.orderDraft.priceText = TrimNumberFormatter.formatPrice(level.price, decimals: decimals)
         } label: {
             ZStack(alignment: .trailing) {
                 GeometryReader { geo in
@@ -119,24 +119,37 @@ extension TradeView {
 
     func sideSegment(_ side: TradeSide, _ title: String) -> some View {
         Button {
-            selectedSide = side
+            store.orderDraft.side = side
         } label: {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(
-                    selectedSide == side
+                    store.orderDraft.side == side
                         ? (side.isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral)
                         : DesignTokens.textSecondary
                 )
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7)
                 .background(
-                    selectedSide == side
+                    store.orderDraft.side == side
                         ? (side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
                         : .clear
                 )
                 .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
         }
+    }
+
+    /// Same look as `pickerPill` without the chevron: a value, not a control.
+    func infoPill(_ title: String) -> some View {
+        Text(title)
+            .lineLimit(1)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(DesignTokens.textSecondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .background(DesignTokens.surfaceInput)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .fixedSize(horizontal: true, vertical: false)
     }
 
     func pickerPill(_ title: String, action: @escaping () -> Void) -> some View {

@@ -7,14 +7,17 @@ struct LimitCloseSheet: View {
     @State private var priceText: String = ""
     @State private var sizeText: String = ""
 
+    /// The position as it is now; `position` is only the copy taken when the sheet opened.
+    private var livePosition: Position? { store.positions.first { $0.id == position.id } }
+    private var current: Position { livePosition ?? position }
     private var parsedPrice: Double { TrimNumberFormatter.parseGrouped(priceText) }
     private var parsedSize: Double { TrimNumberFormatter.parseGrouped(sizeText) }
     private var estValue: Double { parsedPrice * parsedSize }
     private var estPnL: Double {
-        let diff = position.side.isLong ? (parsedPrice - position.entryPrice) : (position.entryPrice - parsedPrice)
+        let diff = current.side.isLong ? (parsedPrice - current.entryPrice) : (current.entryPrice - parsedPrice)
         return diff * parsedSize
     }
-    private var isValid: Bool { parsedPrice > 0 && parsedSize > 0 }
+    private var isValid: Bool { parsedPrice > 0 && parsedSize > 0 && livePosition != nil && !store.isSubmitting }
 
     var body: some View {
         NavigationStack {
@@ -39,12 +42,12 @@ struct LimitCloseSheet: View {
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text("\(store.t(.markPrice)) \(TrimNumberFormatter.formatPriceGrouped(position.markPrice, decimals: 5))")
+                            Text("\(store.t(.markPrice)) \(TrimNumberFormatter.formatPriceGrouped(current.markPrice, decimals: 6))")
                                 .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textSecondary)
-                                .priceFlash(position.markPrice, identity: position.id.uuidString)
-                            Text("\(store.t(.quantity)) \(TrimNumberFormatter.formatSizeGrouped(position.size)) \(position.baseAsset)")
+                                .priceFlash(current.markPrice, identity: position.id.uuidString)
+                            Text("\(store.t(.quantity)) \(TrimNumberFormatter.formatSizeGrouped(current.size)) \(position.baseAsset)")
                                 .font(.system(size: 12))
                                 .tabularNumber()
                                 .foregroundStyle(DesignTokens.textPrimary)
@@ -60,11 +63,11 @@ struct LimitCloseSheet: View {
                             unit: "USDC",
                             text: $priceText,
                             step: autoPriceStep(for: position.markPrice),
-                            maxDecimals: 5,
+                            maxDecimals: 6,
                             minValue: 0,
                             quickActionTitle: store.t(.mid)
                         ) {
-                            priceText = TrimNumberFormatter.formatPrice(position.markPrice, decimals: 5)
+                            priceText = TrimNumberFormatter.formatPrice(current.markPrice, decimals: 6)
                         }
 
                         StepperInputCard(
@@ -74,17 +77,17 @@ struct LimitCloseSheet: View {
                             step: autoSizeStep(for: position.size),
                             maxDecimals: 5,
                             minValue: 0,
-                            maxValue: position.size,
+                            maxValue: current.size,
                             quickActionTitle: "MAX"
                         ) {
-                            sizeText = TrimNumberFormatter.formatSize(position.size, maxDecimals: 5)
+                            sizeText = TrimNumberFormatter.formatSize(current.size, maxDecimals: 5)
                         }
 
                         // Quick percentage selector
                         HStack(spacing: 8) {
                             ForEach([25, 50, 75, 100], id: \.self) { pct in
                                 Button {
-                                    let val = position.size * (Double(pct) / 100.0)
+                                    let val = current.size * (Double(pct) / 100.0)
                                     sizeText = TrimNumberFormatter.formatSize(val, maxDecimals: 5)
                                 } label: {
                                     Text("\(pct)%")
@@ -126,6 +129,12 @@ struct LimitCloseSheet: View {
                     .padding(12)
                     .tradingCardStyle()
 
+                    if livePosition == nil {
+                        Text(store.t(.positionGone))
+                            .font(.system(size: 13))
+                            .foregroundStyle(DesignTokens.accentCoral)
+                    }
+
                     SheetPrimaryButton(title: store.t(.limitClose), isEnabled: isValid) {
                         store.limitClosePosition(id: position.id, price: parsedPrice, size: parsedSize)
                         dismiss()
@@ -143,8 +152,8 @@ struct LimitCloseSheet: View {
                 }
             }
             .onAppear {
-                priceText = TrimNumberFormatter.formatPrice(position.markPrice, decimals: 5)
-                sizeText = TrimNumberFormatter.formatSize(position.size, maxDecimals: 5)
+                priceText = TrimNumberFormatter.formatPrice(current.markPrice, decimals: 6)
+                sizeText = TrimNumberFormatter.formatSize(current.size, maxDecimals: 5)
             }
         }
     }

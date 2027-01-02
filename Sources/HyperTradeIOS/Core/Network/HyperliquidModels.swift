@@ -17,6 +17,16 @@ public enum HyperliquidAPIError: LocalizedError, Sendable {
     }
 }
 
+/// What the exchange reported for the single order or cancel in a request.
+public enum ExchangeOrderOutcome: Sendable, Equatable {
+    case resting(oid: Int64)
+    case filled(totalSz: Double, avgPx: Double)
+    /// A cancel was accepted.
+    case success
+    /// Accepted at the top level, but the response does not say what happened to the order.
+    case unconfirmed
+}
+
 /// Optional L1 action signer contract aligned with Hyperliquid `/exchange`.
 /// Attach a concrete signer (secp256k1 + Keccak256 + MessagePack EIP-712 phantomAgent)
 /// in the iOS Xcode target to broadcast live signed orders.
@@ -30,14 +40,14 @@ public protocol HyperliquidExchangeSigning: Sendable {
         sz: Double,
         reduceOnly: Bool,
         tif: TimeInForce
-    ) async throws
+    ) async throws -> ExchangeOrderOutcome
 
     func cancelOrder(
         profile: WalletProfile,
         privateKey: String,
         coin: String,
         oid: Int64
-    ) async throws
+    ) async throws -> ExchangeOrderOutcome
 
     func modifyOrder(
         profile: WalletProfile,
@@ -49,7 +59,7 @@ public protocol HyperliquidExchangeSigning: Sendable {
         sz: Double,
         reduceOnly: Bool,
         tif: TimeInForce
-    ) async throws
+    ) async throws -> ExchangeOrderOutcome
 
     func placeTriggerStopOrder(
         profile: WalletProfile,
@@ -59,7 +69,7 @@ public protocol HyperliquidExchangeSigning: Sendable {
         triggerPx: Double,
         sz: Double,
         reduceOnly: Bool
-    ) async throws
+    ) async throws -> ExchangeOrderOutcome
 }
 
 public struct LiveAccountSnapshot: Sendable {

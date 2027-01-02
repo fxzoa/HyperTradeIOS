@@ -65,6 +65,8 @@ struct AccountView: View {
                             .background(DesignTokens.accentTeal)
                             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.controlRadius))
                     }
+                    .disabled(true)
+                    .opacity(0.4)
 
                     Button {
                         showWithdrawSheet = true
@@ -81,8 +83,15 @@ struct AccountView: View {
                                     .stroke(DesignTokens.border, lineWidth: 1)
                             )
                     }
+                    .disabled(true)
+                    .opacity(0.4)
                 }
                 .padding(.horizontal, 12)
+
+                Text(store.t(.transfersUnsupported))
+                    .font(.system(size: 12))
+                    .foregroundStyle(DesignTokens.textSecondary)
+                    .padding(.horizontal, 12)
             }
         }
         .sheet(isPresented: $showWithdrawSheet) {

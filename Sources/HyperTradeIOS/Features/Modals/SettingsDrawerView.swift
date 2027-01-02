@@ -8,20 +8,16 @@ struct SettingsDrawerView: View {
         NavigationStack {
             List {
                 Section(store.t(.settingsTrading)) {
-                    Toggle(store.t(.keepAlive), isOn: $store.settings.keepAlive)
                     Toggle(store.t(.orderConfirm), isOn: $store.settings.orderConfirm)
-                    Toggle(store.t(.closeConfirm), isOn: $store.settings.closeConfirm)
                     Toggle(store.t(.reverseConfirm), isOn: $store.settings.reverseConfirm)
                 }
 
                 Section(store.t(.settingsOrderBook)) {
-                    Toggle(store.t(.clickBookSetSize), isOn: $store.settings.clickBookSetSize)
                     Toggle(store.t(.animateBook), isOn: $store.settings.animateBook)
                 }
 
                 Section(store.t(.settingsDisplay)) {
                     Toggle(store.t(.showChartTrades), isOn: $store.settings.showChartTrades)
-                    Toggle(store.t(.showPnl), isOn: $store.settings.showPnl)
                 }
 
                 Section(store.t(.settingsNotifications)) {

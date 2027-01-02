@@ -160,7 +160,8 @@ extension TradingEngineActor {
             size: abs(pos.size),
             reduceOnly: true,
             tif: .gtc,
-            triggerPrice: triggerPx
+            triggerPrice: triggerPx,
+            isTrigger: true
         )
         openOrders.insert(order, at: 0)
         return currentSnapshot()
@@ -190,7 +191,6 @@ extension TradingEngineActor {
             OrderHistoryItem(baseAsset: pos.baseAsset, side: opposite, type: .market, price: pos.markPrice, filledSize: pos.size * 2, status: "Filled"),
             at: 0
         )
-        let liq = Position.estimatedLiquidationPrice(entryPrice: pos.markPrice, side: opposite)
         positions.insert(
             Position(
                 symbol: pos.symbol,
@@ -201,7 +201,7 @@ extension TradingEngineActor {
                 size: pos.size,
                 entryPrice: pos.markPrice,
                 markPrice: pos.markPrice,
-                liquidationPrice: liq,
+                liquidationPrice: 0,
                 fundingPaidUSDC: 0
             ),
             at: idx
@@ -228,7 +228,6 @@ extension TradingEngineActor {
             positions[idx].entryPrice = weightedEntry
             positions[idx].markPrice = fill.price
         } else {
-            let liq = Position.estimatedLiquidationPrice(entryPrice: fill.price, side: fill.side)
             positions.insert(
                 Position(
                     symbol: fill.symbol,
@@ -238,7 +237,7 @@ extension TradingEngineActor {
                     size: fill.size,
                     entryPrice: fill.price,
                     markPrice: fill.price,
-                    liquidationPrice: liq,
+                    liquidationPrice: 0,
                     fundingPaidUSDC: 0
                 ),
                 at: 0
