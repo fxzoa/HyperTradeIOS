@@ -23,7 +23,7 @@ public actor TradingEngineActor {
     var activeTimeframe: String = "1H"
     var orderBook: OrderBookSnapshot
     var rawOrderBook: OrderBookSnapshot?
-    var candleBuffer = RingBuffer<Candle>(capacity: 120)
+    var candleBuffer = RingBuffer<Candle>(capacity: ChartZoom.maximumCandles)
     var tickBuffer = RingBuffer<Double>(capacity: 512)
     var fundingPoints: [FundingPoint]
     var positions: [Position]

@@ -84,9 +84,15 @@ struct TradeView: View {
             sideToggleRow
             availableBalanceRow
             if store.orderDraft.type == .limit {
-                priceInputField
+                VStack(spacing: 1) {
+                    priceInputField
+                    largeStepLinks { stepPrice(by: $0) }
+                }
             }
-            sizeInputField
+            VStack(spacing: 1) {
+                sizeInputField
+                largeStepLinks { stepSize(by: $0) }
+            }
             sizeSliderRow
             orderOptionsSection
             orderSummarySection
@@ -118,6 +124,7 @@ struct TradeView: View {
 
     private static let priceStepRatio: Double = 0.002
     private static let sizeStepUSDC: Double = 200
+    private static let largeStepMultiplier: Double = 5
 
     private func stepPrice(by direction: Double) {
         let parsed = TrimNumberFormatter.parseGrouped(store.orderDraft.priceText)
@@ -145,6 +152,30 @@ struct TradeView: View {
                 .background(DesignTokens.surfaceElevated)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(DesignTokens.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Links below an input that step 5x as far as its minus and plus buttons.
+    private func largeStepLinks(step: @escaping (Double) -> Void) -> some View {
+        let multiplier = Self.largeStepMultiplier
+        return HStack {
+            largeStepLink("−\(Int(multiplier))×") { step(-multiplier) }
+            Spacer()
+            largeStepLink("+\(Int(multiplier))×") { step(multiplier) }
+        }
+    }
+
+    private func largeStepLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .underline()
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.accentTeal)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

@@ -10,6 +10,7 @@ struct SettingsDrawerView: View {
                 Section(store.t(.settingsTrading)) {
                     Toggle(store.t(.orderConfirm), isOn: $store.settings.orderConfirm)
                     Toggle(store.t(.reverseConfirm), isOn: $store.settings.reverseConfirm)
+                    Toggle(store.t(.cancelConfirm), isOn: $store.settings.cancelConfirm)
                 }
 
                 Section(store.t(.settingsOrderBook)) {

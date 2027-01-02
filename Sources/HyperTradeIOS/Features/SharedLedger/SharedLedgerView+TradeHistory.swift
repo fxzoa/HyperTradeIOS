@@ -122,7 +122,7 @@ extension SharedLedgerView {
                         expanded: {
                             metricCell(store.t(.market), fill.baseAsset, valueColor: color)
                             metricCell(store.t(.direction), fill.actionLabel, valueColor: color)
-                            metricCell(store.t(.obPrice), TrimNumberFormatter.formatPriceGrouped(fill.price, decimals: 5))
+                            metricCell(store.t(.obPrice), TrimNumberFormatter.formatLedgerPrice(fill.price))
                             tradeTimeCell(fill)
                             metricCell(store.t(.quantity), sizeText)
                             metricCell(store.t(.tradeValue), usdcText(fill.price * fill.size))

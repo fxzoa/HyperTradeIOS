@@ -12,7 +12,7 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
     public func fetchCandles(
         coin: String,
         interval: String,
-        lookbackCount: Int = 60,
+        lookbackCount: Int = ChartZoom.maximumCandles,
         network: HyperliquidNetwork
     ) async throws -> [Candle] {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)

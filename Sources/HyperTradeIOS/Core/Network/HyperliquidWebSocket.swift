@@ -10,30 +10,47 @@ public enum HyperliquidWSEvent: Sendable {
 /// - `allMids` (mark prices for all coins -> ticker, latest candle, position PnL/ROE)
 /// - `l2Book` (live order book for the currently selected coin)
 public final class HyperliquidWebSocket: @unchecked Sendable {
+    struct BookSubscription: Equatable, Sendable {
+        let coin: String
+        /// Server-side price aggregation; `nil` is full precision.
+        let nSigFigs: Int?
+
+        /// Unsubscribing requires the same fields the subscription was made with.
+        func message(method: String) -> String {
+            let aggregation = nSigFigs.map { #","nSigFigs":\#($0)"# } ?? ""
+            return #"{"method":"\#(method)","subscription":{"type":"l2Book","coin":"\#(coin)"\#(aggregation)}}"#
+        }
+    }
+
     private let network: HyperliquidNetwork
     private let session: URLSession
     private let lock = NSLock()
-    private var activeCoin: String
+    private var wantedBook: BookSubscription
+    /// What the current socket is subscribed to; `nil` until its first subscription was sent.
+    private var sentBook: BookSubscription?
     private var currentTask: URLSessionWebSocketTask?
 
     public init(network: HyperliquidNetwork, initialCoin: String, session: URLSession = .shared) {
         self.network = network
-        self.activeCoin = initialCoin
+        self.wantedBook = BookSubscription(coin: initialCoin, nSigFigs: nil)
         self.session = session
     }
 
-    public func switchCoin(to newCoin: String) {
-        lock.lock()
-        let oldCoin = activeCoin
-        activeCoin = newCoin
-        let task = currentTask
-        lock.unlock()
+    public func setBookSubscription(coin: String, nSigFigs: Int?) {
+        lock.withLock { wantedBook = BookSubscription(coin: coin, nSigFigs: nSigFigs) }
+        reconcileBookSubscription()
+    }
 
-        guard oldCoin != newCoin, let task else { return }
-        let unsub = #"{"method":"unsubscribe","subscription":{"type":"l2Book","coin":"\#(oldCoin)"}}"#
-        let sub = #"{"method":"subscribe","subscription":{"type":"l2Book","coin":"\#(newCoin)"}}"#
-        task.send(.string(unsub)) { _ in }
-        task.send(.string(sub)) { _ in }
+    /// Replaces the socket's book subscription when it differs from the wanted one. A second
+    /// subscription must never be added: both would feed the same view.
+    private func reconcileBookSubscription() {
+        lock.withLock {
+            guard let task = currentTask, let sent = sentBook, sent != wantedBook else { return }
+            sentBook = wantedBook
+            // Queued inside the lock so that concurrent callers cannot interleave the pairs.
+            task.send(.string(sent.message(method: "unsubscribe"))) { _ in }
+            task.send(.string(wantedBook.message(method: "subscribe"))) { _ in }
+        }
     }
 
     public func events() -> AsyncStream<HyperliquidWSEvent> {
@@ -42,19 +59,22 @@ public final class HyperliquidWebSocket: @unchecked Sendable {
                 var attempt = 0
                 while !Task.isCancelled {
                     let task = session.webSocketTask(with: network.wsURL)
-                    self.lock.lock()
-                    self.currentTask = task
-                    let coin = self.activeCoin
-                    self.lock.unlock()
+                    self.lock.withLock {
+                        self.currentTask = task
+                        self.sentBook = nil
+                    }
 
                     task.resume()
                     var hasReceivedData = false
 
                     // Subscribe to allMids and active coin l2Book
                     let allMidsSub = #"{"method":"subscribe","subscription":{"type":"allMids"}}"#
-                    let l2Sub = #"{"method":"subscribe","subscription":{"type":"l2Book","coin":"\#(coin)"}}"#
                     try? await task.send(.string(allMidsSub))
-                    try? await task.send(.string(l2Sub))
+                    let book = self.lock.withLock { self.wantedBook }
+                    try? await task.send(.string(book.message(method: "subscribe")))
+                    self.lock.withLock { self.sentBook = book }
+                    // The wanted book may have changed while the first subscription was going out.
+                    self.reconcileBookSubscription()
 
                     // Hyperliquid expects periodic JSON {"method":"ping"} heartbeat
                     let heartbeat = Task {
@@ -89,11 +109,11 @@ public final class HyperliquidWebSocket: @unchecked Sendable {
 
                     heartbeat.cancel()
                     task.cancel(with: .goingAway, reason: nil)
-                    self.lock.lock()
-                    if self.currentTask === task {
-                        self.currentTask = nil
+                    self.lock.withLock {
+                        if self.currentTask === task {
+                            self.currentTask = nil
+                        }
                     }
-                    self.lock.unlock()
 
                     if Task.isCancelled { break }
                     attempt += 1

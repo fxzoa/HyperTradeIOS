@@ -13,6 +13,7 @@ extension TradingEngineActor {
         orderBook = Self.emptyGroupedOrderBook(symbol: selected.symbol, midPrice: selected.markPrice, tickSize: tickSize)
         candleBuffer.clear()
         tickBuffer.clear()
+        fundingPoints = []
         if selected.markPrice > 0 {
             tickBuffer.append(selected.markPrice)
         }
@@ -174,8 +175,20 @@ extension TradingEngineActor {
         guard snapshot.symbol == activeSymbol else {
             return currentSnapshot()
         }
-        rawOrderBook = snapshot
-        orderBook = tickSize > 0 ? snapshot.grouped(by: tickSize) : snapshot
+        // An aggregated book rounds its best bid and ask outwards, so their centre is not the mid.
+        // The ticker price comes from `allMids`.
+        let tickerPrice = activeTicker.markPrice
+        let book = tickerPrice > 0
+            ? OrderBookSnapshot(
+                symbol: snapshot.symbol,
+                midPrice: tickerPrice,
+                asks: snapshot.asks,
+                bids: snapshot.bids,
+                timestamp: snapshot.timestamp
+            )
+            : snapshot
+        rawOrderBook = book
+        orderBook = tickSize > 0 ? book.grouped(by: tickSize) : book
         return currentSnapshot()
     }
 

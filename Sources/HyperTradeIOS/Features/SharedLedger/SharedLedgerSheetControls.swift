@@ -110,6 +110,7 @@ struct StepperInputCard: View {
 struct SheetPrimaryButton: View {
     let title: String
     let isEnabled: Bool
+    var tint: Color = DesignTokens.accentTeal
     let action: () -> Void
 
     var body: some View {
@@ -119,7 +120,7 @@ struct SheetPrimaryButton: View {
                 .foregroundStyle(isEnabled ? DesignTokens.background : DesignTokens.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
-                .background(isEnabled ? DesignTokens.accentTeal : DesignTokens.disabledCTA)
+                .background(isEnabled ? tint : DesignTokens.disabledCTA)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
         }
         .disabled(!isEnabled)

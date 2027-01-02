@@ -96,8 +96,30 @@ public struct SettingsState: Codable, Sendable, Equatable {
     public var showPnl: Bool = true
     public var bgFillNotify: Bool = true
     public var playSoundOnFill: Bool = true
+    public var cancelConfirm: Bool = true
 
     public init() {}
+
+    /// Preferences saved before a setting existed must still load: synthesized decoding would
+    /// fail on the missing key and reset every stored preference.
+    public init(from decoder: Decoder) throws {
+        self.init()
+        let stored = try decoder.container(keyedBy: CodingKeys.self)
+        func read(_ key: CodingKeys, _ fallback: Bool) throws -> Bool {
+            try stored.decodeIfPresent(Bool.self, forKey: key) ?? fallback
+        }
+        keepAlive = try read(.keepAlive, keepAlive)
+        orderConfirm = try read(.orderConfirm, orderConfirm)
+        closeConfirm = try read(.closeConfirm, closeConfirm)
+        reverseConfirm = try read(.reverseConfirm, reverseConfirm)
+        clickBookSetSize = try read(.clickBookSetSize, clickBookSetSize)
+        animateBook = try read(.animateBook, animateBook)
+        showChartTrades = try read(.showChartTrades, showChartTrades)
+        showPnl = try read(.showPnl, showPnl)
+        bgFillNotify = try read(.bgFillNotify, bgFillNotify)
+        playSoundOnFill = try read(.playSoundOnFill, playSoundOnFill)
+        cancelConfirm = try read(.cancelConfirm, cancelConfirm)
+    }
 }
 
 public struct MarketTicker: Identifiable, Codable, Sendable, Equatable {

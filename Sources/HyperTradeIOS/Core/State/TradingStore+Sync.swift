@@ -39,6 +39,8 @@ extension TradingStore {
 
         let client = HyperliquidWebSocket(network: profile.network, initialCoin: activeTicker.baseAsset)
         wsClient = client
+        // Before connecting, so that the first book subscription is already aggregated.
+        syncBookSubscription()
         lastMarketDataAt = nil
         connectionStatus = .reconnecting(attempt: 0)
 
@@ -271,8 +273,9 @@ extension TradingStore {
                 interval: HyperliquidInfoClient.apiInterval(for: activeTimeframe),
                 network: profile.network
             )
+            let fundingCoin = activeTicker.baseAsset
             async let fundingPointsTask = infoClient.fetchFundingHistory(
-                coin: activeTicker.baseAsset,
+                coin: fundingCoin,
                 network: profile.network
             )
             let mids = try await midsTask
@@ -297,7 +300,7 @@ extension TradingStore {
             guard epoch == accountEpoch, walletProfile == profile, !isSubmitting else { return }
             _ = await engine.applyLiveMids(mids, tickSize: selectedTickSize, updateOrderBook: false)
             _ = await engine.replaceCandles(liveCandles, timeframe: activeTimeframe)
-            if let liveFundingPoints {
+            if let liveFundingPoints, fundingCoin == activeTicker.baseAsset {
                 _ = await engine.applyFundingPoints(liveFundingPoints)
             }
             let snap = await applyAccountSnapshots(
@@ -318,7 +321,8 @@ extension TradingStore {
     func refreshFundingPointsFromAPI(coin: String? = nil) async {
         let network = walletProfile?.network ?? .mainnet
         let targetCoin = coin ?? activeTicker.baseAsset
-        guard let points = try? await infoClient.fetchFundingHistory(coin: targetCoin, network: network) else {
+        guard let points = try? await infoClient.fetchFundingHistory(coin: targetCoin, network: network),
+              targetCoin == activeTicker.baseAsset else {
             return
         }
         let snap = await engine.applyFundingPoints(points)

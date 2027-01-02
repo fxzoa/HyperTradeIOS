@@ -73,6 +73,8 @@ public enum L10nKey: String {
     case maxShort, leverageShort, worstPrice, stopDistance, transfersUnsupported, modifyUnsupported
     case submitting, submitInProgress, syncFailed, dataStale, walletChanged, positionGone, positionChanged, stopWrongSide
     case orderFilled, orderResting, orderCanceled, orderUnconfirmed, stopAccepted, cancelAllResult, resultUnknown, keyUnavailable
+    // Cancel confirmation
+    case cancelConfirm, confirmCancelTitle, confirmCancelBody, confirmCancelAction, orderGone
 }
 
 public enum L10n {
@@ -153,7 +155,10 @@ public enum L10n {
         .orderUnconfirmed: "Sent, but the result is not confirmed. Check open orders and positions.",
         .stopAccepted: "Stop order accepted", .cancelAllResult: "Canceled",
         .resultUnknown: "Result unknown. The exchange may have received it — check orders and positions before retrying.",
-        .keyUnavailable: "The private key cannot be read, so nothing was sent. Restart the app or register the wallet again."
+        .keyUnavailable: "The private key cannot be read, so nothing was sent. Restart the app or register the wallet again.",
+        .cancelConfirm: "Cancel Confirmation", .confirmCancelTitle: "Confirm Cancel Order",
+        .confirmCancelBody: "This order will be canceled.", .confirmCancelAction: "Cancel Order",
+        .orderGone: "This order is no longer open. It may have been filled or canceled."
     ]
 
     private static let ja: [L10nKey: String] = [
@@ -225,7 +230,10 @@ public enum L10n {
         .orderUnconfirmed: "送信しましたが結果は未確認です。注文とポジションを確認してください。",
         .stopAccepted: "ストップ注文を受け付けました", .cancelAllResult: "取消",
         .resultUnknown: "結果不明。取引所に届いた可能性があります。再操作の前に注文とポジションを確認してください。",
-        .keyUnavailable: "秘密鍵を読み出せないため、何も送信していません。アプリを再起動するか、ウォレットを登録し直してください。"
+        .keyUnavailable: "秘密鍵を読み出せないため、何も送信していません。アプリを再起動するか、ウォレットを登録し直してください。",
+        .cancelConfirm: "キャンセル確認", .confirmCancelTitle: "注文取消の確認",
+        .confirmCancelBody: "次の注文を取り消します。", .confirmCancelAction: "この注文を取り消す",
+        .orderGone: "この注文はもう残っていません。約定または取消済みの可能性があります。"
     ]
 
     private static let zhHans: [L10nKey: String] = [
@@ -297,6 +305,9 @@ public enum L10n {
         .orderUnconfirmed: "已发送，但结果未确认。请检查订单和持仓。",
         .stopAccepted: "止损单已受理", .cancelAllResult: "已撤销",
         .resultUnknown: "结果未知。请求可能已到达交易所，重试前请检查订单和持仓。",
-        .keyUnavailable: "无法读取私钥，未发送任何内容。请重启应用或重新添加钱包。"
+        .keyUnavailable: "无法读取私钥，未发送任何内容。请重启应用或重新添加钱包。",
+        .cancelConfirm: "撤单确认", .confirmCancelTitle: "确认撤单",
+        .confirmCancelBody: "将撤销以下订单。", .confirmCancelAction: "撤销此订单",
+        .orderGone: "该订单已不存在，可能已成交或撤销。"
     ]
 }

@@ -19,7 +19,7 @@ struct SharedLedgerView: View {
     @State var modifyOrderTarget: OpenOrder?
     @State var confirmMarketCloseTarget: Position?
     @State var confirmReverseTarget: Position?
-    @State var isConfirmingCancelAll: Bool = false
+    @State var cancelRequest: CancelRequest?
     @State var tradeTypeFilter: String = "All"
     @State var tradeSideFilter: String = "All"
     @State var tradeRoleFilter: String = "All"
@@ -59,6 +59,9 @@ struct SharedLedgerView: View {
         }
         .sheet(item: $modifyOrderTarget) { order in
             ModifyOrderSheet(store: store, order: order)
+        }
+        .sheet(item: $cancelRequest) { request in
+            CancelOrderSheet(store: store, request: request)
         }
         .alert(
             store.t(.confirmMarketCloseTitle),
@@ -115,13 +118,17 @@ struct SharedLedgerView: View {
                 )
             )
         }
-        .alert(store.t(.confirmCancelAllTitle), isPresented: $isConfirmingCancelAll) {
-            Button(store.t(.back), role: .cancel) {}
-            Button(store.t(.cancelAll), role: .destructive) {
-                store.cancelAllOrders()
-            }
-        } message: {
-            Text(String(format: store.t(.confirmCancelAllBody), store.openOrders.count))
+    }
+
+    /// Shows the confirmation, or cancels right away when it is switched off in the settings.
+    func requestCancel(_ request: CancelRequest) {
+        guard !store.settings.cancelConfirm else {
+            cancelRequest = request
+            return
+        }
+        switch request {
+        case .order(let id): store.cancelOrder(id: id)
+        case .all: store.cancelAllOrders()
         }
     }
 

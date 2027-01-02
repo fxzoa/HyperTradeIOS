@@ -435,8 +435,10 @@
           <h3>マーケット画面（<code>MarketsView</code>）</h3>
           <ul>
             <li>ローソク足 / 平均足・出来高・ボリンジャーバンド（20SMA 中央線）</li>
+            <li>チャート拡大・縮小（ピンチ操作と虫眼鏡ボタン、表示本数 20〜500、本数は保存）</li>
+            <li>銘柄選択のタブは <code>お気に入り</code> → <code>すべて</code> → カテゴリの順</li>
             <li>時間足切替（<code>5m</code>〜<code>1W</code>）、100ドル以上は整数表示</li>
-            <li>資金調達率バー（<code>1H</code> / <code>8H</code> / <code>1D</code> 集計切替、X軸 JST・Y軸 %）</li>
+            <li>資金調達率バー（1時間ごとの実データ。<code>1H</code>=過去24時間 / <code>8H</code>=過去3日 / <code>1D</code>=過去7日、X軸 JST・Y軸 %）</li>
           </ul>
         </div>
         <div class="card">
@@ -444,7 +446,8 @@
           <ul>
             <li>上部ヘッダーに銘柄名（<code>-USDC</code> なし）、指値 / 成行の切替、建玉がある銘柄のみ証拠金モードとレバレッジを表示（表示のみ。なければ <code>—</code>）</li>
             <li>スライダー直接バインディングによる LOT 動的反映</li>
-            <li>板情報（<code>l2Book</code>）売り・買い各 5 件・数量整数表示</li>
+            <li>板情報（<code>l2Book</code>）売り・買い各 5 件・数量整数表示。表示単位の既定値はメニューの 2 番目で、サーバー側の集約（<code>nSigFigs</code>）を合わせて購読</li>
+            <li>価格と数量の <code>+/-</code>（価格 0.2%・数量 200 USDC）と、その 5 倍の <code>−5×</code> / <code>+5×</code> リンク</li>
           </ul>
         </div>
         <div class="card">
@@ -453,6 +456,8 @@
             <li>タブ順: <code>ポジション</code> → <code>Orders</code> → <code>Trades</code> → <code>Funds</code> → <code>注文履歴</code> → <code>残高</code></li>
             <li>損益・価値・証拠金・資金調達額は整数のみ表示（3桁区切り）</li>
             <li>成行決済・ドテン確認アラート、<code>+/-</code> ステッパー付き指値決済・ストップ（固定値、価格に追従しない）シート</li>
+            <li>注文の取消は対象内容を表示する確認シートを経由（設定の「キャンセル確認」で ON / OFF、既定 ON。すべて取消にも適用）</li>
+            <li>一覧の価格は整数・小数合わせて最大 5 桁、小数は最大 4 桁（整数部が 5 桁を超える場合は整数部をすべて表示）</li>
           </ul>
         </div>
       </div>
@@ -687,7 +692,7 @@
         <div class="step-card">
           <div class="step-num">STEP 02</div>
           <h3>銘柄切替時の即時購読更新</h3>
-          <p><code>switchCoin(to:)</code> が旧銘柄の <code>l2Book</code> を <code>unsubscribe</code> し、新銘柄を即座に <code>subscribe</code> します。</p>
+          <p><code>setBookSubscription(coin:nSigFigs:)</code> が、銘柄・表示単位・価格帯の変化に合わせて <code>l2Book</code> を <code>unsubscribe</code> してから <code>subscribe</code> し直します。</p>
         </div>
         <div class="step-card">
           <div class="step-num">STEP 03</div>
@@ -731,7 +736,7 @@
         </div>
         <div class="card">
           <h3><code>TrimNumberFormatter.swift</code></h3>
-          <p>末尾ゼロ除去、整数 USDC 表記（損益・証拠金・価値・資金調達額）、100ドル以上整数丸め（チャート価格・清算価格）。</p>
+          <p>末尾ゼロ除去、整数 USDC 表記（損益・証拠金・価値・資金調達額）、100ドル以上整数丸め（チャート価格）、一覧価格の最大 5 桁表示。</p>
         </div>
         <div class="card">
           <h3><code>L10n.swift</code> / <code>DesignTokens.swift</code></h3>
@@ -775,7 +780,7 @@
             <tr>
               <td>REST POST</td>
               <td><code>/info</code> (<code>candleSnapshot</code>)</td>
-              <td>時間足別ローソク足データ取得（<code>5m</code>〜<code>1W</code>、初期 lookback 60 本）。</td>
+              <td>時間足別ローソク足データ取得（<code>5m</code>〜<code>1M</code>、lookback 500 本）。</td>
               <td><span class="status-pill status-active">実装済</span></td>
             </tr>
             <tr>

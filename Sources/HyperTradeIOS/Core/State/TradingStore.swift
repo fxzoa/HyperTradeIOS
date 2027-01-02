@@ -40,6 +40,9 @@ public final class TradingStore {
     public var marketSelectedCategory: String = "All" {
         didSet { persistPreferences() }
     }
+    public var chartVisibleCandles: Int = ChartZoom.defaultCandles {
+        didSet { persistPreferences() }
+    }
     public var settings = SettingsState() {
         didSet { persistPreferences() }
     }
@@ -120,6 +123,7 @@ public final class TradingStore {
         self.marketSortColumn = prefs.marketSortColumn ?? .volume
         self.marketSortAscending = prefs.marketSortAscending ?? false
         self.marketSelectedCategory = prefs.marketSelectedCategory ?? "All"
+        self.chartVisibleCandles = ChartZoom.clamp(prefs.chartVisibleCandles ?? ChartZoom.defaultCandles)
         self.savedFavoriteSymbols = prefs.favoriteSymbols
         self.savedLastSelectedSymbol = prefs.lastSelectedSymbol
         self.isLoadingPreferences = false
@@ -268,10 +272,11 @@ public final class TradingStore {
     public func selectMarket(symbol: String) {
         savedLastSelectedSymbol = symbol
         persistPreferences()
-        let targetDecimals = markets.first(where: { $0.symbol == symbol })?.priceDecimals ?? 2
-        selectedTickSize = MarketTicker.fallbackTickSize(forPriceDecimals: targetDecimals)
-        let coin = markets.first(where: { $0.symbol == symbol })?.baseAsset ?? activeTicker.baseAsset
-        wsClient?.switchCoin(to: coin)
+        let target = markets.first(where: { $0.symbol == symbol })
+        if let target {
+            selectedTickSize = defaultTickSize(for: target)
+        }
+        let coin = target?.baseAsset ?? activeTicker.baseAsset
 
         candleTask?.cancel()
         candleTask = Task {
@@ -320,7 +325,8 @@ public final class TradingStore {
                 lastSelectedSymbol: savedLastSelectedSymbol,
                 marketSortColumn: marketSortColumn,
                 marketSortAscending: marketSortAscending,
-                marketSelectedCategory: marketSelectedCategory
+                marketSelectedCategory: marketSelectedCategory,
+                chartVisibleCandles: chartVisibleCandles
             )
         )
     }
@@ -335,12 +341,24 @@ public final class TradingStore {
         return [pow(10.0, maxExp), pow(10.0, maxExp - 1), pow(10.0, maxExp - 2)]
     }
 
+    /// The second entry of the tick menu: one step coarser than the finest.
     public func defaultTickSize(for ticker: MarketTicker) -> Double {
-        tickOptions(for: ticker).last ?? 0.001
+        let options = tickOptions(for: ticker)
+        return options.count > 1 ? options[1] : (options.first ?? 0.001)
+    }
+
+    /// Asks the exchange for a book aggregated to the displayed tick. Called on every snapshot
+    /// because the coin, the tick and the price magnitude all change it; no-op when unchanged.
+    func syncBookSubscription() {
+        wsClient?.setBookSubscription(
+            coin: activeTicker.baseAsset,
+            nSigFigs: OrderBookAggregation.significantFigures(tick: selectedTickSize, price: activeTicker.markPrice)
+        )
     }
 
     public func updateTickSize(_ newSize: Double) {
         selectedTickSize = newSize
+        syncBookSubscription()
         Task {
             let snap = await engine.regroupOrderBook(tickSize: newSize)
             apply(snap)
@@ -349,6 +367,8 @@ public final class TradingStore {
 
     func apply(_ snapshot: TradingSnapshot) {
         let symbolChanged = activeTicker.symbol != snapshot.activeTicker.symbol
+        // A tick picked before the price was known could stay valid by coincidence.
+        let hadNoPrice = !(activeTicker.markPrice > 0)
         markets = snapshot.markets
         activeTicker = snapshot.activeTicker
         if orderDraft.pricedSymbol != activeTicker.symbol {
@@ -357,7 +377,7 @@ public final class TradingStore {
         activeTimeframe = snapshot.activeTimeframe
         let validOptions = tickOptions(for: snapshot.activeTicker)
         let isCurrentValid = validOptions.contains { abs($0 - selectedTickSize) <= max($0, selectedTickSize) * 1e-6 }
-        if symbolChanged || !isCurrentValid {
+        if symbolChanged || hadNoPrice || !isCurrentValid {
             selectedTickSize = defaultTickSize(for: snapshot.activeTicker)
         }
         orderBook = snapshot.orderBook
@@ -370,5 +390,6 @@ public final class TradingStore {
         fundingHistory = snapshot.fundingHistory
         balances = snapshot.balances
         account = snapshot.account
+        syncBookSubscription()
     }
 }

@@ -24,7 +24,7 @@ extension TradeView {
                 }
             }
 
-            Text("$\(TrimNumberFormatter.formatPriceGrouped(displayBook.midPrice, decimals: priceDecimals))")
+            Text("$\(TrimNumberFormatter.formatPriceGrouped(displayBook.midPrice, decimals: max(priceDecimals, store.activeTicker.priceDecimals)))")
                 .font(.system(size: 15, weight: .bold))
                 .tabularNumber()
                 .foregroundStyle(DesignTokens.textPrimary)

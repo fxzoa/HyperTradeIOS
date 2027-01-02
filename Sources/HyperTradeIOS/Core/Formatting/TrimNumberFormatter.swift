@@ -66,6 +66,12 @@ public enum TrimNumberFormatter {
         formatGrouped(value, maxDecimals: decimals)
     }
 
+    /// Price in position and order lists: at most 5 digits in total and at most 4 after the point.
+    /// An integer part longer than 5 digits is shown whole.
+    public static func formatLedgerPrice(_ value: Double) -> String {
+        formatPriceGrouped(value, decimals: headerPriceDecimals(for: value))
+    }
+
     public static func formatChartPrice(_ value: Double, decimals: Int = 5) -> String {
         if abs(value) >= 100 {
             return formatInteger(value)
@@ -170,6 +176,18 @@ public enum TrimNumberFormatter {
 
     public static func formatJST(_ date: Date, includeTime: Bool) -> String {
         (includeTime ? jstDateTimeFormatter : jstDayFormatter).string(from: date)
+    }
+
+    private static let jstYearDayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.timeZone = jstTimeZone
+        formatter.dateFormat = "yy/MM/dd"
+        return formatter
+    }()
+
+    /// For axes long enough that month and day alone would repeat.
+    public static func formatJSTWithYear(_ date: Date) -> String {
+        jstYearDayFormatter.string(from: date)
     }
 
     public static func hyperliquidPriceDecimals(for px: Double, szDecimals: Int) -> Int {

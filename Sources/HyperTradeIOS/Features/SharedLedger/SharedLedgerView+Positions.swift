@@ -128,13 +128,13 @@ extension SharedLedgerView {
 
                 if isExpanded {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
-                        metricCell(store.t(.entryPrice), TrimNumberFormatter.formatPriceGrouped(pos.entryPrice, decimals: 5))
+                        metricCell(store.t(.entryPrice), TrimNumberFormatter.formatLedgerPrice(pos.entryPrice))
                             .priceFlash(pos.entryPrice, identity: "\(pos.id.uuidString)-entry")
-                        metricCell(store.t(.markPrice), TrimNumberFormatter.formatPriceGrouped(pos.markPrice, decimals: 5))
+                        metricCell(store.t(.markPrice), TrimNumberFormatter.formatLedgerPrice(pos.markPrice))
                             .priceFlash(pos.markPrice, identity: "\(pos.id.uuidString)-mark")
                         metricCell(
                             store.t(.liqPrice),
-                            pos.liquidationPrice > 0 ? TrimNumberFormatter.formatChartPrice(pos.liquidationPrice, decimals: 5) : "—",
+                            pos.liquidationPrice > 0 ? TrimNumberFormatter.formatLedgerPrice(pos.liquidationPrice) : "—",
                             valueColor: pos.liquidationPrice > 0 ? DesignTokens.accentCoral : DesignTokens.textTertiary
                         )
                         .priceFlash(pos.liquidationPrice, identity: "\(pos.id.uuidString)-liq")

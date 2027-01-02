@@ -2,10 +2,20 @@ import SwiftUI
 
 struct CandlestickChartCard: View {
     @Bindable var store: TradingStore
+    /// Resets by itself when a pinch is cancelled, e.g. by the enclosing scroll view.
+    @GestureState private var pinchMagnification: CGFloat = 1
     private let timeframes = ChartTimeframe.allCases.map(\.rawValue)
+    /// Beyond this span, month and day labels would repeat.
+    private static let yearLabelSpan: TimeInterval = 330 * 24 * 60 * 60
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // Indicators are computed over the whole series so that they reach the left edge when zoomed in.
+        let series = store.chartStyle == .heikinAshi ? ChartIndicators.heikinAshi(candles: store.candles) : store.candles
+        let visibleCount = ChartZoom.count(from: zoomBase(available: series.count), magnification: Double(pinchMagnification))
+        let displayCandles = Array(series.suffix(visibleCount))
+        let firstIndex = series.count - displayCandles.count
+
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("\(store.activeTicker.symbol) · \(store.activeTimeframe)")
                     .font(.system(size: 13, weight: .semibold))
@@ -35,6 +45,7 @@ struct CandlestickChartCard: View {
                 }
 
                 Spacer()
+                zoomControls(shown: displayCandles.count, available: series.count)
                 Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
                     .font(.system(size: 13, weight: .bold))
                     .tabularNumber()
@@ -88,7 +99,6 @@ struct CandlestickChartCard: View {
                 }
             }
 
-            let displayCandles = store.chartStyle == .heikinAshi ? ChartIndicators.heikinAshi(candles: store.candles) : store.candles
             let minLow = displayCandles.map(\.low).min() ?? 0
             let maxHigh = displayCandles.map(\.high).max() ?? 1
             let span = max(maxHigh - minLow, 0.0001)
@@ -106,15 +116,26 @@ struct CandlestickChartCard: View {
                     drawMarkLine(in: &context, layout: layout, markPrice: store.activeTicker.markPrice)
                     drawCandlesAndVolume(in: &context, layout: layout, candles: displayCandles)
                     if store.showMA {
-                        drawMovingAverage(in: &context, layout: layout, candles: displayCandles)
+                        drawMovingAverage(in: &context, layout: layout, series: series, firstIndex: firstIndex)
                     }
                     if store.showBB {
-                        drawBollingerBands(in: &context, layout: layout, candles: displayCandles)
+                        drawBollingerBands(in: &context, layout: layout, series: series, firstIndex: firstIndex)
                     }
                     if store.settings.showChartTrades {
                         drawOpenOrderLines(in: &context, layout: layout)
                     }
                 }
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .updating($pinchMagnification) { value, state, _ in state = value.magnification }
+                        .onEnded { value in
+                            store.chartVisibleCandles = ChartZoom.count(
+                                from: zoomBase(available: series.count),
+                                magnification: Double(value.magnification)
+                            )
+                        }
+                )
 
                 // Right Y-axis price labels aligned exactly with grid and dashed mark-price line
                 GeometryReader { geo in
@@ -125,12 +146,12 @@ struct CandlestickChartCard: View {
                     ZStack(alignment: .trailing) {
                         Text(TrimNumberFormatter.formatChartPrice(maxHigh, decimals: store.activeTicker.priceDecimals))
                             .foregroundStyle(DesignTokens.textSecondary)
-                            .priceFlash(maxHigh, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-high", cornerRadius: 3)
+                            .priceFlash(maxHigh, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(displayCandles.count)-high", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: 8)
 
                         Text(TrimNumberFormatter.formatChartPrice(minLow, decimals: store.activeTicker.priceDecimals))
                             .foregroundStyle(DesignTokens.textSecondary)
-                            .priceFlash(minLow, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-low", cornerRadius: 3)
+                            .priceFlash(minLow, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(displayCandles.count)-low", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: max(20, chartHeight - 6))
 
                         Text(TrimNumberFormatter.formatChartPrice(store.activeTicker.markPrice, decimals: store.activeTicker.priceDecimals))
@@ -153,12 +174,13 @@ struct CandlestickChartCard: View {
 
             if let first = displayCandles.first, let last = displayCandles.last {
                 let mid = displayCandles[displayCandles.count / 2]
+                let showYear = last.time.timeIntervalSince(first.time) > Self.yearLabelSpan
                 HStack {
-                    Text(formatJST(first.time))
+                    Text(formatJST(first.time, showYear: showYear))
                     Spacer()
-                    Text(formatJST(mid.time))
+                    Text(formatJST(mid.time, showYear: showYear))
                     Spacer()
-                    Text("\(formatJST(last.time)) (JST)")
+                    Text("\(formatJST(last.time, showYear: showYear)) (JST)")
                 }
                 .font(.system(size: 11))
                 .tabularNumber()
@@ -169,11 +191,57 @@ struct CandlestickChartCard: View {
         .tradingCardStyle()
     }
 
-    private func formatJST(_ date: Date) -> String {
-        TrimNumberFormatter.formatJST(
+    private func formatJST(_ date: Date, showYear: Bool) -> String {
+        if showYear {
+            return TrimNumberFormatter.formatJSTWithYear(date)
+        }
+        return TrimNumberFormatter.formatJST(
             date,
             includeTime: (ChartTimeframe(rawValue: store.activeTimeframe) ?? .h1).includesTimeInLabel
         )
+    }
+
+    /// The count a zoom step starts from: never more than there is data for.
+    private func zoomBase(available: Int) -> Int {
+        min(store.chartVisibleCandles, max(available, ChartZoom.minimumCandles))
+    }
+
+    private func zoomControls(shown: Int, available: Int) -> some View {
+        HStack(spacing: 4) {
+            zoomButton(
+                systemName: "minus.magnifyingglass",
+                label: "Zoom out",
+                isEnabled: shown < min(available, ChartZoom.maximumCandles)
+            ) {
+                store.chartVisibleCandles = ChartZoom.zoomedOut(from: zoomBase(available: available))
+            }
+            Text("\(shown)")
+                .font(.system(size: 11))
+                .tabularNumber()
+                .foregroundStyle(DesignTokens.textSecondary)
+                .frame(minWidth: 24)
+            zoomButton(
+                systemName: "plus.magnifyingglass",
+                label: "Zoom in",
+                isEnabled: shown > ChartZoom.minimumCandles
+            ) {
+                store.chartVisibleCandles = ChartZoom.zoomedIn(from: zoomBase(available: available))
+            }
+        }
+    }
+
+    private func zoomButton(systemName: String, label: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 13))
+                .foregroundStyle(isEnabled ? DesignTokens.accentTeal : DesignTokens.textTertiary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(DesignTokens.surfaceInput)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .disabled(!isEnabled)
+        .accessibilityLabel(label)
     }
 
     private func chartStyleLabel(_ style: ChartStyleType) -> String {
@@ -215,42 +283,55 @@ struct CandlestickChartCard: View {
             var wick = Path()
             wick.move(to: CGPoint(x: x, y: yHigh))
             wick.addLine(to: CGPoint(x: x, y: yLow))
-            context.stroke(wick, with: .color(color), lineWidth: 1)
+            context.stroke(wick, with: .color(color), lineWidth: layout.wickWidth)
 
             let top = min(yOpen, yClose)
             let bodyH = max(2, abs(yClose - yOpen))
-            let rect = CGRect(x: x - layout.stepX * 0.3, y: top, width: layout.stepX * 0.6, height: bodyH)
+            let bodyW = max(0.5, layout.stepX * 0.6)
+            let rect = CGRect(x: x - bodyW / 2, y: top, width: bodyW, height: bodyH)
             context.fill(Path(rect), with: .color(color))
 
             let vh = layout.volHeight * CGFloat(c.volume / maxVol)
-            let vRect = CGRect(x: x - layout.stepX * 0.28, y: layout.size.height - vh, width: layout.stepX * 0.56, height: vh)
+            let volW = max(0.5, layout.stepX * 0.56)
+            let vRect = CGRect(x: x - volW / 2, y: layout.size.height - vh, width: volW, height: vh)
             context.fill(Path(vRect), with: .color(color.opacity(0.35)))
         }
     }
 
-    private func drawMovingAverage(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
-        let maPoints = ChartIndicators.movingAverage(candles: candles, period: 7)
+    private func drawMovingAverage(
+        in context: inout GraphicsContext,
+        layout: ChartCanvasLayout,
+        series: [Candle],
+        firstIndex: Int
+    ) {
+        let maPoints = ChartIndicators.movingAverage(candles: series, period: 7).filter { $0.index >= firstIndex }
         guard let first = maPoints.first else { return }
         var maPath = Path()
-        maPath.move(to: CGPoint(x: layout.x(for: first.index), y: layout.y(for: first.value)))
+        maPath.move(to: CGPoint(x: layout.x(for: first.index - firstIndex), y: layout.y(for: first.value)))
         for pt in maPoints.dropFirst() {
-            maPath.addLine(to: CGPoint(x: layout.x(for: pt.index), y: layout.y(for: pt.value)))
+            maPath.addLine(to: CGPoint(x: layout.x(for: pt.index - firstIndex), y: layout.y(for: pt.value)))
         }
         context.stroke(maPath, with: .color(DesignTokens.accentAmber), lineWidth: 1.5)
     }
 
-    private func drawBollingerBands(in context: inout GraphicsContext, layout: ChartCanvasLayout, candles: [Candle]) {
-        let bands = ChartIndicators.bollingerBands(candles: candles, period: 20, multiplier: 2.0)
+    private func drawBollingerBands(
+        in context: inout GraphicsContext,
+        layout: ChartCanvasLayout,
+        series: [Candle],
+        firstIndex: Int
+    ) {
+        let bands = ChartIndicators.bollingerBands(candles: series, period: 20, multiplier: 2.0)
+            .filter { $0.index >= firstIndex }
         guard let first = bands.first else { return }
         var upperPath = Path()
         var middlePath = Path()
         var lowerPath = Path()
-        let firstX = layout.x(for: first.index)
+        let firstX = layout.x(for: first.index - firstIndex)
         upperPath.move(to: CGPoint(x: firstX, y: layout.y(for: first.upper)))
         middlePath.move(to: CGPoint(x: firstX, y: layout.y(for: first.middle)))
         lowerPath.move(to: CGPoint(x: firstX, y: layout.y(for: first.lower)))
         for b in bands.dropFirst() {
-            let x = layout.x(for: b.index)
+            let x = layout.x(for: b.index - firstIndex)
             upperPath.addLine(to: CGPoint(x: x, y: layout.y(for: b.upper)))
             middlePath.addLine(to: CGPoint(x: x, y: layout.y(for: b.middle)))
             lowerPath.addLine(to: CGPoint(x: x, y: layout.y(for: b.lower)))
@@ -289,6 +370,8 @@ private struct ChartCanvasLayout {
         self.minLow = minLow
         self.span = span
     }
+
+    var wickWidth: CGFloat { min(1, max(0.5, stepX * 0.5)) }
 
     func x(for index: Int) -> CGFloat {
         CGFloat(index) * stepX + stepX / 2

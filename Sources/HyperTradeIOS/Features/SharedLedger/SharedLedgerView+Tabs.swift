@@ -8,7 +8,7 @@ extension SharedLedgerView {
                     .font(.system(size: 11))
                     .foregroundStyle(DesignTokens.textSecondary)
                 Spacer()
-                Button(store.t(.cancelAll)) { isConfirmingCancelAll = true }
+                Button(store.t(.cancelAll)) { requestCancel(.all) }
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DesignTokens.accentCoral)
                     .disabled(store.openOrders.isEmpty || store.isSubmitting)
@@ -26,31 +26,26 @@ extension SharedLedgerView {
 
             ForEach(store.openOrders) { order in
                 let color = sideColor(isLong: order.side.isLong)
-                let timeText = ledgerTimeText(order.createdAt)
-                let typeText = order.orderTypeLabel ?? order.type.rawValue.capitalized
-                let priceText = TrimNumberFormatter.formatPriceGrouped(order.price, decimals: 6)
-                // A position-wide stop reports size 0, which is not "nothing".
-                let sizeText = order.size > 0 ? TrimNumberFormatter.formatSizeGrouped(order.size, maxDecimals: 5) : "—"
-                let triggerText = order.triggerPrice.map { TrimNumberFormatter.formatPriceGrouped($0, decimals: 6) } ?? "N/A"
+                let text = OpenOrderText(order)
 
                 collapsibleLedgerCard(
                     isExpanded: expandedOrders.contains(order.id),
                     onToggle: { toggleExpanded(&expandedOrders, id: order.id) },
                     collapsed: {
                         collapsedMetric(store.t(.market), order.baseAsset, valueColor: color)
-                        collapsedMetric(store.t(.filterType), typeText)
-                        collapsedMetric(store.t(.quantity), sizeText)
+                        collapsedMetric(store.t(.filterType), text.type)
+                        collapsedMetric(store.t(.quantity), text.size)
                     },
                     expanded: {
                         metricCell(store.t(.market), order.baseAsset, valueColor: color)
-                        metricCell(store.t(.time), timeText)
-                        metricCell(store.t(.filterType), typeText)
-                        metricCell(store.t(.direction), order.side.isLong ? "Long" : "Short", valueColor: color)
-                        metricCell(store.t(.obPrice), priceText)
-                        metricCell(store.t(.trigger), triggerText)
-                        metricCell(store.t(.quantity), sizeText)
-                        metricCell(store.t(.orderValue), order.size > 0 ? usdcText(order.price * order.size) : "—")
-                        metricCell(store.t(.reduceOnly), order.reduceOnly ? "Yes" : "No")
+                        metricCell(store.t(.time), text.time)
+                        metricCell(store.t(.filterType), text.type)
+                        metricCell(store.t(.direction), text.direction, valueColor: color)
+                        metricCell(store.t(.obPrice), text.price)
+                        metricCell(store.t(.trigger), text.trigger)
+                        metricCell(store.t(.quantity), text.size)
+                        metricCell(store.t(.orderValue), text.value)
+                        metricCell(store.t(.reduceOnly), text.reduceOnly)
                     },
                     footerLeading: {
                         if !store.isRealMode {
@@ -62,7 +57,7 @@ extension SharedLedgerView {
                         }
 
                         Button(store.t(.cancel)) {
-                            store.cancelOrder(id: order.id)
+                            requestCancel(.order(order.id))
                         }
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(DesignTokens.accentCoral)
@@ -79,7 +74,7 @@ extension SharedLedgerView {
                 let color = sideColor(isLong: item.side.isLong)
                 let timeText = ledgerTimeText(item.timestamp)
                 let typeText = item.type.rawValue.capitalized
-                let triggerText = item.triggerPrice.map { TrimNumberFormatter.formatPriceGrouped($0, decimals: 5) } ?? "N/A"
+                let triggerText = item.triggerPrice.map { TrimNumberFormatter.formatLedgerPrice($0) } ?? "N/A"
                 let filledText = item.filledSize > 0 ? TrimNumberFormatter.formatSizeGrouped(item.filledSize, maxDecimals: 5) : "--"
                 let statusColor: Color = item.status == "Filled" ? DesignTokens.accentTeal : DesignTokens.textPrimary
 
@@ -96,7 +91,7 @@ extension SharedLedgerView {
                         metricCell(store.t(.time), timeText)
                         metricCell(store.t(.filterType), typeText)
                         metricCell(store.t(.direction), item.side.isLong ? "Long" : "Short", valueColor: color)
-                        metricCell(store.t(.obPrice), TrimNumberFormatter.formatPriceGrouped(item.price, decimals: 5))
+                        metricCell(store.t(.obPrice), TrimNumberFormatter.formatLedgerPrice(item.price))
                         metricCell(store.t(.trigger), triggerText)
                         metricCell(store.t(.filledSize), filledText)
                         metricCell(store.t(.status), item.status, valueColor: statusColor)

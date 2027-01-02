@@ -8,7 +8,7 @@ public enum CoinCategoryCatalog {
     public static let defaultCategory = "Perp"
 
     public static let orderedCategories: [String] = [
-        "All", "Favorites", "Layer 1", "Layer 2", "DeFi", "AI", "Meme", "Gaming", "Perp"
+        "Favorites", "All", "Layer 1", "Layer 2", "DeFi", "AI", "Meme", "Gaming", "Perp"
     ]
 
     private static let mapping: [String: String] = [

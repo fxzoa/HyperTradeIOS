@@ -381,7 +381,7 @@ final class TradingCoreTests: XCTestCase {
         XCTAssertEqual(btcTicks[0], 1000, accuracy: 1e-9)
         XCTAssertEqual(btcTicks[1], 100, accuracy: 1e-9)
         XCTAssertEqual(btcTicks[2], 10, accuracy: 1e-9)
-        XCTAssertEqual(store.defaultTickSize(for: btc), 10, accuracy: 1e-9)
+        XCTAssertEqual(store.defaultTickSize(for: btc), 100, accuracy: 1e-9)
 
         let eth = makeTicker("ETH-USDC", "ETH", price: 1570, decimals: 2)
         let ethTicks = store.tickOptions(for: eth)
