@@ -180,52 +180,50 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
         guard let fillsArr = (try? JSONSerialization.jsonObject(with: rawFills)) as? [[String: Any]] else {
             return []
         }
-        var parsed: [TradeFill] = []
-        parsed.reserveCapacity(fillsArr.count)
-        for item in fillsArr {
-            guard let coin = item["coin"] as? String,
-                  let pxStr = item["px"] as? String, let px = Double(pxStr), px.isFinite,
-                  let szStr = item["sz"] as? String, let sz = Double(szStr), sz.isFinite else {
-                continue
-            }
-            let sideStr = (item["side"] as? String ?? "").uppercased()
-            let dir = (item["dir"] as? String) ?? ""
-            let isLong: Bool
-            if dir.localizedCaseInsensitiveContains("Short") {
-                isLong = false
-            } else if dir.localizedCaseInsensitiveContains("Long") {
-                isLong = true
-            } else {
-                isLong = (sideStr == "B")
-            }
-            let fee = Self.parseFiniteDouble(item, key: "fee")
-            let closedPnL = (item["closedPnl"] as? String).flatMap(Double.init)
-            let crossed = (item["crossed"] as? Bool) ?? true
-            let tsMs = (item["time"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 * 1000)
-            let txHash = item["hash"] as? String
-            let tid = (item["tid"] as? NSNumber)?.int64Value
-            let actionLabel = dir.isEmpty ? (isLong ? "Buy" : "Sell") : dir
-
-            parsed.append(
-                TradeFill(
-                    symbol: "\(coin)-USDC",
-                    baseAsset: coin,
-                    side: isLong ? .long : .short,
-                    actionLabel: actionLabel,
-                    price: px,
-                    size: sz,
-                    feeUSDC: fee,
-                    closedPnLUSDC: closedPnL,
-                    role: crossed ? "Taker" : "Maker",
-                    timestamp: Date(timeIntervalSince1970: tsMs / 1000.0),
-                    txHash: txHash,
-                    exchangeTid: tid
-                )
-            )
-        }
+        let parsed = fillsArr.compactMap(parseUserFill)
         let filtered = since.map { cutoff in parsed.filter { $0.timestamp >= cutoff } } ?? parsed
         let sorted = filtered.sorted { $0.timestamp > $1.timestamp }
         return maxCount > 0 ? Array(sorted.prefix(maxCount)) : sorted
+    }
+
+    private static func parseUserFill(_ item: [String: Any]) -> TradeFill? {
+        guard let coin = item["coin"] as? String,
+              let pxStr = item["px"] as? String, let px = Double(pxStr), px.isFinite,
+              let szStr = item["sz"] as? String, let sz = Double(szStr), sz.isFinite else {
+            return nil
+        }
+        let sideStr = (item["side"] as? String ?? "").uppercased()
+        let dir = (item["dir"] as? String) ?? ""
+        let isLong: Bool
+        if dir.localizedCaseInsensitiveContains("Short") {
+            isLong = false
+        } else if dir.localizedCaseInsensitiveContains("Long") {
+            isLong = true
+        } else {
+            isLong = (sideStr == "B")
+        }
+        let fee = Self.parseFiniteDouble(item, key: "fee")
+        let closedPnL = (item["closedPnl"] as? String).flatMap(Double.init)
+        let crossed = (item["crossed"] as? Bool) ?? true
+        let tsMs = (item["time"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 * 1000)
+        let txHash = item["hash"] as? String
+        let tid = (item["tid"] as? NSNumber)?.int64Value
+        let actionLabel = dir.isEmpty ? (isLong ? "Buy" : "Sell") : dir
+
+        return TradeFill(
+            symbol: "\(coin)-USDC",
+            baseAsset: coin,
+            side: isLong ? .long : .short,
+            actionLabel: actionLabel,
+            price: px,
+            size: sz,
+            feeUSDC: fee,
+            closedPnLUSDC: closedPnL,
+            role: crossed ? "Taker" : "Maker",
+            timestamp: Date(timeIntervalSince1970: tsMs / 1000.0),
+            txHash: txHash,
+            exchangeTid: tid
+        )
     }
 
     public func fetchFundingHistory(
