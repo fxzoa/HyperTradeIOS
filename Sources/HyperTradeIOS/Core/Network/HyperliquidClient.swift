@@ -345,10 +345,15 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
     }
 
     private static func parseFiniteDouble(_ dict: [String: Any]?, key: String, fallback: Double = 0) -> Double {
-        guard let str = dict?[key] as? String, let value = Double(str), value.isFinite else {
-            return fallback
+        guard let dict else { return fallback }
+        if let num = dict[key] as? NSNumber {
+            let value = num.doubleValue
+            return value.isFinite ? value : fallback
         }
-        return value
+        if let str = dict[key] as? String, let value = Double(str), value.isFinite {
+            return value
+        }
+        return fallback
     }
 
     public static func intervalMilliseconds(_ interval: String) -> Int64 {
@@ -449,14 +454,4 @@ private enum HyperliquidInfoParser {
         return result
     }
 
-    private static func parseFiniteDouble(_ dict: [String: Any], key: String, fallback: Double = 0) -> Double {
-        if let num = dict[key] as? NSNumber {
-            let value = num.doubleValue
-            return value.isFinite ? value : fallback
-        }
-        if let str = dict[key] as? String, let value = Double(str), value.isFinite {
-            return value
-        }
-        return fallback
-    }
 }
