@@ -81,6 +81,7 @@ extension TradeView {
                 .font(.system(size: 12))
                 .foregroundStyle(store.orderBookDisplayMode == mode ? DesignTokens.accentTeal : DesignTokens.textTertiary)
         }
+        .accessibilityLabel(mode.rawValue)
     }
 
     func orderBookRow(_ level: OrderBookLevel, decimals: Int) -> some View {
@@ -89,14 +90,10 @@ extension TradeView {
             store.orderDraft.priceText = TrimNumberFormatter.formatPrice(level.price, decimals: decimals)
         } label: {
             ZStack(alignment: .trailing) {
-                GeometryReader { geo in
-                    let barWidth = level.depthRatio > 0 ? max(4, geo.size.width * level.depthRatio) : 0
-                    Rectangle()
-                        .fill(level.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
-                        .frame(width: barWidth)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .animation(store.settings.animateBook ? .easeOut(duration: 0.25) : nil, value: level.depthRatio)
-                }
+                Rectangle()
+                    .fill(level.side.isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted)
+                    .scaleEffect(x: max(0, min(1, level.depthRatio)), y: 1, anchor: .trailing)
+                    .animation(store.settings.animateBook ? .easeOut(duration: 0.25) : nil, value: level.depthRatio)
                 HStack {
                     Text(TrimNumberFormatter.formatPriceGrouped(level.price, decimals: decimals))
                         .lineLimit(1)

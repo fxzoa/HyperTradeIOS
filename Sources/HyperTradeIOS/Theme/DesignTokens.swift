@@ -23,8 +23,8 @@ enum DesignTokens {
 
     // Typography hierarchy
     static let textPrimary = dynamic(light: 0x111827, dark: 0xF2F6F6)
-    static let textSecondary = dynamic(light: 0x6B7280, dark: 0x7F9094)
-    static let textTertiary = dynamic(light: 0x9CA3AF, dark: 0x55666B)
+    static let textSecondary = dynamic(light: 0x4B5563, dark: 0x8F9FA3)
+    static let textTertiary = dynamic(light: 0x6B7280, dark: 0x7A8B90)
 
     // Radii & spacing
     static let cardRadius: CGFloat = 10

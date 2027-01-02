@@ -46,6 +46,7 @@ struct RootTabView: View {
                     Button { store.clearBanner() } label: {
                         Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
                     }
+                    .accessibilityLabel("閉じる")
                 }
                 .foregroundStyle(DesignTokens.accentCoral)
                 .padding(.horizontal, 12)
@@ -62,6 +63,7 @@ struct RootTabView: View {
                     Button { store.clearBanner() } label: {
                         Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
                     }
+                    .accessibilityLabel("閉じる")
                 }
                 .foregroundStyle(DesignTokens.accentTeal)
                 .padding(.horizontal, 12)
