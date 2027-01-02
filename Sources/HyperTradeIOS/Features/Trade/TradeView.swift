@@ -59,7 +59,15 @@ struct TradeView: View {
         }
         .overlay {
             if let order = pendingOrder {
-                orderConfirmationPopup(order)
+                OrderConfirmationPopup(
+                    order: order,
+                    store: store,
+                    onCancel: { pendingOrder = nil },
+                    onConfirm: {
+                        pendingOrder = nil
+                        store.submitOrder(order)
+                    }
+                )
             }
         }
     }
@@ -265,8 +273,15 @@ struct TradeView: View {
         .disabled(!isEnabled)
     }
 
-    @ViewBuilder
-    private func orderConfirmationPopup(_ order: OrderRequest) -> some View {
+}
+
+private struct OrderConfirmationPopup: View {
+    let order: OrderRequest
+    let store: TradingStore
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+
+    var body: some View {
         let isLong = order.side.isLong
         let accentColor = isLong ? DesignTokens.accentTeal : DesignTokens.accentCoral
         let mutedColor = isLong ? DesignTokens.accentTealMuted : DesignTokens.accentCoralMuted
@@ -280,9 +295,7 @@ struct TradeView: View {
         ZStack {
             Color.black.opacity(0.55)
                 .ignoresSafeArea()
-                .onTapGesture {
-                    pendingOrder = nil
-                }
+                .onTapGesture(perform: onCancel)
 
             VStack(spacing: 14) {
                 HStack(spacing: 8) {
@@ -315,9 +328,7 @@ struct TradeView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
 
                 HStack(spacing: 10) {
-                    Button {
-                        pendingOrder = nil
-                    } label: {
+                    Button(action: onCancel) {
                         Text(store.t(.cancel))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(DesignTokens.textPrimary)
@@ -331,10 +342,7 @@ struct TradeView: View {
                             )
                     }
 
-                    Button {
-                        pendingOrder = nil
-                        store.submitOrder(order)
-                    } label: {
+                    Button(action: onConfirm) {
                         Text(store.t(.placeOrder))
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(.white)

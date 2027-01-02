@@ -28,90 +28,17 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
             ]
         ]
         let data = try await postJSON(url: network.infoURL, body: body)
-        guard let arr = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-            throw HyperliquidAPIError.decodingFailed("Expected candle array")
-        }
-        return arr.compactMap { item in
-            guard let tMs = (item["t"] as? NSNumber)?.doubleValue,
-                  let oStr = item["o"] as? String, let open = Double(oStr),
-                  let hStr = item["h"] as? String, let high = Double(hStr),
-                  let lStr = item["l"] as? String, let low = Double(lStr),
-                  let cStr = item["c"] as? String, let close = Double(cStr),
-                  let vStr = item["v"] as? String, let vol = Double(vStr) else {
-                return nil
-            }
-            return Candle(
-                time: Date(timeIntervalSince1970: tMs / 1000.0),
-                open: open,
-                high: high,
-                low: low,
-                close: close,
-                volume: vol
-            )
-        }
+        return try HyperliquidInfoParser.parseCandles(from: data)
     }
 
     public func fetchAllMids(network: HyperliquidNetwork) async throws -> [String: Double] {
         let data = try await postJSON(url: network.infoURL, body: ["type": "allMids"])
-        guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: String] else {
-            throw HyperliquidAPIError.decodingFailed("Expected allMids dictionary")
-        }
-        var result: [String: Double] = [:]
-        result.reserveCapacity(dict.count)
-        for (k, v) in dict {
-            if let d = Double(v), d.isFinite {
-                result[k] = d
-            }
-        }
-        return result
+        return try HyperliquidInfoParser.parseAllMids(from: data)
     }
 
     public func fetchMarketContexts(network: HyperliquidNetwork) async throws -> [String: MarketContextSnapshot] {
         let data = try await postJSON(url: network.infoURL, body: ["type": "metaAndAssetCtxs"])
-        guard let arr = try JSONSerialization.jsonObject(with: data) as? [Any],
-              arr.count >= 2,
-              let meta = arr[0] as? [String: Any],
-              let universe = meta["universe"] as? [[String: Any]],
-              let ctxs = arr[1] as? [[String: Any]] else {
-            throw HyperliquidAPIError.decodingFailed("Expected metaAndAssetCtxs 2-element array")
-        }
-
-        let count = min(universe.count, ctxs.count)
-        var result: [String: MarketContextSnapshot] = [:]
-        result.reserveCapacity(count)
-
-        for i in 0..<count {
-            let metaEntry = universe[i]
-            guard let coin = metaEntry["name"] as? String else { continue }
-            let isDelisted = (metaEntry["isDelisted"] as? Bool) ?? false
-            let maxLeverage = (metaEntry["maxLeverage"] as? NSNumber)?.intValue
-            let szDecimals = (metaEntry["szDecimals"] as? NSNumber)?.intValue
-            let ctx = ctxs[i]
-            let markPx = Self.parseFiniteDouble(ctx, key: "markPx")
-            let oraclePx = Self.parseFiniteDouble(ctx, key: "oraclePx", fallback: markPx)
-            let prevDayPx = Self.parseFiniteDouble(ctx, key: "prevDayPx")
-            let dayNtlVlm = Self.parseFiniteDouble(ctx, key: "dayNtlVlm")
-            let openInterest = Self.parseFiniteDouble(ctx, key: "openInterest")
-            let funding = Self.parseFiniteDouble(ctx, key: "funding")
-            guard markPx > 0 else { continue }
-
-            let oiPx = oraclePx > 0 ? oraclePx : markPx
-            let openInterestUSDC = openInterest * oiPx
-            let fundingRatePercent = funding * 100.0
-            result[coin] = MarketContextSnapshot(
-                coin: coin,
-                markPx: markPx,
-                oraclePx: oiPx,
-                prevDayPx: prevDayPx,
-                volume24hUSDC: dayNtlVlm,
-                openInterestUSDC: openInterestUSDC.isFinite ? openInterestUSDC : 0,
-                fundingRatePercent: fundingRatePercent.isFinite ? fundingRatePercent : 0,
-                maxLeverage: maxLeverage,
-                szDecimals: szDecimals,
-                isDelisted: isDelisted
-            )
-        }
-        return result
+        return try HyperliquidInfoParser.parseMarketContexts(from: data)
     }
 
     public func fetchLiveAccount(
@@ -433,5 +360,103 @@ public final class HyperliquidInfoClient: @unchecked Sendable {
 
     public static func apiInterval(for uiTimeframe: String) -> String {
         (ChartTimeframe(rawValue: uiTimeframe) ?? .h1).apiInterval
+    }
+}
+
+private enum HyperliquidInfoParser {
+    static func parseCandles(from data: Data) throws -> [Candle] {
+        guard let arr = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw HyperliquidAPIError.decodingFailed("Expected candle array")
+        }
+        return arr.compactMap { item in
+            guard let tMs = (item["t"] as? NSNumber)?.doubleValue,
+                  let oStr = item["o"] as? String, let open = Double(oStr),
+                  let hStr = item["h"] as? String, let high = Double(hStr),
+                  let lStr = item["l"] as? String, let low = Double(lStr),
+                  let cStr = item["c"] as? String, let close = Double(cStr),
+                  let vStr = item["v"] as? String, let vol = Double(vStr) else {
+                return nil
+            }
+            return Candle(
+                time: Date(timeIntervalSince1970: tMs / 1000.0),
+                open: open,
+                high: high,
+                low: low,
+                close: close,
+                volume: vol
+            )
+        }
+    }
+
+    static func parseAllMids(from data: Data) throws -> [String: Double] {
+        guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: String] else {
+            throw HyperliquidAPIError.decodingFailed("Expected allMids dictionary")
+        }
+        var result: [String: Double] = [:]
+        result.reserveCapacity(dict.count)
+        for (k, v) in dict {
+            if let d = Double(v), d.isFinite {
+                result[k] = d
+            }
+        }
+        return result
+    }
+
+    static func parseMarketContexts(from data: Data) throws -> [String: MarketContextSnapshot] {
+        guard let arr = try JSONSerialization.jsonObject(with: data) as? [Any],
+              arr.count >= 2,
+              let meta = arr[0] as? [String: Any],
+              let universe = meta["universe"] as? [[String: Any]],
+              let ctxs = arr[1] as? [[String: Any]] else {
+            throw HyperliquidAPIError.decodingFailed("Expected metaAndAssetCtxs 2-element array")
+        }
+
+        let count = min(universe.count, ctxs.count)
+        var result: [String: MarketContextSnapshot] = [:]
+        result.reserveCapacity(count)
+
+        for i in 0..<count {
+            let metaEntry = universe[i]
+            guard let coin = metaEntry["name"] as? String else { continue }
+            let isDelisted = (metaEntry["isDelisted"] as? Bool) ?? false
+            let maxLeverage = (metaEntry["maxLeverage"] as? NSNumber)?.intValue
+            let szDecimals = (metaEntry["szDecimals"] as? NSNumber)?.intValue
+            let ctx = ctxs[i]
+            let markPx = parseFiniteDouble(ctx, key: "markPx")
+            let oraclePx = parseFiniteDouble(ctx, key: "oraclePx", fallback: markPx)
+            let prevDayPx = parseFiniteDouble(ctx, key: "prevDayPx")
+            let dayNtlVlm = parseFiniteDouble(ctx, key: "dayNtlVlm")
+            let openInterest = parseFiniteDouble(ctx, key: "openInterest")
+            let funding = parseFiniteDouble(ctx, key: "funding")
+            guard markPx > 0 else { continue }
+
+            let oiPx = oraclePx > 0 ? oraclePx : markPx
+            let openInterestUSDC = openInterest * oiPx
+            let fundingRatePercent = funding * 100.0
+            result[coin] = MarketContextSnapshot(
+                coin: coin,
+                markPx: markPx,
+                oraclePx: oiPx,
+                prevDayPx: prevDayPx,
+                volume24hUSDC: dayNtlVlm,
+                openInterestUSDC: openInterestUSDC.isFinite ? openInterestUSDC : 0,
+                fundingRatePercent: fundingRatePercent.isFinite ? fundingRatePercent : 0,
+                maxLeverage: maxLeverage,
+                szDecimals: szDecimals,
+                isDelisted: isDelisted
+            )
+        }
+        return result
+    }
+
+    private static func parseFiniteDouble(_ dict: [String: Any], key: String, fallback: Double = 0) -> Double {
+        if let num = dict[key] as? NSNumber {
+            let value = num.doubleValue
+            return value.isFinite ? value : fallback
+        }
+        if let str = dict[key] as? String, let value = Double(str), value.isFinite {
+            return value
+        }
+        return fallback
     }
 }
