@@ -427,12 +427,12 @@ private enum HyperliquidInfoParser {
             let maxLeverage = (metaEntry["maxLeverage"] as? NSNumber)?.intValue
             let szDecimals = (metaEntry["szDecimals"] as? NSNumber)?.intValue
             let ctx = ctxs[i]
-            let markPx = parseFiniteDouble(ctx, key: "markPx")
-            let oraclePx = parseFiniteDouble(ctx, key: "oraclePx", fallback: markPx)
-            let prevDayPx = parseFiniteDouble(ctx, key: "prevDayPx")
-            let dayNtlVlm = parseFiniteDouble(ctx, key: "dayNtlVlm")
-            let openInterest = parseFiniteDouble(ctx, key: "openInterest")
-            let funding = parseFiniteDouble(ctx, key: "funding")
+            let markPx = HyperliquidInfoClient.parseFiniteDouble(ctx, key: "markPx")
+            let oraclePx = HyperliquidInfoClient.parseFiniteDouble(ctx, key: "oraclePx", fallback: markPx)
+            let prevDayPx = HyperliquidInfoClient.parseFiniteDouble(ctx, key: "prevDayPx")
+            let dayNtlVlm = HyperliquidInfoClient.parseFiniteDouble(ctx, key: "dayNtlVlm")
+            let openInterest = HyperliquidInfoClient.parseFiniteDouble(ctx, key: "openInterest")
+            let funding = HyperliquidInfoClient.parseFiniteDouble(ctx, key: "funding")
             guard markPx > 0 else { continue }
 
             let oiPx = oraclePx > 0 ? oraclePx : markPx
