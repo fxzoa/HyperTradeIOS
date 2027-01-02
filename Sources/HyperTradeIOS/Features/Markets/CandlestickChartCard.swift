@@ -9,11 +9,12 @@ struct CandlestickChartCard: View {
     private static let yearLabelSpan: TimeInterval = 330 * 24 * 60 * 60
 
     var body: some View {
-        // Indicators are computed over the whole series so that they reach the left edge when zoomed in.
-        let series = store.chartStyle == .heikinAshi ? ChartIndicators.heikinAshi(candles: store.candles) : store.candles
-        let visibleCount = ChartZoom.count(from: zoomBase(available: series.count), magnification: Double(pinchMagnification))
-        let displayCandles = Array(series.suffix(visibleCount))
-        let firstIndex = series.count - displayCandles.count
+        let available = store.candles.count
+        let chart = ChartSeries(
+            candles: store.candles,
+            style: store.chartStyle,
+            visibleCount: ChartZoom.count(from: zoomBase(available: available), magnification: Double(pinchMagnification))
+        )
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -45,7 +46,7 @@ struct CandlestickChartCard: View {
                 }
 
                 Spacer()
-                zoomControls(shown: displayCandles.count, available: series.count)
+                zoomControls(shown: chart.candles.count, available: available)
                 Text(TrimNumberFormatter.formatFiveDigitPrice(store.activeTicker.markPrice))
                     .font(.system(size: 13, weight: .bold))
                     .tabularNumber()
@@ -78,28 +79,24 @@ struct CandlestickChartCard: View {
                 }
             }
 
-            let minLow = displayCandles.map(\.low).min() ?? 0
-            let maxHigh = displayCandles.map(\.high).max() ?? 1
-            let span = max(maxHigh - minLow, 0.0001)
-
             HStack(spacing: 4) {
                 Canvas { context, size in
-                    guard displayCandles.count > 1 else { return }
+                    guard chart.candles.count > 1 else { return }
                     let layout = ChartCanvasLayout(
                         size: size,
-                        candleCount: displayCandles.count,
-                        minLow: minLow,
-                        span: span
+                        candleCount: chart.candles.count,
+                        minLow: chart.minLow,
+                        span: chart.priceSpan
                     )
                     drawGrid(in: &context, layout: layout)
                     drawMarkLine(in: &context, layout: layout, markPrice: store.activeTicker.markPrice)
-                    drawCandles(in: &context, layout: layout, candles: displayCandles)
-                    drawVolume(in: &context, layout: layout, series: series, firstIndex: firstIndex)
+                    drawCandles(in: &context, layout: layout, candles: chart.candles)
+                    drawVolume(in: &context, layout: layout, chart: chart)
                     if store.showMA {
-                        drawMovingAverage(in: &context, layout: layout, series: series, firstIndex: firstIndex)
+                        drawMovingAverage(in: &context, layout: layout, points: chart.movingAverage)
                     }
                     if store.showBB {
-                        drawBollingerBands(in: &context, layout: layout, series: series, firstIndex: firstIndex)
+                        drawBollingerBands(in: &context, layout: layout, bands: chart.bollingerBands)
                     }
                     if store.settings.showChartTrades {
                         drawOpenOrderLines(in: &context, layout: layout)
@@ -111,7 +108,7 @@ struct CandlestickChartCard: View {
                         .updating($pinchMagnification) { value, state, _ in state = value.magnification }
                         .onEnded { value in
                             store.chartVisibleCandles = ChartZoom.count(
-                                from: zoomBase(available: series.count),
+                                from: zoomBase(available: available),
                                 magnification: Double(value.magnification)
                             )
                         }
@@ -120,18 +117,18 @@ struct CandlestickChartCard: View {
                 // Right Y-axis price labels aligned exactly with grid and dashed mark-price line
                 GeometryReader { geo in
                     let chartHeight = geo.size.height * 0.78
-                    let rawMarkY = chartHeight * (1 - CGFloat((store.activeTicker.markPrice - minLow) / span))
+                    let rawMarkY = chartHeight * (1 - CGFloat((store.activeTicker.markPrice - chart.minLow) / chart.priceSpan))
                     let clampedMarkY = min(max(8, rawMarkY), max(8, chartHeight - 8))
 
                     ZStack(alignment: .trailing) {
-                        Text(TrimNumberFormatter.formatFiveDigitPrice(maxHigh))
+                        Text(TrimNumberFormatter.formatFiveDigitPrice(chart.maxHigh))
                             .foregroundStyle(DesignTokens.textSecondary)
-                            .priceFlash(maxHigh, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(displayCandles.count)-high", cornerRadius: 3)
+                            .priceFlash(chart.maxHigh, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(chart.candles.count)-high", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: 8)
 
-                        Text(TrimNumberFormatter.formatFiveDigitPrice(minLow))
+                        Text(TrimNumberFormatter.formatFiveDigitPrice(chart.minLow))
                             .foregroundStyle(DesignTokens.textSecondary)
-                            .priceFlash(minLow, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(displayCandles.count)-low", cornerRadius: 3)
+                            .priceFlash(chart.minLow, identity: "\(store.activeTicker.symbol)-\(store.activeTimeframe)-\(chart.candles.count)-low", cornerRadius: 3)
                             .position(x: geo.size.width / 2, y: max(20, chartHeight - 6))
 
                         Text(TrimNumberFormatter.formatFiveDigitPrice(store.activeTicker.markPrice))
@@ -152,8 +149,8 @@ struct CandlestickChartCard: View {
             }
             .frame(height: 220)
 
-            if let first = displayCandles.first, let last = displayCandles.last {
-                let mid = displayCandles[displayCandles.count / 2]
+            if let first = chart.candles.first, let last = chart.candles.last {
+                let mid = chart.candles[chart.candles.count / 2]
                 let showYear = last.time.timeIntervalSince(first.time) > Self.yearLabelSpan
                 HStack {
                     Text(formatJST(first.time, showYear: showYear))
@@ -284,42 +281,27 @@ struct CandlestickChartCard: View {
         }
     }
 
-    /// Volume bars with their 5-candle average.
-    private func drawVolume(
-        in context: inout GraphicsContext,
-        layout: ChartCanvasLayout,
-        series: [Candle],
-        firstIndex: Int
-    ) {
-        let candles = series.dropFirst(firstIndex)
-        let average = ChartIndicators.movingAverage(candles: series, period: 5, of: \.volume)
-            .filter { $0.index >= firstIndex }
-        // The average reaches back past the first visible bar, so it can top the visible volumes.
-        let maxVol = max(candles.map(\.volume).max() ?? 1, average.map(\.value).max() ?? 1, 1)
+    /// Volume bars with their average line.
+    private func drawVolume(in context: inout GraphicsContext, layout: ChartCanvasLayout, chart: ChartSeries) {
         let barW = max(0.5, layout.stepX * 0.56)
 
-        for (i, c) in candles.enumerated() {
-            let top = layout.volumeY(for: c.volume, maximum: maxVol)
+        for (i, c) in chart.candles.enumerated() {
+            let top = layout.volumeY(for: c.volume, maximum: chart.volumeMaximum)
             let rect = CGRect(x: layout.x(for: i) - barW / 2, y: top, width: barW, height: layout.size.height - top)
             let color = c.close >= c.open ? DesignTokens.accentTeal : DesignTokens.accentCoral
             context.fill(Path(rect), with: .color(color.opacity(0.35)))
         }
 
-        let line = linePath(average, layout: layout, firstIndex: firstIndex) {
-            layout.volumeY(for: $0, maximum: maxVol)
+        let line = linePath(chart.volumeAverage, layout: layout) {
+            layout.volumeY(for: $0, maximum: chart.volumeMaximum)
         }
         context.stroke(line, with: .color(DesignTokens.accentBlue), lineWidth: 1.2)
     }
 
-    private func linePath(
-        _ points: [ChartIndicators.Point],
-        layout: ChartCanvasLayout,
-        firstIndex: Int,
-        y: (Double) -> CGFloat
-    ) -> Path {
+    private func linePath(_ points: [ChartSeries.Point], layout: ChartCanvasLayout, y: (Double) -> CGFloat) -> Path {
         var path = Path()
         for (i, point) in points.enumerated() {
-            let position = CGPoint(x: layout.x(for: point.index - firstIndex), y: y(point.value))
+            let position = CGPoint(x: layout.x(for: point.position), y: y(point.value))
             if i == 0 {
                 path.move(to: position)
             } else {
@@ -329,35 +311,22 @@ struct CandlestickChartCard: View {
         return path
     }
 
-    private func drawMovingAverage(
-        in context: inout GraphicsContext,
-        layout: ChartCanvasLayout,
-        series: [Candle],
-        firstIndex: Int
-    ) {
-        let maPoints = ChartIndicators.movingAverage(candles: series, period: 7).filter { $0.index >= firstIndex }
-        let path = linePath(maPoints, layout: layout, firstIndex: firstIndex) { layout.y(for: $0) }
+    private func drawMovingAverage(in context: inout GraphicsContext, layout: ChartCanvasLayout, points: [ChartSeries.Point]) {
+        let path = linePath(points, layout: layout) { layout.y(for: $0) }
         context.stroke(path, with: .color(DesignTokens.accentPurple), lineWidth: 1.5)
     }
 
-    private func drawBollingerBands(
-        in context: inout GraphicsContext,
-        layout: ChartCanvasLayout,
-        series: [Candle],
-        firstIndex: Int
-    ) {
-        let bands = ChartIndicators.bollingerBands(candles: series, period: 20, multiplier: 2.0)
-            .filter { $0.index >= firstIndex }
+    private func drawBollingerBands(in context: inout GraphicsContext, layout: ChartCanvasLayout, bands: [ChartSeries.Band]) {
         guard let first = bands.first else { return }
         var upperPath = Path()
         var middlePath = Path()
         var lowerPath = Path()
-        let firstX = layout.x(for: first.index - firstIndex)
+        let firstX = layout.x(for: first.position)
         upperPath.move(to: CGPoint(x: firstX, y: layout.y(for: first.upper)))
         middlePath.move(to: CGPoint(x: firstX, y: layout.y(for: first.middle)))
         lowerPath.move(to: CGPoint(x: firstX, y: layout.y(for: first.lower)))
         for b in bands.dropFirst() {
-            let x = layout.x(for: b.index - firstIndex)
+            let x = layout.x(for: b.position)
             upperPath.addLine(to: CGPoint(x: x, y: layout.y(for: b.upper)))
             middlePath.addLine(to: CGPoint(x: x, y: layout.y(for: b.middle)))
             lowerPath.addLine(to: CGPoint(x: x, y: layout.y(for: b.lower)))
